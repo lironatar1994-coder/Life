@@ -50,6 +50,29 @@ export function mutate(data, body, now) {
     data.timer = null
   }
   switch (op) {
+    case 'rest': {
+      check(data.features?.vacation)
+      data.rests ??= []
+      if (body.remove) {
+        const index = data.rests.findIndex((r) => r.key === body.remove)
+        check(index >= 0)
+        data.rests.splice(index, 1)
+      } else {
+        const { from, to } = body
+        check(
+          (id === '' || (a && !a.archived)) &&
+            [from, to].every((k) => typeof k === 'string' && k >= '1900-01-01' && keyOf(dateOf(k)) === k) &&
+            from <= to,
+          'יש לבחור טווח תאריכים תקין',
+        )
+        check(
+          !data.rests.some((r) => (!id || !r.id || r.id === id) && from === r.from && to === r.to),
+          'המנוחה כבר מוגדרת בתאריכים האלה',
+        )
+        data.rests.push({ id, from, to, key: randomUUID() })
+      }
+      return
+    }
     case 'feature': {
       check(featureNames.includes(body.key) && typeof body.enabled === 'boolean')
       data.features ??= {}
@@ -121,7 +144,10 @@ export function mutate(data, body, now) {
     }
     case 'layout': {
       const { tool, summary, streak, graph, hebrew } = body
-      check(['timer', 'tasks', 'progress', 'count'].includes(tool) && ['time', 'progress'].includes(graph))
+      check(
+        ['timer', 'tasks', 'progress', 'count', 'pending', 'resume', 'none'].includes(tool) &&
+          ['time', 'progress'].includes(graph),
+      )
       check([summary, streak, hebrew].every((v) => typeof v === 'boolean'))
       data.layout = { tool, summary, streak, graph, hebrew }
       return
@@ -176,6 +202,7 @@ export function mutate(data, body, now) {
         }
       }
       saveEntry(data, id, day, changes)
+      if (data.log[day]?.[id] && !a.archived) data.lastActivity = id
       return
     }
     case 'activity': {
@@ -206,6 +233,14 @@ export function mutate(data, body, now) {
       if (a) Object.assign(a, props)
       else {
         const item = { ...props, id: randomUUID(), since: today }
+        if (body.copyFrom) {
+          const source = data.activities.find((x) => x.id === body.copyFrom)
+          check(data.features?.duplicate && source)
+          for (const prop of ['weeklyTargets', 'reminder', 'reminderDays', 'timeGoal']) {
+            if (source[prop] !== undefined) item[prop] = structuredClone(source[prop])
+          }
+          item.reminderSince = now
+        }
         data.activities.push(item)
         if (tracking === 'count') data.counterId = item.id
       }
@@ -237,6 +272,7 @@ export function mutate(data, body, now) {
         finish()
       }
       data.selected = id
+      data.lastActivity = id
       data.timer = { id, start: now, parts: {} }
       return
     case 'pause':

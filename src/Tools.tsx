@@ -1,3 +1,4 @@
+import { ListTodo, BookOpen, PanelRightClose } from 'lucide-react'
 import { useRef, useState } from 'react'
 import {
   ArrowLeft,
@@ -20,6 +21,13 @@ const tools = {
   timer: { label: 'סטופר', Icon: Timer, description: 'מדידת זמן לכל פעילות' },
   count: { label: 'מונה', Icon: Tally5, description: 'הוספה והפחתה של כוסות, עמודים או חזרות' },
   tasks: { label: 'משימות', Icon: ListChecks, description: 'רשימה קצרה של דברים לעשות פעם אחת' },
+  pending: { label: 'מה נשאר', Icon: ListTodo, description: 'רק הפעילויות שעוד פתוחות להיום' },
+  resume: { label: 'להמשיך', Icon: BookOpen, description: 'הספר, העמוד או פרטי האימון מהפעם האחרונה' },
+  none: {
+    label: 'ללא כלי',
+    Icon: PanelRightClose,
+    description: 'הסתרת הכלי הראשי. הגרף יישאר, ומדידה תופיע רק בזמן פעילות.',
+  },
   progress: { label: 'התקדמות', Icon: Gauge, description: 'כמה מהפעילויות של היום כבר הושלמו' },
 }
 const choices = Object.keys(tools) as Tool[]

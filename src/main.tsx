@@ -21,6 +21,7 @@ import './extras.css'
 import './responsive.css'
 import './personal.css'
 import './optional.css'
+import './daily.css'
 import { ReminderBanner } from './Reminders'
 import { MoodButton } from './Mood'
 import { defaultLayout, keyOf, partsAt, statsFor, sum, type Account, type Period } from '../model.ts'
@@ -64,7 +65,9 @@ function App() {
   const [anchor, setAnchor] = useState('')
   const [modal, open] = useState<Modal | null>(null)
   const [busy, setBusy] = useState(false)
-  const [notice, toast] = useState<{ message: string; error: boolean; detail?: Modal } | null>(null)
+  const [notice, toast] = useState<{ message: string; error: boolean; detail?: Modal; undo?: number } | null>(
+    null,
+  )
   const [failed, setFailed] = useState(false)
   const [formError, setError] = useState('')
   const state = useRef<Account | null>(null)
@@ -124,7 +127,7 @@ function App() {
   }, [user?.timer])
   useEffect(() => {
     if (!notice) return
-    const id = window.setTimeout(() => toast(null), notice.error ? 4500 : 2400)
+    const id = window.setTimeout(() => toast(null), notice.undo ? 6500 : notice.error ? 4500 : 2400)
     return () => clearTimeout(id)
   }, [notice])
   useEffect(() => setError(''), [modal])
@@ -145,7 +148,27 @@ function App() {
         body.op === 'tick' && body.done
           ? { kind: 'entry', day: String(body.day), id: String(body.id) }
           : undefined
-      if (message) toast({ message, error: false, detail })
+      const undo =
+        endpoint === 'action' &&
+        payload.user?.features?.undo &&
+        [
+          'tick',
+          'entry',
+          'rating',
+          'activity',
+          'task',
+          'rest',
+          'archive',
+          'stop',
+          'discard',
+          'start',
+          'pause',
+          'resume',
+        ].includes(String(body.op))
+          ? payload.user.revision
+          : undefined
+      if (message || undo) toast({ message: message || 'השינוי נשמר', error: false, detail, undo })
+      else toast(null)
       return true
     } catch (e) {
       const err = e as Error & { status?: number }
@@ -317,6 +340,9 @@ function App() {
         <div className={'toast' + (notice.error ? ' danger' : '')} role="status">
           {notice.error ? <CircleAlert /> : <Check />}
           <span>{notice.message}</span>
+          {notice.undo && notice.undo === user.revision && (
+            <button onClick={() => act({ op: 'undo', expected: notice.undo }, 'הפעולה בוטלה')}>ביטול</button>
+          )}
           {notice.detail && (
             <button
               onClick={() => {

@@ -18,7 +18,7 @@ export const icons = [
 ] as const
 export const colors = ['amber', 'orange', 'purple', 'blue', 'rose', 'sky', 'plum', 'slate'] as const
 export type Period = 'day' | 'week' | 'month'
-export type Tool = 'timer' | 'count' | 'tasks' | 'progress'
+export type Tool = 'timer' | 'count' | 'tasks' | 'progress' | 'pending' | 'resume' | 'none'
 export type Layout = {
   tool: Tool
   summary: boolean
@@ -52,9 +52,24 @@ export type Activity = {
 }
 export type Entry = { reps?: number; done: boolean; note: string; book: string; page: string; ms: number }
 export type Timer = { id: string; start: number | null; parts: Record<string, number> }
-export const featureNames = ['order', 'weekly', 'mood', 'review', 'reminders'] as const
+export const featureNames = [
+  'order',
+  'weekly',
+  'mood',
+  'review',
+  'reminders',
+  'focus',
+  'quick',
+  'vacation',
+  'undo',
+  'duplicate',
+  'continue',
+] as const
 export type Feature = (typeof featureNames)[number]
+export type Rest = { key: string; id: string; from: string; to: string }
 export type Life = {
+  rests?: Rest[]
+  lastActivity?: string
   ratings?: Record<string, { mood: number; energy: number }>
   features?: Partial<Record<Feature, boolean>>
   layout?: Layout
@@ -123,18 +138,32 @@ export function weeklyTarget(data: Life, a: Activity, day: string) {
     .at(-1)
   return latest ? a.weeklyTargets[latest] : 0
 }
+export function resting(data: Life, id: string, k: string) {
+  return (
+    !!data.features?.vacation && !!data.rests?.some((r) => (!r.id || r.id === id) && r.from <= k && k <= r.to)
+  )
+}
+export function adjustedTarget(data: Life, a: Activity, day: string) {
+  const target = weeklyTarget(data, a, day)
+  if (!target || !data.features?.vacation) return target
+  // Count the days still possible. A full holiday week neither adds to nor breaks a streak.
+  return Math.min(
+    target,
+    range(day, 'week').filter((d) => !resting(data, a.id, d) || data.log[d]?.[a.id]?.done).length,
+  )
+}
 export function weekScore(data: Life, a: Activity, day: string, through = day) {
   const days = range(day, 'week').filter((k) => k <= through)
   const done = days.filter((k) => data.log[k]?.[a.id]?.done).length
-  const target = weeklyTarget(data, a, day)
-  const expected = target || days.filter((k) => due(a, k) || data.log[k]?.[a.id]?.done).length
+  const target = adjustedTarget(data, a, day)
+  const expected = weeklyTarget(data, a, day) ? target : days.filter((k) => planned(data, a, k)).length
   return { done, expected, credit: Math.min(done, expected), target }
 }
 export function available(data: Life, a: Activity, k: string) {
-  return weeklyTarget(data, a, k) ? k >= a.since : due(a, k)
+  return !resting(data, a.id, k) && (weeklyTarget(data, a, k) ? k >= a.since : due(a, k))
 }
 export function planned(data: Life, a: Activity, k: string) {
-  return (!weeklyTarget(data, a, k) && due(a, k)) || !!data.log[k]?.[a.id]?.done
+  return (!weeklyTarget(data, a, k) && due(a, k) && !resting(data, a.id, k)) || !!data.log[k]?.[a.id]?.done
 }
 export const hasNote = (e?: Entry) => !!(e?.book || e?.page || e?.note)
 export function saveEntry(data: Life, id: string, key: string, values: Partial<Entry>) {
@@ -228,7 +257,8 @@ export function streakAt(data: Life, a: Activity, day: string, today: string) {
     const first = weekStart(a.since)
     for (let k = weekStart(day); k >= first; k = addDays(k, -7)) {
       const { target, done } = weekScore(data, a, k, day)
-      if (!target) break
+      if (!weeklyTarget(data, a, k)) break
+      if (!target) continue
       if (done >= target) streak++
       else if (k !== weekStart(today)) break
     }
@@ -237,11 +267,28 @@ export function streakAt(data: Life, a: Activity, day: string, today: string) {
   // Only a missed scheduled day breaks a streak. Today is still in progress.
   for (let k = day; k >= a.since; k = addDays(k, -1)) {
     if (weeklyTarget(data, a, k)) break
-    if (!due(a, k)) continue
+    if (!due(a, k) || (resting(data, a.id, k) && !data.log[k]?.[a.id]?.done)) continue
     if (data.log[k]?.[a.id]?.done) streak++
     else if (k !== today) break
   }
   return streak
+}
+export function remaining(data: Life, day: string) {
+  return data.activities.filter(
+    (a) =>
+      !a.archived &&
+      available(data, a, day) &&
+      !data.log[day]?.[a.id]?.done &&
+      (!weeklyTarget(data, a, day) || weekScore(data, a, day).done < adjustedTarget(data, a, day)),
+  )
+}
+export function lastRecord(data: Life, id: string, through: string, preferNotes = false) {
+  const days = Object.keys(data.log)
+    .filter((k) => k <= through && data.log[k][id])
+    .sort()
+    .reverse()
+  const k = (preferNotes && days.find((k) => hasNote(data.log[k][id]))) || days[0]
+  return k ? { day: k, e: data.log[k][id] } : undefined
 }
 export const templates = {
   general: 'שגרה יומית',

@@ -1,0 +1,139 @@
+.checkcell {
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.focus-filter,
+.shortcuts .segments button,
+.day-list > div,
+.day-list button:first-child {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.focus-filter[aria-pressed='true'],
+.previous summary,
+.shortcuts .segments button {
+  color: var(--brand);
+}
+.focus-filter {
+  font-weight: 600;
+}
+.shortcuts .segments button {
+  justify-content: center;
+  flex: 1;
+  background: var(--wash);
+  min-height: 40px;
+  padding: 5px;
+}
+.shortcuts .segments {
+  gap: 6px;
+  background: transparent;
+  padding: 0;
+}
+.shortcuts h3 {
+  font-size: 15px;
+  margin-bottom: 7px;
+}
+.previous {
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--wash);
+  min-width: 0;
+  font-size: 14px;
+}
+.previous summary {
+  cursor: pointer;
+  font-weight: 550;
+}
+.previous span,
+.day-list span,
+.day-list small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: start;
+}
+.previous span,
+.previous p {
+  color: var(--ink);
+  font-weight: 400;
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+}
+.previous[open] span {
+  display: none;
+}
+.recent-rests {
+  margin-top: 14px;
+}
+.recent-rests small,
+.day-list small {
+  display: block;
+  color: var(--muted);
+  font-weight: 400;
+}
+.day-list {
+  overflow: auto;
+  flex: 1;
+}
+.day-list p {
+  text-align: center;
+  font-size: 15px;
+  color: var(--muted);
+  margin: 1.5em auto;
+}
+.day-list > div {
+  justify-content: space-between;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+.day-list button:first-child {
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+  font-weight: 530;
+}
+.day-list .text-btn {
+  min-width: 34px;
+  min-height: 34px;
+  justify-content: center;
+}
+.day-list > div:last-child {
+  border: 0;
+}
+.toast {
+  max-width: calc(100vw - 18px);
+}
+.toast button,
+.toast svg {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+@media (max-width: 980px) and (min-width: 701px) {
+  .no-tool .chart {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 700px) {
+  .focus-filter {
+    font-size: 12px;
+    gap: 3px;
+  }
+  .toast {
+    padding-inline: 11px;
+    gap: 7px;
+  }
+  .no-tool .board {
+    grid-row: 1;
+  }
+  .no-tool .chart {
+    grid-row: 2;
+  }
+  .day-tool .day-list {
+    font-size: 14px;
+  }
+  .tool-choices button {
+    font-size: 13px;
+  }
+}

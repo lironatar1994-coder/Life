@@ -4,7 +4,7 @@ import {
   defaultLayout,
   timed,
   planned,
-  weeklyTarget,
+  adjustedTarget,
   clock,
   dateOf,
   hasNote,
@@ -31,7 +31,7 @@ export function Reports() {
     .map((a) => ({
       a,
       expected:
-        (period === 'week' && pastDays.length ? weeklyTarget(user, a, days[6]) : 0) ||
+        (period === 'week' && pastDays.length ? adjustedTarget(user, a, days[6]) : 0) ||
         pastDays.filter((k) => planned(user, a, k)).length,
       ms: sum(days.map((d) => stats.time(a.id, d))),
       reps: sum(days.map((d) => stats.entry(a.id, d).reps ?? Number(stats.entry(a.id, d).done))),

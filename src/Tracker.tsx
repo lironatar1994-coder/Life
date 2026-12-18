@@ -17,9 +17,13 @@ import {
   ListChecks,
   CirclePause,
 } from 'lucide-react'
-import { useState } from 'react'
+import { DailyTool } from './Daily'
+import { Focus } from 'lucide-react'
+import { useState, useRef, useEffect } from 'react'
 import {
   defaultLayout,
+  remaining,
+  resting,
   streakAt,
   timed,
   counted,
@@ -159,6 +163,17 @@ function Chart() {
 function Toggle({ a, k }: { a: Activity; k: string }) {
   const { stats, act, today, open, user } = useLife()
   const e = stats.entry(a.id, k)
+  const press = useRef(0)
+  const suppress = useRef(false)
+  const start = useRef([0, 0])
+  const cancel = () => clearTimeout(press.current)
+  useEffect(() => cancel, [])
+  const quick = () => {
+    cancel()
+    suppress.current = true
+    open({ kind: 'quick', id: a.id, day: k })
+  }
+  const rest = resting(user, a.id, k)
   const title = `${a.name}, ${fullDate(k)}`
   const future = k > today
   const goal = a.goal || 1
@@ -171,16 +186,45 @@ function Toggle({ a, k }: { a: Activity; k: string }) {
       disabled={future}
       aria-pressed={e.done}
       aria-label={counted(a) ? title + ' · ' + reps + ' מתוך ' + goal : title}
-      title={title + (off ? ' · מחוץ לתכנון' : '')}
-      onClick={() =>
-        counted(a)
-          ? reps >= goal
-            ? open({ kind: 'entry', id: a.id, day: k })
+      title={
+        title +
+        (rest ? ' · מנוחה' : off ? ' · מחוץ לתכנון' : '') +
+        (user.features?.quick ? ' · לחיצה ארוכה לפעולות' : '')
+      }
+      onPointerDown={(ev) => {
+        suppress.current = false
+        if (user.features?.quick && ev.button === 0 && !future) {
+          cancel()
+          start.current = [ev.clientX, ev.clientY]
+          press.current = window.setTimeout(quick, 520)
+        }
+      }}
+      onPointerMove={(ev) => {
+        if (Math.hypot(ev.clientX - start.current[0], ev.clientY - start.current[1]) > 9) cancel()
+      }}
+      onPointerLeave={cancel}
+      onPointerUp={cancel}
+      onPointerCancel={cancel}
+      onContextMenu={(ev) => {
+        if (user.features?.quick && !future) {
+          ev.preventDefault()
+          quick()
+        }
+      }}
+      onClick={(ev) =>
+        suppress.current && ev.detail
+          ? undefined
+          : counted(a)
+            ? reps >= goal
+              ? open({ kind: 'entry', id: a.id, day: k })
+              : act(
+                  { op: 'tick', id: a.id, day: k, reps: reps + 1, done: reps + 1 >= goal },
+                  a.name + ' · ' + (reps + 1) + ' מתוך ' + goal,
+                )
             : act(
-                { op: 'tick', id: a.id, day: k, reps: reps + 1, done: reps + 1 >= goal },
-                a.name + ' · ' + (reps + 1) + ' מתוך ' + goal,
+                { op: 'tick', id: a.id, day: k, done: !e.done },
+                e.done ? 'הסימון הוסר' : 'הושלם · ' + a.name,
               )
-          : act({ op: 'tick', id: a.id, day: k, done: !e.done }, e.done ? 'הסימון הוסר' : 'הושלם · ' + a.name)
       }
     >
       <span className="box">
@@ -303,15 +347,20 @@ function Grid() {
   const k = days.includes(today) ? today : days.at(-1)! < today ? days.at(-1)! : days[0]
   const weeklyTotal = week && k !== today
   const duration = (id: string) => (weeklyTotal ? sum(days.map((d) => stats.time(id, d))) : stats.time(id, k))
-  const activities = user.activities.filter((a) =>
-    days.some(
-      (d) =>
-        (!a.archived && week) ||
-        available(user, a, d) ||
-        !!user.log[d]?.[a.id] ||
-        (user.timer?.id === a.id && d === today),
-    ),
-  )
+  const [showAll, show] = useState(false)
+  const focus = user.features?.focus && k === today
+  const activities =
+    focus && !showAll
+      ? remaining(user, today)
+      : user.activities.filter((a) =>
+          days.some(
+            (d) =>
+              (!a.archived && week) ||
+              available(user, a, d) ||
+              !!user.log[d]?.[a.id] ||
+              (user.timer?.id === a.id && d === today),
+          ),
+        )
   function summary(a: Activity) {
     if (!layout.summary || k > today) return ''
     if (timed(a)) return duration(a.id) ? clock(duration(a.id)) : '—'
@@ -332,7 +381,14 @@ function Grid() {
         <thead>
           <tr>
             <th scope="col" className="task-head">
-              פעילות
+              {focus ? (
+                <button className="focus-filter" aria-pressed={!showAll} onClick={() => show(!showAll)}>
+                  <Focus size={15} />
+                  {showAll ? 'הכול' : 'פוקוס'}
+                </button>
+              ) : (
+                'פעילות'
+              )}
             </th>
             {week ? (
               days.map((day, i) => (
@@ -454,7 +510,9 @@ function Grid() {
       </table>
       {!activities.length && (
         <div className="empty">
-          אין פעילויות מתוכננות {week ? 'לשבוע הזה' : 'ליום הזה'}
+          {focus && !showAll
+            ? 'אין עוד פעילויות להיום'
+            : 'אין פעילויות מתוכננות ' + (week ? 'לשבוע הזה' : 'ליום הזה')}
           <button className="text-btn" onClick={() => open({ kind: 'manage' })}>
             ניהול פעילויות
           </button>
@@ -500,13 +558,15 @@ export function Tracker() {
   const { period, user } = useLife()
   const tool = user.timer ? 'timer' : (user.layout ?? defaultLayout).tool
   return (
-    <div className="dashboard">
+    <div className={'dashboard' + (tool === 'none' ? ' no-tool' : '')}>
       <section className="panel board" aria-label="טבלת מעקב">
         <PeriodBar />
         {period === 'month' ? <Month /> : <Grid />}
       </section>
       <aside>
-        {tool === 'count' ? (
+        {tool === 'none' ? null : tool === 'resume' || tool === 'pending' ? (
+          <DailyTool tool={tool} />
+        ) : tool === 'count' ? (
           <Counter />
         ) : tool === 'progress' ? (
           <Progress />

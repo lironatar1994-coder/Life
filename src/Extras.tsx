@@ -11,7 +11,7 @@ import {
   ListOrdered,
 } from 'lucide-react'
 import { Badge, Dialog, useLife } from './common'
-import { weeklyTarget, type Feature } from '../model.ts'
+import { weeklyTarget } from '../model.ts'
 
 const features = {
   reminders: { icon: Bell, name: 'תזכורות אישיות', hint: 'שעה לכל פעילות והתראות לבחירה במכשיר' },
@@ -30,7 +30,7 @@ export function Extras() {
   return (
     <Dialog title="תוספות אישיות" close={() => open(null)}>
       <div className="customize extras">
-        {(Object.keys(features) as Feature[]).map((key) => {
+        {(Object.keys(features) as (keyof typeof features)[]).map((key) => {
           const { name, hint, icon: Icon } = features[key]
           return (
             <section key={key}>

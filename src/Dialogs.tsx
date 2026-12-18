@@ -1,3 +1,5 @@
+import { DailySettings, Rest, Quick, Previous } from './Daily'
+import { Copy, Sunrise } from 'lucide-react'
 import { Reminders } from './Reminders'
 import { Review } from './Review'
 import { Mood } from './Mood'
@@ -228,6 +230,7 @@ function Detail({ id, day, close }: { id: string; day: string; close: Close }) {
             }}
           />
         </label>
+        {user.features?.continue && <Previous id={id} day={day} />}
         <div className="record-top">
           {counted(a) ? (
             <label>
@@ -334,9 +337,19 @@ const iconNames = [
   'שינה',
 ]
 const colorNames = ['צהוב', 'כתום', 'סגול', 'כחול', 'ורוד', 'תכלת', 'שזיף', 'אפור']
-function EditActivity({ id, close, initial }: { id?: string; close: Close; initial?: Activity['tracking'] }) {
+function EditActivity({
+  id,
+  copyFrom,
+  close,
+  initial,
+}: {
+  id?: string
+  copyFrom?: string
+  close: Close
+  initial?: Activity['tracking']
+}) {
   const { user, act, open, today } = useLife()
-  const a = user.activities.find((x) => x.id === id)
+  const a = user.activities.find((x) => x.id === (id || copyFrom))
   const [tracking, setTracking] = useState(a?.tracking ?? initial ?? 'timer')
   const [icon, setIcon] = useState<Activity['icon']>(a?.icon || 'target')
   const [color, setColor] = useState<Activity['color']>(a?.color || 'blue')
@@ -352,6 +365,7 @@ function EditActivity({ id, close, initial }: { id?: string; close: Close; initi
         {
           op: 'activity',
           id,
+          copyFrom,
           name,
           icon,
           color,
@@ -367,13 +381,19 @@ function EditActivity({ id, close, initial }: { id?: string; close: Close; initi
       close()
   }
   return (
-    <Dialog title={a ? 'עריכת פעילות' : 'הוספת פעילות'} close={close}>
+    <Dialog title={copyFrom ? 'שכפול פעילות' : a ? 'עריכת פעילות' : 'הוספת פעילות'} close={close}>
       <form className="form" onSubmit={submit}>
         <label>
           שם הפעילות
           <span className="input-icon">
             <Badge item={{ icon, color }} />
-            <input name="name" required defaultValue={a?.name} maxLength={48} placeholder="למשל הליכה" />
+            <input
+              name="name"
+              required
+              defaultValue={copyFrom ? a?.name.slice(0, 40) + ' · עותק' : a?.name}
+              maxLength={48}
+              placeholder="למשל הליכה"
+            />
           </span>
         </label>
         <div className="choices">
@@ -474,8 +494,19 @@ function EditActivity({ id, close, initial }: { id?: string; close: Close; initi
             )}
           </div>
         )}
-        <Save>{a ? 'שמירת שינויים' : 'הוספת פעילות'}</Save>
-        {a && (
+        {copyFrom && <small>יועתקו גם יעדים ושעות תזכורת. היומן החדש יתחיל ריק.</small>}
+        <Save>{id ? 'שמירת שינויים' : 'הוספת פעילות'}</Save>
+        {id && user.features?.duplicate && (
+          <button
+            type="button"
+            className="text-btn center"
+            onClick={() => open({ kind: 'activity', copyFrom: id })}
+          >
+            <Copy size={16} />
+            שכפול פעילות
+          </button>
+        )}
+        {id && (
           <button
             className="text-btn center"
             type="button"
@@ -585,6 +616,11 @@ function Settings({ kind, close }: { kind: string; close: Close }) {
           התאמת המסך
           <ChevronLeft />
         </button>
+        <button onClick={() => open({ kind: 'daily' })}>
+          <Sunrise />
+          שגרת היום
+          <ChevronLeft />
+        </button>
         <button onClick={() => open({ kind: 'extras' })}>
           <Blocks />
           תוספות אישיות
@@ -675,6 +711,9 @@ function History({ id, close }: { id: string; close: Close }) {
 export function Dialogs({ modal: m }: { modal: Modal }) {
   const { user, act, open, busy, play } = useLife()
   const close = () => open(null)
+  if (m.kind === 'daily') return <DailySettings />
+  if (m.kind === 'rest') return <Rest />
+  if (m.kind === 'quick') return <Quick a={user.activities.find((a) => a.id === m.id)!} day={m.day} />
   if (m.kind === 'reminders') return <Reminders />
   if (m.kind === 'review') return <Review day={m.day} />
   if (m.kind === 'mood') return <Mood day={m.day} />
@@ -710,7 +749,8 @@ export function Dialogs({ modal: m }: { modal: Modal }) {
     )
   if (m.kind === 'history') return <History id={m.id} close={close} />
   if (m.kind === 'entry') return <Detail day={m.day} id={m.id} close={close} />
-  if (m.kind === 'activity') return <EditActivity id={m.id} initial={m.tracking} close={close} />
+  if (m.kind === 'activity')
+    return <EditActivity id={m.id} copyFrom={m.copyFrom} initial={m.tracking} close={close} />
   if (m.kind === 'auth')
     return <Auth mode={m.mode} act={act} close={close} busy={busy} guest={!user.username} />
   if (m.kind === 'select')

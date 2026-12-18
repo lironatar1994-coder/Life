@@ -70,6 +70,8 @@ export function createApp(file = process.env.KETZEV_DB || dbPath) {
       .get(token, Date.now())
   const byUsername = (name) => db.prepare('SELECT * FROM users WHERE username=?').get(name)
   const attempts = new Map()
+  // An undo belongs to the exact account revision and session. Keep it only briefly.
+  const recent = new Map()
   const server = createServer(async (req, res) => {
     res.setHeader('X-Content-Type-Options', 'nosniff')
     res.setHeader(
@@ -220,9 +222,49 @@ export function createApp(file = process.env.KETZEV_DB || dbPath) {
       } else {
         check(path === '/api/action', 'לא נמצא', 404)
         const data = JSON.parse(user.data)
-        mutate(data, body, Date.now())
+        const previous = recent.get(token)
+        const now = Date.now()
+        let updated = data
+        if (body.op === 'undo') {
+          check(
+            data.features?.undo &&
+              previous &&
+              previous.rev === user.rev &&
+              previous.expires > now &&
+              body.expected === user.rev,
+            'הפעולה כבר אינה זמינה לביטול',
+          )
+          updated = JSON.parse(previous.data)
+        } else {
+          mutate(data, body, now)
+        }
         if (body.op === 'feature' && body.key === 'reminders' && !body.enabled) reminders.disable(user.id)
-        db.prepare('UPDATE users SET data=?,rev=rev+1 WHERE id=?').run(JSON.stringify(data), user.id)
+        db.prepare('UPDATE users SET data=?,rev=rev+1 WHERE id=?').run(JSON.stringify(updated), user.id)
+        recent.delete(token)
+        if (
+          data.features?.undo &&
+          [
+            'tick',
+            'entry',
+            'rating',
+            'activity',
+            'task',
+            'rest',
+            'archive',
+            'stop',
+            'discard',
+            'start',
+            'pause',
+            'resume',
+          ].includes(body.op)
+        ) {
+          if (recent.size >= 100) recent.delete(recent.keys().next().value)
+          const snapshot = { rev: user.rev + 1, data: user.data, expires: now + 16000 }
+          recent.set(token, snapshot)
+          setTimeout(() => {
+            if (recent.get(token) === snapshot) recent.delete(token)
+          }, 16000).unref()
+        }
       }
       reply()
     } catch (error) {

@@ -1,5 +1,5 @@
 import { generateVAPIDKeys, sendNotification } from 'web-push'
-import { available, keyOf, weeklyTarget, weekScore } from '../model.ts'
+import { available, keyOf, adjustedTarget, weekScore } from '../model.ts'
 import { check } from './actions.mjs'
 
 // Keep the polling window short enough to avoid stale alerts after returning.
@@ -23,7 +23,7 @@ export function dueAlerts(data, now, windowMinutes = 15) {
     if (delta < 0 || delta >= windowMinutes) continue
     const since = a.reminderSince || 0
     if (Math.floor(now / 60000) - delta < Math.floor(since / 60000)) continue
-    const target = weeklyTarget(data, a, day)
+    const target = adjustedTarget(data, a, day)
     if (target && weekScore(data, a, day).done >= target) continue
     result.push({ day, id: a.id, name: a.name, time: a.reminder })
   }
