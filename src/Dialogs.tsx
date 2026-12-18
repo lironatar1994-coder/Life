@@ -17,7 +17,22 @@ import {
   RotateCcw,
   Settings2,
 } from 'lucide-react'
-import { allDays, clock, colors, icons, range, sum, shortDays, hasNote, type Activity } from '../model.ts'
+import { Customize, ToolsMenu } from './Tools'
+import {
+  templates,
+  timed,
+  counted,
+  repetitions,
+  allDays,
+  clock,
+  colors,
+  icons,
+  range,
+  sum,
+  shortDays,
+  hasNote,
+  type Activity,
+} from '../model.ts'
 import { Badge, Dialog, pictures, shortDate, useLife, type Modal, type Request } from './common'
 
 type Close = () => void
@@ -71,14 +86,19 @@ export function Auth({
   guest: boolean
 }) {
   const [reg, register] = useState(mode === 'register')
-  const [copy, setCopy] = useState(false)
+  const [template, setTemplate] = useState('general')
   const [name, setName] = useState('')
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     const form = new FormData(e.currentTarget)
     if (
       await act(
-        { name, password: form.get(reg ? 'password' : 'current'), copy: copy && reg },
+        {
+          name,
+          password: form.get(reg ? 'password' : 'current'),
+          copy: template === 'copy' && reg,
+          template,
+        },
         reg ? 'החשבון נוצר בהצלחה' : 'טוב שחזרת',
         reg ? 'register' : 'login',
       )
@@ -92,7 +112,7 @@ export function Auth({
         <input
           name="username"
           autoComplete="username"
-          placeholder="למשל לירון"
+          placeholder="שם לכניסה לחשבון"
           required
           maxLength={40}
           minLength={2}
@@ -101,10 +121,17 @@ export function Auth({
         />
       </label>
       <Password key={String(reg)} current={!reg} />
-      {reg && guest && (
-        <label className="tick">
-          <input type="checkbox" checked={copy} onChange={(e) => setCopy(e.target.checked)} />
-          העתקת הנתונים ממצב ההדגמה לחשבון שלי
+      {reg && (
+        <label>
+          איך להתחיל?
+          <select aria-label="תבנית התחלה" value={template} onChange={(e) => setTemplate(e.target.value)}>
+            {Object.entries(templates).map(([id, label]) => (
+              <option value={id} key={id}>
+                {label}
+              </option>
+            ))}
+            {guest && <option value="copy">העתקה של כל נתוני ההדגמה</option>}
+          </select>
         </label>
       )}
       <button type="submit" disabled={busy} className="primary">
@@ -196,14 +223,14 @@ function Detail({ id, day, close }: { id: string; day: string; close: Close }) {
           />
         </label>
         <div className="record-top">
-          {(a.goal || 1) > 1 ? (
+          {counted(a) ? (
             <label>
-              פעמים מתוך {a.goal}
+              {a.unit || 'פעמים'} מתוך {a.goal}
               <input
                 type="number"
                 required
                 min={0}
-                max={999}
+                max={999999}
                 value={reps}
                 onChange={(e) => setReps(+e.target.value)}
               />
@@ -214,17 +241,19 @@ function Detail({ id, day, close }: { id: string; day: string; close: Close }) {
               הושלם
             </label>
           )}
-          <button
-            type="button"
-            className="text-btn"
-            onClick={() => setEditTime(!editTime)}
-            disabled={user.timer?.id === id}
-            aria-label="עריכת זמן"
-          >
-            <Clock3 size={17} />
-            <b dir="ltr">{clock(stats.time(id, day))}</b>
-            {user.timer?.id !== id && <Pencil size={14} />}
-          </button>
+          {(timed(a) || !!e.ms) && (
+            <button
+              type="button"
+              className="text-btn"
+              onClick={() => setEditTime(!editTime)}
+              disabled={user.timer?.id === id}
+              aria-label="עריכת זמן"
+            >
+              <Clock3 size={17} />
+              <b dir="ltr">{clock(stats.time(id, day))}</b>
+              {user.timer?.id !== id && <Pencil size={14} />}
+            </button>
+          )}
         </div>
         {editTime && (
           <label>
@@ -259,7 +288,7 @@ function Detail({ id, day, close }: { id: string; day: string; close: Close }) {
           </button>
         )}
         <label>
-          {book ? 'מה למדתי?' : 'הערות'}
+          {book ? 'סיכום והערות' : 'הערות'}
           <textarea
             name="note"
             rows={4}
@@ -299,9 +328,10 @@ const iconNames = [
   'שינה',
 ]
 const colorNames = ['צהוב', 'כתום', 'סגול', 'כחול', 'ורוד', 'תכלת', 'שזיף', 'אפור']
-function EditActivity({ id, close }: { id?: string; close: Close }) {
+function EditActivity({ id, close, initial }: { id?: string; close: Close; initial?: Activity['tracking'] }) {
   const { user, act, open } = useLife()
   const a = user.activities.find((x) => x.id === id)
+  const [tracking, setTracking] = useState(a?.tracking ?? initial ?? 'timer')
   const [icon, setIcon] = useState<Activity['icon']>(a?.icon || 'target')
   const [color, setColor] = useState<Activity['color']>(a?.color || 'blue')
   const [days, setDays] = useState(a?.days || allDays)
@@ -309,7 +339,8 @@ function EditActivity({ id, close }: { id?: string; close: Close }) {
   const [schedule, setSchedule] = useState(a?.monthly ? 'month' : days.length === 7 ? 'daily' : 'week')
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    const name = new FormData(event.currentTarget).get('name')
+    const form = new FormData(event.currentTarget)
+    const name = form.get('name')
     if (
       await act(
         {
@@ -319,7 +350,9 @@ function EditActivity({ id, close }: { id?: string; close: Close }) {
           icon,
           color,
           days: schedule === 'week' ? days : allDays,
-          goal: Number(new FormData(event.currentTarget).get('goal')),
+          tracking,
+          unit: form.get('unit'),
+          goal: Number(form.get('goal') || 1),
           monthly: schedule === 'month' ? monthly : null,
         },
         id ? 'הפעילות עודכנה' : 'הפעילות נוספה',
@@ -405,11 +438,36 @@ function EditActivity({ id, close }: { id?: string; close: Close }) {
             {monthly > 28 && <small>בחודש קצר הפעילות תופיע ביום האחרון.</small>}
           </label>
         )}
-        <label>
-          מספר פעמים ביום
-          <input type="number" name="goal" min={1} max={99} required defaultValue={a?.goal || 1} />
-          <small>מעל פעם אחת, כל לחיצה בטבלה או סיום סטופר מוסיפים ביצוע.</small>
-        </label>
+        <div className="method">
+          <span>איך לעקוב?</span>
+          <div className="segments" role="group" aria-label="אופן המעקב">
+            {(['check', 'timer', 'count'] as const).map((v, i) => (
+              <button type="button" key={v} aria-pressed={v === tracking} onClick={() => setTracking(v)}>
+                {['סימון וי', 'סטופר', 'כמות'][i]}
+              </button>
+            ))}
+          </div>
+        </div>
+        {tracking !== 'check' && (
+          <div className={tracking === 'count' ? 'pair' : ''}>
+            <label>
+              {tracking === 'count' ? 'יעד יומי' : 'מספר פעמים ביום'}
+              <input type="number" name="goal" min={1} max={999999} required defaultValue={a?.goal || 1} />
+            </label>
+            {tracking === 'count' && (
+              <label>
+                יחידה
+                <input
+                  name="unit"
+                  maxLength={16}
+                  defaultValue={a?.unit}
+                  required
+                  placeholder="כוסות, עמודים…"
+                />
+              </label>
+            )}
+          </div>
+        )}
         <Save>{a ? 'שמירת שינויים' : 'הוספת פעילות'}</Save>
         {a && (
           <button
@@ -516,6 +574,11 @@ function Settings({ kind, close }: { kind: string; close: Close }) {
           פרופיל והעדפות סטופר
           <ChevronLeft />
         </button>
+        <button onClick={() => open({ kind: 'layout' })}>
+          <Settings2 />
+          התאמת המסך
+          <ChevronLeft />
+        </button>
         <button onClick={() => open({ kind: 'manage' })}>
           <ListChecks />
           ניהול פעילויות
@@ -562,7 +625,13 @@ function History({ id, close }: { id: string; close: Close }) {
     >
       <div className="record-top">
         <b>{period === 'week' ? 'סך הכול בשבוע' : 'סך הכול בחודש'}</b>
-        <b dir="ltr">{clock(total)}</b>
+        {timed(a) ? (
+          <b dir="ltr">{clock(total)}</b>
+        ) : (
+          <b>
+            {sum(days.map((k) => repetitions(stats.entry(id, k))))} {a.unit || 'ביצועים'}
+          </b>
+        )}
       </div>
       <div className="menu activity-days">
         {days.map((k) => {
@@ -577,7 +646,13 @@ function History({ id, close }: { id: string; close: Close }) {
                 {shortDate(k)}
                 {text && <small>{text}</small>}
               </span>
-              <b dir="ltr">{clock(stats.time(id, k))}</b>
+              {timed(a) ? (
+                <b dir="ltr">{clock(stats.time(id, k))}</b>
+              ) : (
+                <b>
+                  {repetitions(record)} {a.unit || 'ביצועים'}
+                </b>
+              )}
               <ChevronLeft />
             </button>
           )
@@ -589,9 +664,36 @@ function History({ id, close }: { id: string; close: Close }) {
 export function Dialogs({ modal: m }: { modal: Modal }) {
   const { user, act, open, busy, play } = useLife()
   const close = () => open(null)
+  if (m.kind === 'layout') return <Customize close={close} />
+  if (m.kind === 'tools') return <ToolsMenu close={close} />
+  if (m.kind === 'selectCounter')
+    return (
+      <Dialog title="בחירת פעילות למונה" close={close}>
+        <div className="menu">
+          {user.activities
+            .filter((a) => !a.archived && counted(a))
+            .map((a) => (
+              <button
+                key={a.id}
+                onClick={async () => {
+                  if (await act({ op: 'counter', id: a.id })) close()
+                }}
+              >
+                <Badge item={a} />
+                {a.name}
+                <ChevronLeft />
+              </button>
+            ))}
+          <button className="text-btn" onClick={() => open({ kind: 'activity', tracking: 'count' })}>
+            <Plus />
+            הוספת מונה
+          </button>
+        </div>
+      </Dialog>
+    )
   if (m.kind === 'history') return <History id={m.id} close={close} />
   if (m.kind === 'entry') return <Detail day={m.day} id={m.id} close={close} />
-  if (m.kind === 'activity') return <EditActivity id={m.id} close={close} />
+  if (m.kind === 'activity') return <EditActivity id={m.id} initial={m.tracking} close={close} />
   if (m.kind === 'auth')
     return <Auth mode={m.mode} act={act} close={close} busy={busy} guest={!user.username} />
   if (m.kind === 'select')
@@ -599,7 +701,7 @@ export function Dialogs({ modal: m }: { modal: Modal }) {
       <Dialog title="בחירת פעילות לסטופר" close={close}>
         <div className="menu">
           {user.activities
-            .filter((a) => !a.archived)
+            .filter((a) => !a.archived && timed(a))
             .map((a) => (
               <button
                 key={a.id}

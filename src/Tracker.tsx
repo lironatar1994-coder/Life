@@ -6,7 +6,9 @@ import {
   Pause,
   Play,
   Plus,
-  Timer,
+  Tally5,
+  Flame,
+  CircleCheck,
   ChevronDown,
   Square,
   RotateCcw,
@@ -17,6 +19,11 @@ import {
 } from 'lucide-react'
 import { useState } from 'react'
 import {
+  defaultLayout,
+  streakAt,
+  timed,
+  counted,
+  repetitions,
   allDays,
   addDays,
   dateOf,
@@ -29,6 +36,7 @@ import {
   sum,
   type Activity,
 } from '../model.ts'
+import { Counter, Tasks, Progress, ToolTitle } from './Tools'
 import { Badge, fullDate, PeriodBar, pictures, shortDate, useLife } from './common'
 
 export function Stopwatch({ compact = false }: { compact?: boolean }) {
@@ -42,12 +50,7 @@ export function Stopwatch({ compact = false }: { compact?: boolean }) {
   return (
     <section className={'stopwatch' + (compact ? ' compact' : '')} aria-label="סטופר">
       <div className="watch-top">
-        {!compact && (
-          <h2>
-            <Timer size={21} />
-            סטופר
-          </h2>
-        )}
+        {!compact && <ToolTitle tool="timer" />}
         <button
           className="choose"
           aria-label={'בחירת פעילות לסטופר, ' + (item?.name || '')}
@@ -99,17 +102,24 @@ export function Stopwatch({ compact = false }: { compact?: boolean }) {
 }
 
 function Chart() {
-  const { stats, today, go } = useLife()
+  const { stats, today, go, user } = useLife()
+  const completion = (user.layout ?? defaultLayout).graph === 'progress'
+  const value = (k: string) => {
+    if (!completion) return stats.total(k)
+    const { done, count } = stats.progress(k)
+    return count ? Math.round((done / count) * 100) : 0
+  }
+  const format = (k: string) => (completion ? value(k) + '%' : clock(value(k)))
   const days = allDays.map((i) => addDays(today, i - 6))
   const [point, setPoint] = useState('')
   const focus = point || today
-  const max = Math.max(...days.map(stats.total), 1)
+  const max = completion ? 100 : Math.max(...days.map(value), 1)
   return (
     <section className="panel chart">
       <div className="chart-heading">
         <h2>
-          <Clock3 size={19} />
-          {focus === today ? 'זמן פעילות היום' : shortDate(focus)}
+          {completion ? <CircleCheck size={19} /> : <Clock3 size={19} />}
+          {focus === today ? (completion ? 'השלמה היום' : 'זמן פעילות היום') : shortDate(focus)}
         </h2>
         <button onClick={() => go('stats', 'day', today)} className="text-btn">
           פירוט
@@ -117,21 +127,25 @@ function Chart() {
         </button>
       </div>
       <b className="total-time" dir="ltr">
-        {clock(stats.total(focus))}
+        {format(focus)}
       </b>
-      <div className="bars" aria-label="זמן פעילות בשבעת הימים האחרונים" onMouseLeave={() => setPoint('')}>
+      <div
+        className="bars"
+        aria-label={completion ? 'השלמה בשבעת הימים האחרונים' : 'זמן פעילות בשבעת הימים האחרונים'}
+        onMouseLeave={() => setPoint('')}
+      >
         {days.map((k) => (
           <button
             key={k}
             className={'bar-col ' + (focus === k ? 'focus' : '')}
-            aria-label={fullDate(k) + ' ' + clock(stats.total(k))}
+            aria-label={fullDate(k) + ' ' + format(k)}
             onFocus={() => setPoint(k)}
             onBlur={() => setPoint('')}
             onMouseEnter={() => setPoint(k)}
             onClick={() => go('stats', 'day', k)}
           >
             <span className="plot">
-              <i style={{ height: (stats.total(k) / max) * 100 + '%' }} />
+              <i style={{ height: (value(k) / max) * 100 + '%' }} />
             </span>
             <span>{today === k ? 'היום' : shortDays[dateOf(k).getDay()]}</span>
           </button>
@@ -147,17 +161,17 @@ function Toggle({ a, k }: { a: Activity; k: string }) {
   const future = k > today
   const goal = a.goal || 1
   const reps = e.reps ?? Number(e.done)
-  const off = !due(a, k) && !e.done && !e.ms && !hasNote(e)
+  const off = !due(a, k) && !reps && !e.done && !e.ms && !hasNote(e)
   return (
     <button
       className={`checkcell${e.done ? ' done' : ''}${off ? ' off' : ''}`}
       type="button"
       disabled={future}
       aria-pressed={e.done}
-      aria-label={goal > 1 ? title + ' · ' + reps + ' מתוך ' + goal : title}
+      aria-label={counted(a) ? title + ' · ' + reps + ' מתוך ' + goal : title}
       title={title + (off ? ' · מחוץ לתכנון' : '')}
       onClick={() =>
-        goal > 1
+        counted(a)
           ? reps >= goal
             ? open({ kind: 'entry', id: a.id, day: k })
             : act(
@@ -168,12 +182,17 @@ function Toggle({ a, k }: { a: Activity; k: string }) {
       }
     >
       <span className="box">
-        {goal > 1 && !future && (!off || reps > 0) ? (
-          <b
-            dir="ltr"
-            style={{ fontSize: goal >= 10 ? '10px' : '12px', color: reps >= goal ? 'white' : 'var(--brand)' }}
-          >
-            {reps >= goal ? '✓' + reps : reps + '/' + goal}
+        {counted(a) && !future && (!off || reps > 0) ? (
+          <b dir="ltr" className={'quantity' + (goal >= 10 || reps >= 10 ? ' large' : '')}>
+            {reps > 999
+              ? e.done
+                ? '✓'
+                : '…'
+              : goal >= 10 || reps >= 10
+                ? reps
+                : e.done
+                  ? '✓' + reps
+                  : reps + '/' + goal}
           </b>
         ) : e.done ? (
           <Check size={17} strokeWidth={3.2} />
@@ -186,22 +205,33 @@ function Toggle({ a, k }: { a: Activity; k: string }) {
   )
 }
 function Actions({ a, k }: { a: Activity; k: string }) {
-  const { open, stats, user, play, today } = useLife()
+  const { open, stats, user, play, today, act } = useLife()
   const note = hasNote(stats.entry(a.id, k))
   const live = user.timer?.id === a.id && user.timer.start !== null
   const label = live ? 'השהיה' : user.timer?.id === a.id ? 'המשך מדידה' : 'הפעלת סטופר'
   const details = (note ? 'עריכת הערה' : 'הוספת הערה') + ' · ' + a.name
   return (
     <div className="row-actions">
-      <button
-        className={'icon row-play' + (live ? ' active' : '')}
-        aria-label={label + ' · ' + a.name}
-        title={label + ' היום · ' + a.name}
-        onClick={() => play(a.id)}
-        disabled={!!a.archived || k !== today}
-      >
-        {live ? <CirclePause /> : <CirclePlay />}
-      </button>
+      {timed(a) ? (
+        <button
+          className={'icon row-play' + (live ? ' active' : '')}
+          aria-label={label + ' · ' + a.name}
+          title={label + ' היום · ' + a.name}
+          onClick={() => play(a.id)}
+          disabled={!!a.archived || k !== today}
+        >
+          {live ? <CirclePause /> : <CirclePlay />}
+        </button>
+      ) : counted(a) && k === today && !a.archived && !user.timer ? (
+        <button
+          className="icon row-play"
+          aria-label={'פתיחת מונה · ' + a.name}
+          title="פתיחת מונה"
+          onClick={() => act({ op: 'counter', id: a.id, show: true })}
+        >
+          <Tally5 />
+        </button>
+      ) : null}
       <button
         className={'icon row-note' + (note ? ' active' : '')}
         aria-label={details}
@@ -214,7 +244,19 @@ function Actions({ a, k }: { a: Activity; k: string }) {
     </div>
   )
 }
-function ActivityName({ a, k, dayView, ms }: { a: Activity; k: string; dayView: boolean; ms: number }) {
+function ActivityName({
+  a,
+  k,
+  dayView,
+  summary,
+  streak,
+}: {
+  a: Activity
+  k: string
+  dayView: boolean
+  summary: string
+  streak: number | null
+}) {
   const { open, stats, today } = useLife()
   const e = stats.entry(a.id, k)
   const text = [e.book, e.page, e.note].filter(Boolean).join(' · ')
@@ -229,17 +271,22 @@ function ActivityName({ a, k, dayView, ms }: { a: Activity; k: string; dayView: 
       <span className="activity-text">
         <strong>{a.name}</strong>
         {dayView && text && <small>{text}</small>}
-        {!dayView && (
-          <small className="mobile-time" dir="ltr">
-            {clock(ms)}
-          </small>
-        )}
+        <small className="mobile-time">
+          {!dayView && summary && <bdi>{summary}</bdi>}
+          {streak !== null && (
+            <span className="streak" title="רצף">
+              <Flame size={12} />
+              {streak}
+            </span>
+          )}
+        </small>
       </span>
     </button>
   )
 }
 function Grid() {
   const { user, stats, today, anchor, period, setDate, open, go } = useLife()
+  const layout = user.layout ?? defaultLayout
   const week = period === 'week'
   const days = range(anchor, period)
   const k = days.includes(today) ? today : days.at(-1)! < today ? days.at(-1)! : days[0]
@@ -254,10 +301,23 @@ function Grid() {
         (user.timer?.id === a.id && d === today),
     ),
   )
+  function summary(a: Activity) {
+    if (!layout.summary || k > today) return ''
+    if (timed(a)) return duration(a.id) ? clock(duration(a.id)) : '—'
+    const amount = weeklyTotal
+      ? sum(days.map((d) => repetitions(stats.entry(a.id, d))))
+      : repetitions(stats.entry(a.id, k))
+    return counted(a) || weeklyTotal ? amount + ' ' + (a.unit || 'פעמים') : amount ? 'בוצע' : '—'
+  }
+  const rows = activities.map((a) => ({
+    a,
+    detail: summary(a),
+    streak: layout.streak && k <= today ? streakAt(user, a, k, today) : null,
+  }))
   const getClass = (key: string) => (key === today ? 'current-day' : '')
   return (
     <div className={'sheet ' + (week ? 'weekly' : 'daily')}>
-      <table>
+      <table className={layout.streak ? 'has-streak' : ''}>
         <thead>
           <tr>
             <th scope="col" className="task-head">
@@ -276,37 +336,57 @@ function Grid() {
             ) : (
               <th scope="col">בוצע</th>
             )}
-            <th className="duration" scope="col">
-              {k === today ? 'זמן היום' : week ? 'זמן בשבוע' : 'זמן'}
-            </th>
+            {layout.summary && (
+              <th className="duration" scope="col">
+                {k === today ? 'היום' : week ? 'השבוע' : 'סיכום'}
+              </th>
+            )}
+            {layout.streak && (
+              <th className="streak-column" scope="col" title="מספר הימים המתוכננים שהושלמו ברצף">
+                רצף
+              </th>
+            )}
             <th className="tools-head" scope="col">
               <span className="sr-only">פעולות</span>
             </th>
           </tr>
         </thead>
         <tbody>
-          {activities.map((a) => (
+          {rows.map(({ a, detail, streak }) => (
             <tr key={a.id}>
               <th scope="row">
-                <ActivityName a={a} k={k} dayView={!week} ms={duration(a.id)} />
+                <ActivityName a={a} k={k} dayView={!week} summary={detail} streak={streak} />
               </th>
               {days.map((day) => (
                 <td key={day} className={week ? getClass(day) : ''}>
                   <Toggle a={a} k={day} />
                 </td>
               ))}
-              <td className={'duration' + (user.timer?.id === a.id ? ' measuring' : '')}>
-                <button
-                  onClick={() =>
-                    weeklyTotal ? go('stats', 'week', k) : open({ kind: 'entry', id: a.id, day: k })
-                  }
-                  disabled={k > today}
-                  dir="ltr"
-                  title={weeklyTotal ? 'זמן בשבוע' : 'זמן · ' + shortDate(k)}
-                >
-                  {duration(a.id) ? clock(duration(a.id)) : '—'}
-                </button>
-              </td>
+              {layout.summary && (
+                <td className={'duration' + (user.timer?.id === a.id ? ' measuring' : '')}>
+                  <button
+                    onClick={() =>
+                      weeklyTotal ? go('stats', 'week', k) : open({ kind: 'entry', id: a.id, day: k })
+                    }
+                    disabled={k > today}
+                    title={detail}
+                  >
+                    <bdi>{detail || '—'}</bdi>
+                  </button>
+                </td>
+              )}
+              {layout.streak && (
+                <td className="streak-column">
+                  {k <= today ? (
+                    <span className="streak" aria-label={'רצף של ' + streak + ' ימים'}>
+                      <Flame size={16} />
+                      {streak}
+                    </span>
+                  ) : (
+                    '—'
+                  )}
+                </td>
+              )}
               <td className="tools">
                 <Actions a={a} k={k} />
               </td>
@@ -340,9 +420,14 @@ function Grid() {
                   </td>
                 )
               })}
-              <td className="duration" dir="ltr">
-                {clock(weeklyTotal ? sum(days.map(stats.total)) : stats.total(k))}
-              </td>
+              {layout.summary && (
+                <td className="duration" dir="ltr">
+                  {activities.some(timed)
+                    ? clock(weeklyTotal ? sum(days.map(stats.total)) : stats.total(k))
+                    : null}
+                </td>
+              )}
+              {layout.streak && <td className="streak-column" />}
               <td className="tools">
                 <button className="text-btn" onClick={() => open({ kind: 'manage' })}>
                   ניהול
@@ -397,7 +482,8 @@ function Month() {
   )
 }
 export function Tracker() {
-  const { period } = useLife()
+  const { period, user } = useLife()
+  const tool = user.timer ? 'timer' : (user.layout ?? defaultLayout).tool
   return (
     <div className="dashboard">
       <section className="panel board" aria-label="טבלת מעקב">
@@ -405,7 +491,15 @@ export function Tracker() {
         {period === 'month' ? <Month /> : <Grid />}
       </section>
       <aside>
-        <Stopwatch />
+        {tool === 'count' ? (
+          <Counter />
+        ) : tool === 'progress' ? (
+          <Progress />
+        ) : tool === 'tasks' ? (
+          <Tasks />
+        ) : (
+          <Stopwatch />
+        )}
         <Chart />
       </aside>
     </div>

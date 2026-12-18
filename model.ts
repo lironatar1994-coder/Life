@@ -18,7 +18,25 @@ export const icons = [
 ] as const
 export const colors = ['amber', 'orange', 'purple', 'blue', 'rose', 'sky', 'plum', 'slate'] as const
 export type Period = 'day' | 'week' | 'month'
+export type Tool = 'timer' | 'count' | 'tasks' | 'progress'
+export type Layout = {
+  tool: Tool
+  summary: boolean
+  streak: boolean
+  graph: 'time' | 'progress'
+  hebrew: boolean
+}
+export const defaultLayout: Layout = {
+  tool: 'timer',
+  summary: true,
+  streak: false,
+  graph: 'time',
+  hebrew: true,
+}
+export type Tracking = 'timer' | 'count' | 'check'
 export type Activity = {
+  tracking?: Tracking
+  unit?: string
   id: string
   name: string
   icon: (typeof icons)[number]
@@ -32,6 +50,9 @@ export type Activity = {
 export type Entry = { reps?: number; done: boolean; note: string; book: string; page: string; ms: number }
 export type Timer = { id: string; start: number | null; parts: Record<string, number> }
 export type Life = {
+  layout?: Layout
+  counterId?: string
+  tasks?: { id: string; text: string; done: boolean }[]
   name: string
   activities: Activity[]
   log: Record<string, Record<string, Entry>>
@@ -120,21 +141,114 @@ export function statsFor(data: Life, live: Record<string, number>) {
   return { entry, time, total, progress }
 }
 export type Stats = ReturnType<typeof statsFor>
-export function fresh(name: string, today: string, demo = false): Life {
+export function repetitions(e: Entry) {
+  return e.reps ?? Number(e.done)
+}
+export function timed(a: Activity) {
+  return (a.tracking ?? 'timer') === 'timer'
+}
+export function counted(a: Activity) {
+  return a.tracking === 'count' || (a.goal || 1) > 1
+}
+export function streakAt(data: Life, a: Activity, day: string, today: string) {
+  if (day > today) return 0
+  let streak = 0
+  // Only a missed scheduled day breaks a streak. Today is still in progress.
+  for (let k = day; k >= a.since; k = addDays(k, -1)) {
+    if (!due(a, k)) continue
+    if (data.log[k]?.[a.id]?.done) streak++
+    else if (k !== today) break
+  }
+  return streak
+}
+export const templates = {
+  general: 'שגרה יומית',
+  fitness: 'ספורט ובריאות',
+  learning: 'לימודים ועבודה',
+  prayer: 'תפילות ולימוד',
+  empty: 'טבלה ריקה',
+}
+type Seed = [string, Activity['icon'], Activity['color'], Tracking?, number?, string?]
+const general: Seed[] = [
+  ['תכנון היום', 'dawn', 'amber', 'check'],
+  ['הליכה', 'walk', 'orange'],
+  ['שתיית מים', 'water', 'sky', 'count', 8, 'כוסות'],
+  ['קריאה', 'read', 'blue'],
+  ['אימון', 'weight', 'rose'],
+  ['תרגול שפה', 'study', 'purple'],
+]
+const presets: Record<keyof typeof templates, Seed[]> = {
+  general,
+  empty: [],
+  fitness: [
+    general[1],
+    general[2],
+    general[4],
+    ['מתיחות', 'heart', 'purple'],
+    ['שינה', 'rest', 'blue', 'count', 8, 'שעות'],
+  ],
+  learning: [
+    general[0],
+    ['עבודה מרוכזת', 'work', 'blue'],
+    ['משימות', 'target', 'rose', 'count', 3, 'משימות'],
+    general[3],
+    ['כתיבה', 'pen', 'purple'],
+    general[5],
+  ],
+  prayer: [
+    ['שחרית', 'dawn', 'amber'],
+    ['מנחה', 'sun', 'orange'],
+    ['ערבית', 'moon', 'purple'],
+    ['לימוד תורה', 'study', 'blue'],
+    general[4],
+    ['קריאת ספר', 'read', 'sky'],
+  ],
+}
+export function fresh(
+  name: string,
+  today: string,
+  demo = false,
+  template: keyof typeof templates = 'general',
+): Life {
   const since = demo ? addDays(today, -27) : today
-  const names = ['שחרית', 'מנחה', 'ערבית', 'לימוד תורה', 'אימון', 'קריאת ספר']
-  const activities = names.map((name, i) => ({
-    id: icons[i],
+  const activities: Activity[] = (demo ? general : presets[template]).map(
+    ([name, icon, color, tracking = 'timer', goal = 1, unit]) => ({
+      id: icon,
+      icon,
+      color,
+      name,
+      tracking,
+      goal,
+      unit,
+      days: [...allDays],
+      monthly: null,
+      since,
+    }),
+  )
+  const data: Life = {
     name,
-    icon: icons[i],
-    color: colors[i],
-    days: [...allDays],
-    monthly: null,
-    since,
-  }))
-  const data: Life = { name, activities, log: {}, timer: null, autoDone: true, selected: 'study' }
+    activities,
+    log: {},
+    timer: null,
+    autoDone: true,
+    selected:
+      activities.find((a) => a.icon === (template === 'prayer' ? 'study' : 'read'))?.id ||
+      activities.find(timed)?.id ||
+      '',
+    layout: {
+      ...defaultLayout,
+      hebrew: template === 'prayer',
+      tool: template === 'empty' ? 'progress' : 'timer',
+      graph: template === 'empty' ? 'progress' : 'time',
+    },
+  }
   if (!demo) return data
-  const durations = [32, 15, 18, 48, 45, 25]
+  data.tasks = [
+    { id: 'list', text: 'להכין רשימת קניות', done: false },
+    { id: 'call', text: 'לתאם פגישה', done: false },
+    { id: 'library', text: 'להחזיר ספר לספרייה', done: true },
+  ]
+  const durations = [0, 25, 0, 35, 45, 20]
   const completed = [
     [0, 1, 3, 4],
     [0, 1, 2, 3, 5],
@@ -156,17 +270,15 @@ export function fresh(name: string, today: string, demo = false): Life {
         : durations[j]
       saveEntry(data, activities[j].id, day, { done: true, ms: minutes * 60000 })
     }
+    const reps = completed[i % 7].includes(2) ? 8 : i === 0 ? 5 : 3 + (i % 4)
+    saveEntry(data, 'water', day, { reps, done: reps >= 8 })
   }
-  saveEntry(data, 'study', today, {
-    book: 'פרקי אבות',
-    page: 'פרק ב׳, משנה ד׳',
-    note: '״אל תאמר לכשאפנה אשנה, שמא לא תפנה״. לקבוע זמן קבוע ללימוד בכל בוקר.',
-  })
-  saveEntry(data, 'read', addDays(today, -1), {
+  saveEntry(data, 'read', today, {
     book: 'הרגלים אטומיים',
     page: '42–55',
-    note: 'איך להפוך הרגל קטן לחלק מהשגרה.',
+    note: 'להניח את הספר ליד כוס הקפה כדי לזכור לקרוא בבוקר.',
   })
+  saveEntry(data, 'study', addDays(today, -1), { note: 'תרגול שיחה באנגלית וחזרה על מילים חדשות.' })
   saveEntry(data, 'weight', today, { note: 'ריצה קלה ומתיחות.' })
   return data
 }

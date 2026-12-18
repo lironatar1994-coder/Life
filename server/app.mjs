@@ -6,7 +6,7 @@ import { mkdirSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, extname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { fresh, keyOf } from '../model.ts'
+import { fresh, keyOf, templates } from '../model.ts'
 import { check, mutate, value } from './actions.mjs'
 
 const dist = fileURLToPath(new URL('../dist/', import.meta.url))
@@ -106,7 +106,15 @@ export function createApp(file = process.env.KETZEV_DB || dbPath) {
           user: u ? { ...JSON.parse(u.data), username: u.username, uid: u.id, revision: u.rev } : null,
         })
       }
-      if (path === '/api/state' && req.method === 'GET') return reply()
+      if (path === '/api/state' && req.method === 'GET') {
+        const current = get(token)
+        // Only replace untouched anonymous samples from the old demo.
+        if (current?.username === null && current.rev === 0 && !JSON.parse(current.data).layout) {
+          const demo = fresh('אורח', keyOf(new Date()), true)
+          db.prepare('UPDATE users SET data=?, rev=rev+1 WHERE id=?').run(JSON.stringify(demo), current.id)
+        }
+        return reply()
+      }
       check(req.method === 'POST', 'שיטה לא נתמכת', 405)
       const body = await bodyOf(req)
       const user = get(token)
@@ -136,7 +144,7 @@ export function createApp(file = process.env.KETZEV_DB || dbPath) {
         if (user) return reply()
         limit()
         const uid = randomUUID()
-        const data = fresh('לירון', keyOf(new Date()), true)
+        const data = fresh('אורח', keyOf(new Date()), true)
         db.prepare('INSERT INTO users(id,data) VALUES(?,?)').run(uid, JSON.stringify(data))
         return signIn(uid)
       }
@@ -157,7 +165,16 @@ export function createApp(file = process.env.KETZEV_DB || dbPath) {
         check(!byUsername(username), 'שם המשתמש הזה תפוס. אפשר לבחור שם אחר או להיכנס לחשבון', 409)
         const uid = randomUUID()
         const data =
-          body.copy && user?.username === null ? JSON.parse(user.data) : fresh(name, keyOf(new Date()))
+          body.copy && user?.username === null
+            ? JSON.parse(user.data)
+            : fresh(
+                name,
+                keyOf(new Date()),
+                false,
+                typeof body.template === 'string' && Object.hasOwn(templates, body.template)
+                  ? body.template
+                  : 'general',
+              )
         data.name = name
         db.prepare('INSERT INTO users(id,username,salt,password,data) VALUES(?,?,?,?,?)').run(
           uid,

@@ -1,49 +1,68 @@
 import { useState } from 'react'
 import { CheckCheck, ChevronLeft, Clock3, NotebookPen, Search, Timer } from 'lucide-react'
-import { clock, dateOf, hasNote, range, sum, shortDays } from '../model.ts'
+import { defaultLayout, timed, due, clock, dateOf, hasNote, range, sum, shortDays } from '../model.ts'
 import { Badge, fullDate, PeriodBar, useLife } from './common'
 
 export function Reports() {
   const { user, today, stats, period, anchor, setDate, open } = useLife()
   const days = range(anchor, period)
+  const [mode, setMode] = useState((user.layout ?? defaultLayout).graph)
+  const progressMode = mode === 'progress'
   const totals = days.map(stats.total)
-  const max = Math.max(...totals, 1)
   const total = sum(totals)
-  const progress = days.filter((k) => k <= today).map(stats.progress)
+  const progress = days.map(stats.progress)
+  const pastDays = days.filter((k) => k <= today)
+  const overall = sum(pastDays.map((k) => stats.progress(k).count))
+  const completed = sum(pastDays.map((k) => stats.progress(k).done))
+  const ratio = (n: number, base: number) => (base ? Math.round((n / base) * 100) : 0)
+  const heights = progressMode ? progress.map((p) => ratio(p.done, p.count)) : totals
+  const max = progressMode ? 100 : Math.max(...totals, 1)
+  const textAt = (i: number) => (progressMode ? heights[i] + '%' : clock(totals[i]))
   const rows = user.activities
     .map((a) => ({
       a,
+      expected: pastDays.filter((k) => due(a, k) || stats.entry(a.id, k).done).length,
       ms: sum(days.map((d) => stats.time(a.id, d))),
       reps: sum(days.map((d) => stats.entry(a.id, d).reps ?? Number(stats.entry(a.id, d).done))),
       times: days.filter((d) => stats.entry(a.id, d).done).length,
     }))
-    .filter((r) => !r.a.archived || r.ms || r.times)
-    .sort((a, b) => b.ms - a.ms)
+    .filter((r) => !r.a.archived || r.ms || r.times || r.reps)
+    .sort((a, b) => (progressMode ? b.times - a.times : b.ms - a.ms))
   const [focus, highlight] = useState('')
   return (
     <section className="panel reports">
       <PeriodBar />
       <div className="report-grid">
         <div className="summary">
-          <h2>
-            <Clock3 /> זמן כולל
-          </h2>
-          <strong dir="ltr">{clock(total)}</strong>
+          <div className="segments report-metric">
+            <button aria-pressed={!progressMode} onClick={() => setMode('time')}>
+              <Clock3 size={16} /> זמן כולל
+            </button>
+            <button aria-pressed={progressMode} onClick={() => setMode('progress')}>
+              <CheckCheck size={16} /> השלמה
+            </button>
+          </div>
+          <strong dir="ltr">{progressMode ? ratio(completed, overall) + '%' : clock(total)}</strong>
           <p>
             <CheckCheck size={19} />
-            הושלמו {sum(progress.map((p) => p.done))} מתוך {sum(progress.map((p) => p.count))} פעילויות
+            הושלמו {completed} מתוך {overall} פעילויות
           </p>
           {period === 'day' ? (
-            <div className="wheel" style={{ background: donut(rows, total) }}>
-              <div>
-                <Timer size={34} />
-              </div>
+            <div
+              className="wheel"
+              style={{
+                background: progressMode
+                  ? `conic-gradient(var(--brand) ${ratio(completed, overall)}%,var(--line) 0)`
+                  : donut(rows, total),
+              }}
+            >
+              <div>{progressMode ? <CheckCheck size={34} /> : <Timer size={34} />}</div>
             </div>
           ) : (
             <div className="history">
               <span>
-                {days.includes(focus) ? fullDate(focus) : 'זמן לפי יום'}{' '}
-                {days.includes(focus) && <b dir="ltr">{clock(stats.total(focus))}</b>}
+                {days.includes(focus) ? fullDate(focus) : progressMode ? 'אחוז השלמה לפי יום' : 'זמן לפי יום'}{' '}
+                {days.includes(focus) && <b dir="ltr">{textAt(days.indexOf(focus))}</b>}
               </span>
               <div className="bars" onMouseLeave={() => highlight('')}>
                 {days.map((k, i) => (
@@ -54,10 +73,10 @@ export function Reports() {
                     onMouseEnter={() => highlight(k)}
                     onFocus={() => highlight(k)}
                     onBlur={() => highlight('')}
-                    aria-label={fullDate(k) + ' ' + clock(totals[i])}
+                    aria-label={fullDate(k) + ' ' + textAt(i)}
                   >
                     <span className="plot">
-                      <i style={{ height: (totals[i] / max) * 100 + '%' }} />
+                      <i style={{ height: (heights[i] / max) * 100 + '%' }} />
                     </span>
                     <span>
                       {period === 'week' ? shortDays[dateOf(k).getDay()] : i % 5 === 0 ? i + 1 : ' '}
@@ -69,8 +88,8 @@ export function Reports() {
           )}
         </div>
         <div className="breakdown">
-          <h2>זמן לפי פעילות</h2>
-          {rows.map(({ a, ms, times, reps }) => (
+          <h2>{progressMode ? 'עמידה ביעדים' : 'סיכום לפי פעילות'}</h2>
+          {rows.map(({ a, ms, times, reps, expected }) => (
             <button
               className={'report-row ' + a.color}
               key={a.id}
@@ -85,19 +104,23 @@ export function Reports() {
               <span className="report-name">
                 <b>{a.name}</b>
                 <small>
-                  {(a.goal || 1) > 1 || reps > times
-                    ? 'ביצועים · ' + reps
-                    : period === 'day'
-                      ? times
-                        ? 'הושלמה'
-                        : 'טרם הושלמה'
-                      : times + ' ימי פעילות'}
+                  {a.tracking === 'count'
+                    ? reps + ' ' + (a.unit || 'פעמים')
+                    : (a.goal || 1) > 1 || reps > times
+                      ? 'ביצועים · ' + reps
+                      : period === 'day'
+                        ? times
+                          ? 'הושלמה'
+                          : 'טרם הושלמה'
+                        : times + ' ימי פעילות'}
                 </small>
               </span>
               <span className="line">
-                <i style={{ width: (ms / (total || 1)) * 100 + '%' }} />
+                <i style={{ width: (progressMode ? ratio(times, expected) : ratio(ms, total)) + '%' }} />
               </span>
-              <strong dir="ltr">{clock(ms)}</strong>
+              <strong dir="ltr">
+                {progressMode ? times + '/' + expected : ms || timed(a) ? clock(ms) : '—'}
+              </strong>
               <ChevronLeft size={16} />
             </button>
           ))}
@@ -156,7 +179,7 @@ export function Journal() {
             aria-label="חיפוש ביומן"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="חיפוש בספרים, בעמודים ובהערות"
+            placeholder="חיפוש בפעילויות ובהערות"
           />
         </label>
         <select value={filter} aria-label="סינון לפי פעילות" onChange={(e) => setFilter(e.target.value)}>
@@ -182,7 +205,15 @@ export function Journal() {
             {(e.book || e.page) && <strong>{[e.book, e.page].filter(Boolean).join(' · ')}</strong>}
             {e.note && <p>{e.note}</p>}
           </div>
-          <span dir="ltr">{clock(e.ms)}</span>
+          <span>
+            {timed(a) || e.ms ? (
+              <bdi>{clock(e.ms)}</bdi>
+            ) : a.tracking === 'count' ? (
+              (e.reps || 0) + ' ' + a.unit
+            ) : (
+              ''
+            )}
+          </span>
           <ChevronLeft />
         </button>
       ))}

@@ -1,0 +1,312 @@
+import { useRef, useState } from 'react'
+import {
+  ArrowLeft,
+  Check,
+  ChevronDown,
+  CircleCheck,
+  Gauge,
+  ListChecks,
+  Minus,
+  Plus,
+  Settings2,
+  Timer,
+  Tally5,
+  Trash2,
+} from 'lucide-react'
+import { counted, defaultLayout, repetitions, type Layout, type Tool } from '../model.ts'
+import { Dialog, pictures, useLife } from './common'
+
+const tools = {
+  timer: { label: 'סטופר', Icon: Timer, description: 'מדידת זמן לכל פעילות' },
+  count: { label: 'מונה', Icon: Tally5, description: 'הוספה והפחתה של כוסות, עמודים או חזרות' },
+  tasks: { label: 'משימות', Icon: ListChecks, description: 'רשימה קצרה של דברים לעשות פעם אחת' },
+  progress: { label: 'התקדמות', Icon: Gauge, description: 'כמה מהפעילויות של היום כבר הושלמו' },
+}
+const choices = Object.keys(tools) as Tool[]
+type Close = { close: () => void }
+export function ToolTitle({ tool }: { tool: Tool }) {
+  const { open, user } = useLife()
+  const { label, Icon } = tools[tool]
+  return (
+    <h2>
+      <button
+        className="tool-title"
+        aria-label={'החלפת כלי · ' + label}
+        onClick={() => open({ kind: 'tools' })}
+      >
+        <Icon size={20} />
+        {label}
+        <ChevronDown size={15} />
+      </button>
+      {user.timer?.start === null && <span className="sr-only">מושהה</span>}
+    </h2>
+  )
+}
+export function ToolsMenu({ close }: Close) {
+  const { user, act, open } = useLife()
+  const layout = user.layout ?? defaultLayout
+  return (
+    <Dialog title="בחירת כלי" close={close}>
+      <div className="menu tool-menu">
+        {choices.map((id) => {
+          const { label, Icon, description } = tools[id]
+          return (
+            <button
+              key={id}
+              aria-label={label}
+              aria-pressed={layout.tool === id}
+              onClick={async () => {
+                if (
+                  layout.tool === id ||
+                  (await act(
+                    { op: 'layout', ...layout, tool: id },
+                    user.timer ? 'הכלי יופיע בסיום המדידה' : undefined,
+                  ))
+                )
+                  close()
+              }}
+            >
+              <Icon />
+              <span>
+                {label}
+                <small>{description}</small>
+              </span>
+              {layout.tool === id && <Check />}
+            </button>
+          )
+        })}
+        <button className="text-btn" onClick={() => open({ kind: 'layout' })}>
+          <Settings2 />
+          התאמת המסך
+        </button>
+      </div>
+      {user.timer && <small>עד סיום המדידה הסטופר יישאר גלוי.</small>}
+    </Dialog>
+  )
+}
+
+export function Customize({ close }: Close) {
+  const { user, busy, act } = useLife()
+  const [layout, setLayout] = useState<Layout>(user.layout ?? defaultLayout)
+  const toggles = { summary: 'סיכום לכל פעילות', streak: 'רצף ביצועים', hebrew: 'תאריך עברי' }
+  return (
+    <Dialog title="התאמת המסך" close={close}>
+      <form
+        className="form customize"
+        onSubmit={async (e) => {
+          e.preventDefault()
+          if (await act({ op: 'layout', ...layout }, 'העדפות התצוגה נשמרו')) close()
+        }}
+      >
+        <section>
+          <h3>הכלי הראשי</h3>
+          <div className="tool-choices">
+            {choices.map((id) => {
+              const { Icon, label } = tools[id]
+              return (
+                <button
+                  type="button"
+                  key={id}
+                  aria-pressed={id === layout.tool}
+                  onClick={() => setLayout({ ...layout, tool: id })}
+                >
+                  <Icon size={22} />
+                  {label}
+                </button>
+              )
+            })}
+          </div>
+          <small>{user.timer ? 'עד סיום המדידה הסטופר יישאר גלוי.' : tools[layout.tool].description}</small>
+        </section>
+        <section>
+          <h3>הגרף השבועי</h3>
+          <div className="segments">
+            {(['time', 'progress'] as const).map((key) => (
+              <button
+                type="button"
+                key={key}
+                aria-pressed={layout.graph === key}
+                onClick={() => setLayout({ ...layout, graph: key })}
+              >
+                {key === 'time' ? 'זמן פעילות' : 'אחוז השלמה'}
+              </button>
+            ))}
+          </div>
+        </section>
+        <section>
+          <h3>בטבלת המעקב</h3>
+          {(Object.keys(toggles) as (keyof typeof toggles)[]).map((k) => (
+            <label key={k} className="tick">
+              <span>{toggles[k]}</span>
+              <input
+                type="checkbox"
+                checked={layout[k]}
+                onChange={(e) => setLayout({ ...layout, [k]: e.target.checked })}
+              />
+            </label>
+          ))}
+          <small>רצף נספר רק בימים שתוכננו לפעילות. יום מנוחה לא קוטע אותו.</small>
+        </section>
+        <button className="primary" disabled={busy}>
+          שמירת שינויים
+        </button>
+      </form>
+    </Dialog>
+  )
+}
+
+export function Counter() {
+  const { user, stats, today, act, open, busy } = useLife()
+  const items = user.activities.filter((a) => !a.archived && counted(a))
+  const item = items.find((a) => a.id === user.counterId) ?? items[0]
+  const Icon = item ? pictures[item.icon] : Plus
+  const n = item ? repetitions(stats.entry(item.id, today)) : 0
+  const goal = item?.goal ?? 1
+  const add = () => open({ kind: 'activity', tracking: 'count' })
+  const change = (amount: number) =>
+    act(
+      { op: 'tick', id: item.id, day: today, reps: n + amount, done: n + amount >= goal },
+      n + amount === goal ? 'הגעת ליעד של היום' : undefined,
+    )
+  return (
+    <section className="stopwatch counter" aria-label="מונה">
+      <div className="watch-top">
+        <ToolTitle tool="count" />
+        <button
+          className="choose"
+          aria-label="בחירת פעילות למונה"
+          onClick={() => (item ? open({ kind: 'selectCounter' }) : add())}
+        >
+          <Icon size={16} />
+          <span>{item?.name || 'הוספת פעילות'}</span>
+          <ChevronDown size={15} />
+        </button>
+      </div>
+      {item ? (
+        <>
+          <button
+            className="digits counter-value"
+            data-long={goal > 99 || n > 99}
+            aria-label="עריכת כמות"
+            onClick={() => open({ kind: 'entry', id: item.id, day: today })}
+          >
+            <span dir="ltr">
+              {n}
+              <em> / {goal}</em>
+            </span>
+            <small>{item.unit || 'פעמים'}</small>
+          </button>
+          <div className="watch-buttons count-buttons">
+            <button
+              className="start"
+              aria-label="הוספה למונה"
+              disabled={busy || n >= 999999}
+              onClick={() => change(1)}
+            >
+              <Plus size={18} />1
+            </button>
+            <button
+              className="reset"
+              aria-label="הפחתה מהמונה"
+              disabled={busy || !n}
+              onClick={() => change(-1)}
+            >
+              <Minus size={18} />
+            </button>
+          </div>
+        </>
+      ) : (
+        <button className="new-counter" onClick={add}>
+          מה נרצה לספור היום?
+        </button>
+      )}
+    </section>
+  )
+}
+export function Progress() {
+  const { today, go, stats } = useLife()
+  const { count, done } = stats.progress(today)
+  const pct = count ? Math.round((done / count) * 100) : 0
+  return (
+    <section className="stopwatch progress-tool">
+      <div className="watch-top">
+        <ToolTitle tool="progress" />
+        <span className="done-count">
+          <CircleCheck size={16} />
+          {done} מתוך {count}
+        </span>
+      </div>
+      <div className="digits" dir="ltr">
+        {pct}%
+      </div>
+      <div className="watch-buttons">
+        <button className="start" onClick={() => go('track', 'day', today)}>
+          למעקב היומי
+          <ArrowLeft size={16} />
+        </button>
+      </div>
+    </section>
+  )
+}
+export function Tasks() {
+  const { user, act, busy } = useLife()
+  const tasks = user.tasks ?? []
+  const list = useRef<HTMLDivElement>(null)
+  const [text, setText] = useState('')
+  return (
+    <section className="panel tasks-tool">
+      <div className="watch-top">
+        <ToolTitle tool="tasks" />
+        <span>
+          {tasks.filter((t) => t.done).length} מתוך {tasks.length}
+        </span>
+      </div>
+      <form
+        onSubmit={async (e) => {
+          e.preventDefault()
+          if (text.trim() && (await act({ op: 'task', text }))) {
+            setText('')
+            list.current?.scrollTo(0, 0)
+          }
+        }}
+      >
+        <input
+          maxLength={120}
+          required
+          value={text}
+          disabled={busy}
+          aria-label="משימה חדשה"
+          placeholder="משימה חדשה…"
+          onChange={(e) => setText(e.target.value)}
+        />
+        <button aria-label="הוספת משימה" disabled={busy || !text.trim()}>
+          <Plus size={18} />
+        </button>
+      </form>
+      <div ref={list} className="short-list">
+        {!tasks.length && <small>כאן אפשר להוסיף משימות חד־פעמיות.</small>}
+        {tasks.map((t) => (
+          <div key={t.id}>
+            <label className="tick">
+              <input
+                type="checkbox"
+                disabled={busy}
+                checked={t.done}
+                onChange={() => act({ op: 'task', id: t.id, done: !t.done })}
+              />
+              <span>{t.text}</span>
+            </label>
+            <button
+              className="icon"
+              disabled={busy}
+              aria-label={'מחיקת משימה · ' + t.text}
+              onClick={() => act({ op: 'task', id: t.id, remove: true }, 'המשימה נמחקה')}
+            >
+              <Trash2 />
+            </button>
+          </div>
+        ))}
+      </div>
+    </section>
+  )
+}

@@ -20,7 +20,16 @@ import {
   ChevronLeft,
   ChevronRight,
 } from 'lucide-react'
-import { dateOf, range, shift, type Account, type Activity, type Period, type Stats } from '../model.ts'
+import {
+  dateOf,
+  range,
+  shift,
+  type Account,
+  type Tracking,
+  type Activity,
+  type Period,
+  type Stats,
+} from '../model.ts'
 
 export const pictures = {
   dawn: Sunrise,
@@ -51,7 +60,8 @@ export function Badge({ item }: { item: Pick<Activity, 'icon' | 'color'> }) {
 export type View = 'track' | 'stats' | 'journal'
 export type Modal =
   | { kind: 'entry'; id: string; day: string }
-  | { kind: 'activity'; id?: string }
+  | { kind: 'activity'; id?: string; tracking?: Tracking }
+  | { kind: 'layout' | 'selectCounter' | 'tools' }
   | { kind: 'history'; id: string }
   | { kind: 'settings' | 'manage' | 'password' | 'select' | 'profile' }
   | { kind: 'discard' }

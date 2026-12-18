@@ -3,12 +3,77 @@ import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import { createApp } from '../server/app.mjs'
 import { mutate } from '../server/actions.mjs'
-import { allDays, clock, due, fresh, keyOf, partsAt, range, shift, statsFor, sum } from '../model.ts'
+import {
+  streakAt,
+  allDays,
+  clock,
+  due,
+  fresh,
+  keyOf,
+  partsAt,
+  range,
+  shift,
+  statsFor,
+  sum,
+} from '../model.ts'
 
 const time = new Date(2026, 11, 18, 23, 59, 50).getTime()
 const today = keyOf(new Date(time))
 const tomorrow = '2026-12-19'
 const apply = (u, op, sec, props = {}) => mutate(u, { op, ...props }, time + sec * 1000)
+test('New accounts have neutral defaults and optional templates', () => {
+  const demo = fresh('demo', today, true)
+  const general = fresh('name', today)
+  assert.deepEqual(
+    general.activities.map((a) => a.name),
+    demo.activities.map((a) => a.name),
+  )
+  assert.ok(!JSON.stringify(demo).includes('תורה'))
+  assert.equal(general.layout.hebrew, false)
+  assert.equal(fresh('name', today, false, 'empty').activities.length, 0)
+  assert.equal(fresh('name', today, false, 'prayer').activities[3].name, 'לימוד תורה')
+})
+test('Streak skips rest days, leaves today open, and breaks on a miss', () => {
+  const u = fresh('test', today)
+  const a = u.activities[0]
+  a.since = '2026-12-01'
+  a.days = [0, 2, 4, 5]
+  const mark = (day, done = true) => apply(u, 'tick', 0, { id: a.id, day, done })
+  mark('2026-12-13')
+  mark('2026-12-15')
+  mark('2026-12-17')
+  assert.equal(streakAt(u, a, today, today), 3)
+  mark(today)
+  assert.equal(streakAt(u, a, today, today), 4)
+  mark('2026-12-15', false)
+  assert.equal(streakAt(u, a, today, today), 2)
+})
+test('Legacy account retains history, supports count units, and rejects invalid combinations', () => {
+  const u = fresh('test', today, false, 'prayer')
+  delete u.layout
+  for (const a of u.activities) delete a.tracking
+  apply(u, 'start', 0, { id: 'study' })
+  apply(u, 'stop', 2)
+  apply(u, 'layout', 3, { tool: 'tasks', summary: true, streak: true, graph: 'progress', hebrew: false })
+  assert.equal(u.log[today].study.ms, 2000)
+  assert.throws(() => apply(u, 'layout', 3, { ...u.layout, tool: 'bad' }))
+  apply(u, 'activity', 4, {
+    name: 'צעדים',
+    icon: 'walk',
+    color: 'blue',
+    tracking: 'count',
+    unit: 'צעדים',
+    goal: 6000,
+    days: allDays,
+    monthly: null,
+  })
+  const id = u.activities.at(-1).id
+  assert.throws(() => apply(u, 'start', 5, { id }))
+  apply(u, 'tick', 6, { id, day: today, reps: 6000, done: false })
+  assert.equal(u.log[today][id].done, true)
+  assert.throws(() => apply(u, 'tick', 7, { id, day: today, reps: -1, done: true }))
+  assert.equal(u.activities[3].name, 'לימוד תורה')
+})
 test('Hebrew week starts on Sunday, month navigation respects boundaries', () => {
   assert.equal(range(today, 'week')[0], '2026-12-13')
   assert.equal(range('2028-02-28', 'month').length, 29)
@@ -16,7 +81,7 @@ test('Hebrew week starts on Sunday, month navigation respects boundaries', () =>
   assert.equal(shift('2027-01-31', 'month', -1), '2026-12-01')
 })
 test('Timers accumulate and split across midnight. Pauses, discarded runs and notes do not inflate totals', () => {
-  const u = fresh('user', today)
+  const u = fresh('user', today, false, 'prayer')
   apply(u, 'start', 0, { id: 'study' })
   apply(u, 'pause', 4)
   assert.equal(sum(Object.values(partsAt(u.timer, time + 30000))), 4000)

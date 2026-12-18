@@ -17,6 +17,22 @@ try {
   for (const dim of process.argv.slice(2)) {
     const [w, h, action] = dim.split('x')
     await page.setViewportSize({ width: +w, height: +h })
+    if (action === 'layout' || action === 'count') {
+      await page.locator('.layout-btn').click()
+      if (action === 'count') {
+        await page.getByRole('button', { name: 'מונה', exact: true }).click()
+        await page.getByText('רצף ביצועים', { exact: true }).click()
+        await page.getByText('אחוז השלמה', { exact: true }).click()
+        await page.locator('dialog .primary').click()
+        await page.waitForSelector('.counter')
+      }
+    }
+    if (action === 'progress' || action === 'tasks') {
+      await page.locator('.tool-title').click()
+      await page.getByRole('button', { name: action === 'tasks' ? 'משימות' : 'התקדמות', exact: true }).click()
+      await page.waitForSelector('.' + action + '-tool')
+    }
+    if (action === 'add') await page.locator('.add').click()
     if (action === 'entry') await page.locator('tr .activity').nth(3).click()
     if (action === 'close') await page.keyboard.press('Escape')
     if (action === 'timer') await page.locator('.start').first().click()

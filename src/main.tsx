@@ -10,6 +10,7 @@ import {
   LayoutGrid,
   Plus,
   Settings,
+  SlidersHorizontal,
   UserRound,
 } from 'lucide-react'
 import '@fontsource-variable/heebo/wght.css'
@@ -18,7 +19,8 @@ import '@fontsource-variable/dm-sans/wght.css'
 import './style.css'
 import './extras.css'
 import './responsive.css'
-import { keyOf, partsAt, statsFor, sum, type Account, type Period } from '../model.ts'
+import './personal.css'
+import { defaultLayout, keyOf, partsAt, statsFor, sum, type Account, type Period } from '../model.ts'
 import {
   brand,
   Context,
@@ -166,7 +168,7 @@ function App() {
         {brand}
         {failed && (
           <>
-            <p>אין חיבור לשרת המקומי</p>
+            <p>אין חיבור לשרת</p>
             <button className="primary" onClick={() => refresh(true)}>
               ניסיון חוזר
             </button>
@@ -262,7 +264,7 @@ function App() {
             <h1>
               {view === 'track' ? (
                 <>
-                  <span>שלום {user.name}</span>
+                  <span>{guest ? 'היום שלי' : 'שלום ' + user.name}</span>
                   <img src={import.meta.env.BASE_URL + 'sun.svg'} alt="" />
                 </>
               ) : view === 'stats' ? (
@@ -273,14 +275,30 @@ function App() {
             </h1>
             <p>
               <CalendarDays size={16} />
-              {fullDate(today)} <i /> {hebrewDate(today)}
+              {fullDate(today)}{' '}
+              {(user.layout ?? defaultLayout).hebrew && (
+                <>
+                  <i /> {hebrewDate(today)}
+                </>
+              )}
             </p>
           </div>
           {view === 'track' && (
-            <button className="primary add" onClick={() => open({ kind: 'activity' })}>
-              <Plus size={19} />
-              הוספת פעילות
-            </button>
+            <div className="main-actions">
+              <button
+                className="layout-btn"
+                title="התאמת המסך"
+                aria-label="התאמת המסך"
+                onClick={() => open({ kind: 'layout' })}
+              >
+                <SlidersHorizontal size={18} />
+                <span>התאמת המסך</span>
+              </button>
+              <button className="primary add" onClick={() => open({ kind: 'activity' })}>
+                <Plus size={19} />
+                הוספת פעילות
+              </button>
+            </div>
           )}
           {view !== 'track' && <Stopwatch compact />}
         </div>

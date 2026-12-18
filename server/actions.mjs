@@ -1,5 +1,16 @@
 import { randomUUID } from 'node:crypto'
-import { allDays, colors, dateOf, icons, keyOf, partsAt, saveEntry } from '../model.ts'
+import {
+  defaultLayout,
+  counted as tracksCount,
+  timed,
+  allDays,
+  colors,
+  dateOf,
+  icons,
+  keyOf,
+  partsAt,
+  saveEntry,
+} from '../model.ts'
 
 export function check(condition, message = 'יש לבדוק את הפרטים ולנסות שוב', status = 400) {
   if (!condition) throw Object.assign(new Error(message), { status })
@@ -13,9 +24,9 @@ export function mutate(data, body, now) {
   const today = keyOf(new Date(now))
   const a = data.activities.find((item) => item.id === id)
   const t = data.timer
-  function counted(item, k, reps) {
+  function counted(item, reps) {
     const goal = item.goal || 1
-    check(Number.isInteger(reps) && reps >= 0 && reps <= 999)
+    check(Number.isInteger(reps) && reps >= 0 && reps <= 999999)
     return { reps, done: reps >= goal }
   }
   function finish() {
@@ -28,8 +39,7 @@ export function mutate(data, body, now) {
             ? item.goal > 1
               ? counted(
                   item,
-                  k,
-                  Math.min(999, (data.log[k]?.[t.id]?.reps ?? Number(!!data.log[k]?.[t.id]?.done)) + 1),
+                  Math.min(999999, (data.log[k]?.[t.id]?.reps ?? Number(!!data.log[k]?.[t.id]?.done)) + 1),
                 )
               : { done: true, reps: data.log[k]?.[t.id]?.reps || 1 }
             : {}),
@@ -38,6 +48,37 @@ export function mutate(data, body, now) {
     data.timer = null
   }
   switch (op) {
+    case 'layout': {
+      const { tool, summary, streak, graph, hebrew } = body
+      check(['timer', 'tasks', 'progress', 'count'].includes(tool) && ['time', 'progress'].includes(graph))
+      check([summary, streak, hebrew].every((v) => typeof v === 'boolean'))
+      data.layout = { tool, summary, streak, graph, hebrew }
+      return
+    }
+    case 'counter':
+      check(a && !a.archived && tracksCount(a))
+      data.counterId = id
+      if (body.show === true) data.layout = { ...(data.layout ?? defaultLayout), tool: 'count' }
+      return
+    case 'task': {
+      data.tasks ??= []
+      if (!id) {
+        check(data.tasks.length < 100, 'הרשימה מלאה. אפשר להסיר משימות שהושלמו')
+        data.tasks.unshift({ id: randomUUID(), text: value(body.text, 120, true), done: false })
+      } else {
+        const index = data.tasks.findIndex((x) => x.id === id)
+        check(index >= 0)
+        if (body.remove === true) data.tasks.splice(index, 1)
+        else {
+          if (body.text !== undefined) data.tasks[index].text = value(body.text, 120, true)
+          else {
+            check(typeof body.done === 'boolean')
+            data.tasks[index].done = body.done
+          }
+        }
+      }
+      return
+    }
     case 'tick':
     case 'entry': {
       check(
@@ -50,10 +91,9 @@ export function mutate(data, body, now) {
         'התאריך אינו זמין למעקב',
       )
       check(typeof body.done === 'boolean')
-      const changes =
-        a.goal > 1
-          ? counted(a, day, body.reps)
-          : { done: body.done, reps: body.done ? data.log[day]?.[id]?.reps || 1 : 0 }
+      const changes = tracksCount(a)
+        ? counted(a, body.reps)
+        : { done: body.done, reps: body.done ? data.log[day]?.[id]?.reps || 1 : 0 }
       if (op === 'entry') {
         changes.note = value(body.note, 4000)
         changes.book = value(body.book, 160)
@@ -78,8 +118,12 @@ export function mutate(data, body, now) {
         !data.activities.some((x) => !x.archived && x.id !== id && x.name === name),
         'כבר קיימת פעילות בשם הזה',
       )
-      const goal = body.goal ?? a?.goal ?? 1
-      check(Number.isInteger(goal) && goal >= 1 && goal <= 99)
+      const tracking = body.tracking ?? a?.tracking ?? 'timer'
+      check(['timer', 'count', 'check'].includes(tracking))
+      check(!t || t.id !== id || tracking === 'timer', 'יש לסיים את המדידה לפני שינוי אופן המעקב')
+      const goal = tracking === 'check' ? 1 : (body.goal ?? a?.goal ?? 1)
+      check(Number.isInteger(goal) && goal >= 1 && goal <= 999999)
+      const unit = tracking === 'count' ? value(body.unit ?? a?.unit ?? 'פעמים', 16, true) : undefined
       if (a && goal !== (a.goal || 1)) {
         const record = data.log[today]?.[id]
         if (record) {
@@ -87,13 +131,15 @@ export function mutate(data, body, now) {
           saveEntry(data, id, today, { reps, done: reps >= goal })
         }
       }
-      const props = { goal, name, icon, color, days: [...new Set(days)], monthly }
+      const props = { tracking, unit, goal, name, icon, color, days: [...new Set(days)], monthly }
       if (a) Object.assign(a, props)
       else {
         const item = { ...props, id: randomUUID(), since: today }
         data.activities.push(item)
-        if (!data.selected) data.selected = item.id
+        if (tracking === 'count') data.counterId = item.id
       }
+      if (!data.activities.some((x) => x.id === data.selected && !x.archived && timed(x)))
+        data.selected = data.activities.find((x) => !x.archived && timed(x))?.id || ''
       return
     }
     case 'archive': {
@@ -101,19 +147,20 @@ export function mutate(data, body, now) {
       if (a.archived) {
         check(!data.activities.some((x) => !x.archived && x.name === a.name), 'כבר קיימת פעילות בשם הזה')
         delete a.archived
-        if (!data.selected) data.selected = id
+        if (!data.selected && timed(a)) data.selected = id
       } else {
         a.archived = today
-        if (data.selected === id) data.selected = data.activities.find((x) => !x.archived)?.id || ''
+        if (data.selected === id)
+          data.selected = data.activities.find((x) => !x.archived && timed(x))?.id || ''
       }
       return
     }
     case 'select':
-      check(a && !a.archived && !t)
+      check(a && !a.archived && timed(a) && !t)
       data.selected = id
       return
     case 'start':
-      check(a && !a.archived)
+      check(a && !a.archived && timed(a))
       if (t) {
         check(body.replace === true && t.id !== id, 'כבר יש מדידה פעילה')
         finish()
