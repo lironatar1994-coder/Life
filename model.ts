@@ -85,6 +85,20 @@ export const optionValues = {
   messages: ['all', 'useful', 'quiet'],
 } as const
 export const switches = [
+  'classicView',
+  'hideWeekStrip',
+  'hideDayProgress',
+  'hideRowDetails',
+  'showActivityIcons',
+  'hideDailyTotal',
+  'watchCard',
+  'dayChart',
+  'showLandscape',
+  'detailedWeek',
+  'topNavigation',
+  'showGreeting',
+  'squareMarks',
+  'wideSettings',
   'hideChart',
   'hideHello',
   'hideDate',
@@ -273,6 +287,20 @@ export type Settings = {
 }
 export const prefGroups = {
   home: [
+    'classicView',
+    'hideWeekStrip',
+    'hideDayProgress',
+    'hideRowDetails',
+    'showActivityIcons',
+    'hideDailyTotal',
+    'watchCard',
+    'dayChart',
+    'showLandscape',
+    'detailedWeek',
+    'topNavigation',
+    'showGreeting',
+    'squareMarks',
+    'wideSettings',
     'hideTool',
     'hideBoard',
     'watchSize',
@@ -333,6 +361,9 @@ export const prefGroups = {
   reports: ['averages', 'comparison', 'popularHours', 'records', 'heatmap', 'forecast', 'insights'],
 } as const
 export const designKeys = [
+  'dayChart',
+  'watchCard',
+  'showGreeting',
   'phoneHome',
   'hideChart',
   'hideBoard',
@@ -382,6 +413,8 @@ export function styledDesign(style: HomeStyle): Design {
     },
     prefs: {
       phoneHome: true,
+      watchCard: !simple,
+      dayChart: !simple && !daily,
       density: 'compact',
       start: 'week',
       watchSize: measure ? 'full' : daily ? 'compact' : 'auto',

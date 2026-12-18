@@ -474,6 +474,11 @@ export function mutate(data, body, now, operationId) {
       else check(Object.hasOwn(optionValues, key) && optionValues[key].includes(val))
       data.prefs ??= {}
       data.prefs[key] = val
+      if (key === 'dayChart' && val) data.prefs.hideChart = false
+      if (key === 'hideChart') data.prefs.dayChart = !val
+      if (key === 'showGreeting' && val) data.prefs.hideHello = false
+      if (key === 'hideHello') data.prefs.showGreeting = !val
+      if (key === 'watchCard' && val) data.prefs.hideTool = false
       if (key === 'runNotes' && val) data.prefs.runs = true
       if (key === 'runs' && !val) data.prefs.runNotes = false
       if (key === 'autoSwitch' && val && data.prefs.parallel) data.prefs.parallel = false
@@ -518,6 +523,8 @@ export function mutate(data, body, now, operationId) {
       data.prefs = {
         ...data.prefs,
         start,
+        dayChart: !hideChart,
+        watchCard: full || body.key === 'measure',
         hideChart,
         hideHello,
         hideDate,
@@ -539,6 +546,14 @@ export function mutate(data, body, now, operationId) {
       const { tool, summary, streak, graph, hebrew } = body
       check(toolNames.includes(tool) && ['time', 'progress'].includes(graph))
       check([summary, streak, hebrew].every((v) => typeof v === 'boolean'))
+      if (
+        !data.prefs?.classicView &&
+        (body.pickTool === true || tool !== (data.layout ?? defaultLayout).tool)
+      ) {
+        data.prefs ??= {}
+        data.prefs.hideTool = false
+        data.prefs.watchCard = tool === 'timer'
+      }
       data.layout = { tool, summary, streak, graph, hebrew }
       return
     }

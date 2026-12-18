@@ -7,10 +7,12 @@ import { Instant, Yesterday, autofill, draftKey } from './Instant'
 import { Measurements } from './Measurements'
 import { TapSettings, TaskEdit } from './Shortcuts'
 import { DeviceSettings } from './Device'
+import { CalendarDialog } from './CleanHome'
+import { Stopwatch } from './Tracker'
 import { SettingsHub, SettingsCategory } from './SettingsHub'
 import { Styles, Studio, WatchInfo } from './Studio'
 import { EditNote } from './EditNote'
-import { PreferencesDialog, SettingsHome } from './Preferences'
+import { PreferencesDialog, SettingsHome, InterfaceOptions } from './Preferences'
 import { FinishTimer, TimeSettings, TimeGoals, GoalProgress } from './Time'
 import { DailySettings, Rest, Quick, Previous } from './Daily'
 import { Copy } from 'lucide-react'
@@ -35,6 +37,7 @@ import {
 import { Customize, ToolsMenu } from './Tools'
 import {
   weeklyTarget,
+  activeTimer,
   boardRows,
   templates,
   tableName,
@@ -222,13 +225,16 @@ function EntryDate({ id, day }: { id: string; day: string }) {
   )
 }
 function Detail({ id, day, close }: { id: string; day: string; close: Close }) {
-  const { user, stats, open, act } = useLife()
+  const { user, stats, open, act, today, play } = useLife()
   const a = user.activities.find((x) => x.id === id)!
   const e = stats.entry(id, day)
   const [reps, setReps] = useState(e.reps ?? Number(e.done))
   const [done, setDone] = useState(e.done)
   const [editTime, setEditTime] = useState(false)
   const [duration, setDuration] = useState(clock(e.ms))
+  const clean = !user.prefs?.classicView
+  const [minutes, setMinutes] = useState(String(Math.floor(e.ms / 60000)))
+  const trackingNow = !!activeTimer(user, id)
   const [error, setError] = useState('')
   const [prior] = useState(() => autofill(user, id, day, e))
   const isBook = !!prior.book || a.icon === 'study' || a.icon === 'read' || !!(e.book || e.page)
@@ -241,7 +247,15 @@ function Detail({ id, day, close }: { id: string; day: string; close: Close }) {
       return
     }
     const [h, m, s] = duration.split(':').map(Number)
-    const ms = editTime && duration !== clock(e.ms) ? ((h * 60 + m) * 60 + s) * 1000 : undefined
+    const ms = trackingNow
+      ? undefined
+      : editTime
+        ? duration !== clock(e.ms)
+          ? ((h * 60 + m) * 60 + s) * 1000
+          : undefined
+        : clean && minutes !== '' && Number(minutes) !== Math.floor(e.ms / 60000)
+          ? Number(minutes) * 60000
+          : undefined
     if (
       await act(
         {
@@ -267,14 +281,14 @@ function Detail({ id, day, close }: { id: string; day: string; close: Close }) {
     <Dialog
       title={
         <>
-          <Badge item={a} />
+          {!clean && <Badge item={a} />}
           {a.name}
         </>
       }
       close={close}
     >
       <form
-        className="form"
+        className={clean ? 'form kc-detail' : 'form'}
         data-draft={user.prefs?.drafts ? draftKey(user, day, id) : undefined}
         onSubmit={submit}
         onInput={(event) => {
@@ -306,7 +320,7 @@ function Detail({ id, day, close }: { id: string; day: string; close: Close }) {
             </button>
           </small>
         )}
-        <EntryDate day={day} id={id} />
+        {(!clean || day !== today) && <EntryDate day={day} id={id} />}
         <GoalProgress a={a} day={day} />
         {user.prefs?.runs && (timed(a) || e.ms > 0) && (
           <LeaveButton className="text-btn" onClick={() => open({ kind: 'runs', id, day })}>
@@ -340,13 +354,18 @@ function Detail({ id, day, close }: { id: string; day: string; close: Close }) {
             <button
               type="button"
               className="text-btn"
-              onClick={() => setEditTime(!editTime)}
-              disabled={user.timer?.id === id}
+              onClick={() => {
+                if (clean && !editTime && minutes !== '' && Number(minutes) !== Math.floor(e.ms / 60000))
+                  setDuration(clock(+minutes * 60000))
+                if (clean && editTime) setMinutes(String(Math.floor(e.ms / 60000)))
+                setEditTime(!editTime)
+              }}
+              disabled={trackingNow}
               aria-label="עריכת זמן"
             >
               <Clock3 size={17} />
               <b dir="ltr">{clock(stats.time(id, day))}</b>
-              {user.timer?.id !== id && <Pencil size={14} />}
+              {!trackingNow && <Pencil size={14} />}
             </button>
           )}
         </div>
@@ -398,26 +417,60 @@ function Detail({ id, day, close }: { id: string; day: string; close: Close }) {
           </button>
         )}
         <label>
-          {book ? 'סיכום והערות' : 'הערות'}
+          {clean ? 'הערה' : book ? 'סיכום והערות' : 'הערות'}
           <textarea
             name="note"
-            rows={4}
+            rows={clean ? 3 : 4}
             defaultValue={prior.note}
             maxLength={4000}
             placeholder={book ? 'נקודות שחשוב לי לזכור…' : 'מה עשיתי היום?'}
           />
         </label>
-        <Save>שמירה</Save>
-        {!a.archived && (
-          <LeaveButton
-            type="button"
-            className="text-btn center"
-            onClick={() => open({ kind: 'activity', id })}
-          >
-            <Settings2 size={17} />
-            עריכת הפעילות
-          </LeaveButton>
+        {clean && !editTime && !trackingNow && (timed(a) || e.ms > 0) && (
+          <label>
+            דקות שנמדדו
+            <input
+              type="number"
+              min="0"
+              max="1440"
+              value={minutes}
+              onChange={(e) => setMinutes(e.target.value)}
+            />
+          </label>
         )}
+        <Save>שמירה</Save>
+        <div className={clean ? 'kc-extra-actions' : 'entry-actions'}>
+          {clean && day === today && (
+            <details className="kc-entry-date">
+              <summary>שינוי תאריך</summary>
+              <EntryDate day={day} id={id} />
+            </details>
+          )}
+          {clean && day === today && !a.archived && timed(a) && (
+            <LeaveButton
+              type="button"
+              className="text-btn center"
+              onClick={() => {
+                if (user.timer?.id === id) return open({ kind: 'fullWatch' })
+                close()
+                play(id)
+              }}
+            >
+              <Clock3 size={17} />
+              {user.timer?.id === id ? 'מדידה פעילה' : 'מדידה'}
+            </LeaveButton>
+          )}
+          {!a.archived && (
+            <LeaveButton
+              type="button"
+              className="text-btn center"
+              onClick={() => open({ kind: 'activity', id })}
+            >
+              <Settings2 size={17} />
+              {clean ? 'עריכה' : 'עריכת הפעילות'}
+            </LeaveButton>
+          )}
+        </div>
       </form>
     </Dialog>
   )
@@ -856,6 +909,21 @@ export function Dialogs({ modal: m }: { modal: Modal }) {
   if (m.kind === 'plans') return <PlanGallery />
   if (m.kind === 'studio') return <Studio />
   if (m.kind === 'styles' || m.kind === 'welcome') return <Styles first={m.kind === 'welcome'} />
+  if (m.kind === 'interface') return <InterfaceOptions />
+  if (m.kind === 'calendar') return <CalendarDialog />
+  if (m.kind === 'fullWatch')
+    return (
+      <Dialog title="מדידה" close={close}>
+        <div className="kc-expanded-watch">
+          <Stopwatch expanded />
+          {user.timer && (
+            <button className="text-btn center" onClick={() => open({ kind: 'watchInfo' })}>
+              פרטי המדידה
+            </button>
+          )}
+        </div>
+      </Dialog>
+    )
   if (m.kind === 'watchInfo') return <WatchInfo />
   if (m.kind === 'editNote') return <EditNote id={m.id} day={m.day} />
   if (m.kind === 'finishTimer') return <FinishTimer />

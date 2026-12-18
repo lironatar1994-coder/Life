@@ -17,6 +17,49 @@ test('optional settings reject unknown values, presets preserve activity records
   assert.equal(data.prefs.palette, 'violet')
   assert.equal(JSON.stringify([data.activities, data.log]), snapshot)
 })
+test('new and classic views can be chosen independently per device without changing the diary', () => {
+  const day = '2026-12-18'
+  const data = fresh('UI', day, true)
+  const now = +new Date(day + 'T12:00')
+  const snapshot = structuredClone({ log: data.log, activities: data.activities })
+  const toggle = (key, val) => mutate(data, { op: 'pref', key, val, screen: 'phone' }, now)
+  const flags = [
+    'classicView',
+    'hideWeekStrip',
+    'hideDayProgress',
+    'hideRowDetails',
+    'showActivityIcons',
+    'hideDailyTotal',
+    'watchCard',
+    'dayChart',
+    'showLandscape',
+    'detailedWeek',
+    'topNavigation',
+    'showGreeting',
+    'squareMarks',
+    'wideSettings',
+  ]
+  toggle('separate', true)
+  for (const key of flags) {
+    assert.ok(!data.prefs[key])
+    assert.throws(() => toggle(key, 'true'))
+    toggle(key, true)
+    assert.equal(data.screens.phone.prefs[key], true)
+    assert.ok(!data.prefs[key])
+  }
+  toggle('hideChart', true)
+  assert.equal(data.screens.phone.prefs.dayChart, false)
+  toggle('dayChart', true)
+  assert.equal(data.screens.phone.prefs.hideChart, false)
+  toggle('classicView', false)
+  for (const tool of ['tasks', 'timer']) {
+    mutate(data, { op: 'layout', ...data.layout, tool, screen: 'phone' }, now)
+    assert.equal(data.screens.phone.prefs.watchCard, tool === 'timer')
+  }
+  mutate(data, { op: 'resetPrefs', key: 'home', screen: 'phone' }, now)
+  for (const key of flags) assert.equal(data.screens.phone.prefs[key], undefined)
+  assert.deepEqual({ log: data.log, activities: data.activities }, snapshot)
+})
 test('per-activity actions, shortcuts, distance and task dates are scoped and checked', () => {
   const u = fresh('user', '2026-12-01')
   const now = new Date('2026-12-18T12:00').getTime()

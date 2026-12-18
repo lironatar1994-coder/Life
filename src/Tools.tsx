@@ -79,9 +79,11 @@ export function ToolsMenu({ close }: Close) {
               aria-pressed={layout.tool === id}
               onClick={async () => {
                 if (
-                  layout.tool === id ||
+                  (layout.tool === id &&
+                    (user.prefs?.classicView ||
+                      (!user.prefs?.hideTool && (id !== 'timer' || user.prefs?.watchCard)))) ||
                   (await act(
-                    { op: 'layout', ...layout, tool: id },
+                    { op: 'layout', ...layout, tool: id, pickTool: true },
                     user.timer ? 'הכלי יופיע בסיום המדידה' : undefined,
                   ))
                 )
@@ -117,7 +119,7 @@ export function ToolsMenu({ close }: Close) {
 export function Customize({ close }: Close) {
   const { user, busy, act, open } = useLife()
   const layout = user.layout ?? defaultLayout
-  const setLayout = (next: typeof layout) => act({ op: 'layout', ...next })
+  const setLayout = (next: typeof layout, pickTool = false) => act({ op: 'layout', ...next, pickTool })
   const toggles = { summary: 'סיכום לכל פעילות', streak: 'רצף ביצועים', hebrew: 'תאריך עברי' }
   return (
     <Dialog title="התאמת המסך" close={close}>
@@ -137,7 +139,7 @@ export function Customize({ close }: Close) {
                   key={id}
                   disabled={busy}
                   aria-pressed={id === layout.tool}
-                  onClick={() => setLayout({ ...layout, tool: id })}
+                  onClick={() => setLayout({ ...layout, tool: id }, true)}
                 >
                   <Icon size={22} />
                   {label}

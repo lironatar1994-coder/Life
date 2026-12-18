@@ -25,7 +25,7 @@ import { runTap, Shortcuts } from './Shortcuts'
 import { DailyTool } from './Daily'
 import { Focus } from 'lucide-react'
 import { quickAction } from './Instant'
-import { Fragment, useState, useRef, useEffect } from 'react'
+import { Fragment, useState, useRef, useEffect, useMemo } from 'react'
 import {
   blockOrders,
   type Tool,
@@ -56,9 +56,17 @@ import {
   type Activity,
 } from '../model.ts'
 import { Counter, Tasks, Progress, ToolTitle } from './Tools'
-import { Context, Badge, fullDate, PeriodBar, pictures, shortDate, useLife } from './common'
+import { Context, Badge, fullDate, PeriodBar, pictures, shortDuration, shortDate, useLife } from './common'
 
-export function Stopwatch({ compact = false }: { compact?: boolean }) {
+export function Stopwatch({
+  compact = false,
+  strip = false,
+  expanded = false,
+}: {
+  compact?: boolean
+  strip?: boolean
+  expanded?: boolean
+}) {
   const { user, act, elapsed, play, open, busy, today: ctxToday } = useLife()
   const t = user.timer
   const item = user.activities.find((a) => a.id === user.selected)
@@ -70,8 +78,9 @@ export function Stopwatch({ compact = false }: { compact?: boolean }) {
   const ref = useRef<HTMLElement>(null)
   const [floating, float] = useState(false)
   const p = user.prefs
-  const slim = !compact && (p?.watchSize === 'compact' || (p?.watchSize === 'auto' && !t))
-  const dock = !!p?.floatTimer && !!t && !p.dockWatch && !slim
+  const slim =
+    !expanded && !strip && !compact && (p?.watchSize === 'compact' || (p?.watchSize === 'auto' && !t))
+  const dock = !expanded && !strip && !!p?.floatTimer && !!t && !p.dockWatch && !slim
   const swipe = useRef<[number, number] | null>(null)
   const swiped = useRef(0)
   const gestures = {
@@ -145,6 +154,38 @@ export function Stopwatch({ compact = false }: { compact?: boolean }) {
     else if (countdown) open({ kind: 'timeSettings' })
     else if (item) open({ kind: p?.runs ? 'runs' : 'entry', day: ctxToday, id: item.id })
     else open({ kind: 'select' })
+  }
+  if (strip && t) {
+    const ms = countdown ? Math.max(0, Math.ceil((limit - elapsed) / 1000) * 1000) : elapsed
+    return (
+      <section className="kc-timer" aria-label="מדידה פעילה" {...gestures}>
+        <button
+          className="kc-open-clock"
+          aria-label="פתיחת המדידה"
+          onClick={() => open({ kind: 'fullWatch' })}
+        >
+          <strong>{t.rest ? 'הפסקה' : item?.name}</strong>
+          {!!user.others?.length && <bdi>+{user.others.length}</bdi>}
+          <bdi role="timer" dir="ltr">
+            {ms >= 3600000 ? clock(ms) : clock(ms).slice(3)}
+          </bdi>
+        </button>
+        <button className="kc-pause" aria-label={label} disabled={busy} onClick={toggle}>
+          {ended ? (
+            label
+          ) : running ? (
+            <Pause fill="currentColor" size={18} />
+          ) : (
+            <Play fill="currentColor" size={18} />
+          )}
+        </button>
+        {(!ended || t.pomodoro) && (
+          <button className="kc-stop" disabled={busy} aria-label="סיום ושמירה" onClick={finish}>
+            סיום
+          </button>
+        )}
+      </section>
+    )
   }
   if (slim)
     return (
@@ -331,10 +372,11 @@ export function Chart() {
     </section>
   )
 }
-function Toggle({ a, k }: { a: Activity; k: string }) {
+function Toggle({ a, k, simple = false }: { a: Activity; k: string; simple?: boolean }) {
   const ctx = useLife()
   const { stats, today, open, user } = ctx
   const e = stats.entry(a.id, k)
+  const previousCount = useRef<number | null>(null)
   const press = useRef(0)
   const suppress = useRef(false)
   const start = useRef([0, 0])
@@ -370,7 +412,7 @@ function Toggle({ a, k }: { a: Activity; k: string }) {
   const off = !available(user, a, k) && !reps && !e.done && !e.ms && !hasNote(e)
   return (
     <button
-      className={`checkcell${e.done ? ' done' : ''}${off ? ' off' : ''}${!e.done && activeBusy(user, k) && lightDone(a, e) ? ' partial-hit' : ''}`}
+      className={`${simple ? 'kc-check' : 'checkcell'}${e.done ? ' done' : ''}${off ? ' off' : ''}${!e.done && activeBusy(user, k) && lightDone(a, e) ? ' partial-hit' : ''}`}
       type="button"
       disabled={future}
       aria-pressed={e.done}
@@ -399,32 +441,81 @@ function Toggle({ a, k }: { a: Activity; k: string }) {
         }
       }}
       onClick={(ev) => {
-        if (!suppress.current || !ev.detail) runTap(ctx, a, k)
+        if (suppress.current && ev.detail) return
+        if (simple && ctx.period === 'day' && counted(a) && !a.tap && !ctx.busy) {
+          if (e.done && (previousCount.current === null || reps > goal))
+            return open({ kind: 'entry', id: a.id, day: k })
+          const value = e.done ? (previousCount.current ?? 0) : goal
+          previousCount.current = e.done ? null : reps
+          return ctx.act(
+            { op: 'tick', id: a.id, day: k, reps: value, done: value >= goal },
+            e.done ? 'הסימון הוסר' : 'הושלם · ' + a.name,
+          )
+        }
+        runTap(ctx, a, k)
       }}
     >
-      <span className="box">
-        {user.prefs?.bars && counted(a) && !future && (
-          <i aria-hidden className="amount-bar" style={{ width: Math.min(100, (100 * reps) / goal) + '%' }} />
-        )}
-        {counted(a) && !future && (!off || reps > 0) ? (
-          <b dir="ltr" key={reps} className={'quantity' + (goal >= 10 || reps >= 10 ? ' large' : '')}>
-            {reps > 999
-              ? e.done
-                ? '✓'
-                : '…'
-              : goal >= 10 || reps >= 10
-                ? reps
-                : e.done
-                  ? '✓' + reps
-                  : reps + '/' + goal}
-          </b>
-        ) : e.done ? (
-          <Check size={17} strokeWidth={3.2} />
+      {simple ? (
+        future ? (
+          <span className="kc-future">·</span>
         ) : off ? (
-          '–'
-        ) : null}
-      </span>
-      {hasNote(e) && <i className="note-dot" />}
+          <span className="kc-off">–</span>
+        ) : e.done ? (
+          <span className="kc-disk full">
+            <Check size={16} strokeWidth={3} />
+          </span>
+        ) : counted(a) && reps > 0 ? (
+          ctx.period === 'week' ? (
+            <bdi className="kc-fraction" dir="ltr">
+              {goal > 99 ? (reps > 999 ? '…' : reps) : reps + '/' + goal}
+            </bdi>
+          ) : (
+            <span
+              className="kc-disk partial"
+              style={{
+                background: `conic-gradient(var(--brand) ${Math.min(100, (reps / goal) * 100)}%,var(--line) 0)`,
+              }}
+            >
+              <i />
+              {user.prefs?.bars && (
+                <span className="amount-bar" style={{ width: (reps / goal) * 100 + '%' }} />
+              )}
+            </span>
+          )
+        ) : (
+          <span className="kc-disk" />
+        )
+      ) : (
+        <>
+          <span className="box">
+            {user.prefs?.bars && counted(a) && !future && (
+              <i
+                aria-hidden
+                className="amount-bar"
+                style={{ width: Math.min(100, (100 * reps) / goal) + '%' }}
+              />
+            )}
+            {counted(a) && !future && (!off || reps > 0) ? (
+              <b dir="ltr" key={reps} className={'quantity' + (goal >= 10 || reps >= 10 ? ' large' : '')}>
+                {reps > 999
+                  ? e.done
+                    ? '✓'
+                    : '…'
+                  : goal >= 10 || reps >= 10
+                    ? reps
+                    : e.done
+                      ? '✓' + reps
+                      : reps + '/' + goal}
+              </b>
+            ) : e.done ? (
+              <Check size={17} strokeWidth={3.2} />
+            ) : off ? (
+              '–'
+            ) : null}
+          </span>
+          {hasNote(e) && <i className="note-dot" />}
+        </>
+      )}
     </button>
   )
 }
@@ -487,12 +578,14 @@ function ActivityName({
   a,
   k,
   dayView,
+  simple = false,
   summary,
   streak,
 }: {
   a: Activity
   k: string
   dayView: boolean
+  simple?: boolean
   summary: string
   streak: number | null
 }) {
@@ -510,12 +603,43 @@ function ActivityName({
   }
   const score = weeklyTarget(user, a, k) ? weekScore(user, a, k, today) : null
   const e = stats.entry(a.id, k)
-  const text = [e.km ? e.km + ' ק״מ' : '', e.book, e.page, e.note].filter(Boolean).join(' · ')
-  const inline = direct && summary && (timed(a) || counted(a)) && !dayView && !score && !user.prefs?.bare
+  const pageLabel = (page?: string) =>
+    page && simple ? 'עמ׳ ' + (/^\d+\s*[-–]\s*\d+$/.test(page) ? '\u2066' + page + '\u2069' : page) : page
+  const previousBook = useMemo(() => {
+    if (
+      !simple ||
+      !dayView ||
+      user.prefs?.hideRowDetails ||
+      k !== today ||
+      e.book ||
+      e.page ||
+      e.note ||
+      !['read', 'study'].includes(a.icon)
+    )
+      return ''
+    const day = Object.keys(user.log)
+      .filter((d) => d < k && (user.log[d][a.id]?.book || user.log[d][a.id]?.page))
+      .sort()
+      .at(-1)
+    if (!day) return ''
+    const last = user.log[day][a.id]
+    return 'בפעם האחרונה · ' + [last.book, pageLabel(last.page)].filter(Boolean).join(' · ')
+  }, [simple, dayView, user.log, a.id, a.icon, k, today, e.book, e.page, e.note, user.prefs?.hideRowDetails])
+  const text =
+    [e.km ? e.km + ' ק״מ' : '', e.book, pageLabel(e.page), e.note].filter(Boolean).join(' · ') || previousBook
+  const line = simple
+    ? counted(a)
+      ? repetitions(e) + ' מתוך ' + (a.goal || 1) + ' ' + (a.unit || 'פעמים')
+      : user.prefs?.hideRowDetails
+        ? ''
+        : text
+    : text
+  const inline =
+    !simple && direct && summary && (timed(a) || counted(a)) && !dayView && !score && !user.prefs?.bare
   return (
-    <div className={inline ? 'activity-wrap has-value' : 'activity-wrap'}>
+    <div className={simple ? 'kc-text' : inline ? 'activity-wrap has-value' : 'activity-wrap'}>
       <button
-        className="activity"
+        className={simple ? 'kc-name' : 'activity'}
         onPointerDown={(ev) => {
           held.current = false
           cancel()
@@ -540,8 +664,8 @@ function ActivityName({
           if (!held.current || !e.detail) open({ kind: 'entry', id: a.id, day: k })
         }}
       >
-        <Badge item={a} />
-        <span className="activity-text">
+        {(!simple || user.prefs?.showActivityIcons) && <Badge item={a} />}
+        <span className={simple ? 'kc-label' : 'activity-text'}>
           <strong>{a.name}</strong>
           {score && (
             <small className="flex-goal" title="ימי פעילות השבוע">
@@ -551,16 +675,25 @@ function ActivityName({
               השבוע
             </small>
           )}
-          {!score && dayView && text && <small>{text}</small>}
-          <small className="mobile-time">
-            {!inline && !score && !dayView && summary && <bdi>{summary}</bdi>}
-            {streak !== null && (
-              <span className="streak" title="רצף">
+          {(!score || simple) && dayView && line && <small>{line}</small>}
+          {simple ? (
+            streak !== null && (
+              <small className="streak">
                 <Flame size={12} />
                 {streak}
-              </span>
-            )}
-          </small>
+              </small>
+            )
+          ) : (
+            <small className="mobile-time">
+              {!inline && !score && !dayView && summary && <bdi>{summary}</bdi>}
+              {streak !== null && (
+                <span className="streak" title="רצף">
+                  <Flame size={12} />
+                  {streak}
+                </span>
+              )}
+            </small>
+          )}
         </span>
       </button>
       {inline && (
@@ -586,7 +719,56 @@ function ActivityName({
     </div>
   )
 }
-export function Grid() {
+function DailyAction({ a, day }: { a: Activity; day: string }) {
+  const ctx = useLife()
+  const { stats, play, user, open, busy, today } = ctx
+  const e = stats.entry(a.id, day)
+  const time = stats.time(a.id, day)
+  const active = user.timer?.id === a.id
+  const running = active && user.timer?.start !== null
+  const parallel = user.others?.some((t) => t.id === a.id)
+  const showTime = () => open({ kind: user.prefs?.runs ? 'runs' : 'entry', id: a.id, day })
+  const timer = timed(a) && !a.archived && day === today && (!e.done || active || parallel)
+  const count = counted(a) && !e.done
+  return (
+    <div className="kc-buttons">
+      {count && (
+        <button
+          disabled={busy || day > today}
+          className="kc-action"
+          aria-label={'הוספה · ' + a.name}
+          onClick={() => runTap(ctx, a, day, 'add')}
+        >
+          <span>
+            <Plus size={15} />
+            {a.unit === 'כוסות' ? 'כוס' : '1'}
+          </span>
+        </button>
+      )}
+      {timer ? (
+        <button
+          disabled={busy}
+          className="kc-action kc-play"
+          aria-label={
+            (parallel ? 'הצגת סטופר' : running ? 'השהיה' : active ? 'המשך מדידה' : 'הפעלת סטופר') +
+            ' · ' +
+            a.name
+          }
+          onClick={() => (active && user.timer?.limit ? open({ kind: 'fullWatch' }) : play(a.id))}
+        >
+          <span>
+            {running ? <Pause fill="currentColor" size={15} /> : <Play fill="currentColor" size={14} />}
+          </span>
+        </button>
+      ) : time > 0 && !count && user.layout?.summary !== false ? (
+        <button className="kc-minutes" onClick={showTime} aria-label={'זמן · ' + a.name}>
+          <bdi>{shortDuration(time)}</bdi>
+        </button>
+      ) : null}
+    </div>
+  )
+}
+export function Grid({ simple = false }: { simple?: boolean } = {}) {
   const ctx = useLife()
   const { user, stats, today, anchor, period, setDate, open, go } = ctx
   const p = user.prefs || {}
@@ -660,7 +842,11 @@ export function Grid() {
   }))
   const getClass = (key: string) => (key === today ? 'current-day' : key > today ? 'future-day' : '')
   return (
-    <div className={'sheet ' + (week ? 'weekly' : 'daily')}>
+    <div
+      className={
+        simple ? 'kc-grid ' + (week ? 'kc-week' : 'kc-list') : 'sheet ' + (week ? 'weekly' : 'daily')
+      }
+    >
       {bySlot && (
         <button
           className="text-btn slot-filter"
@@ -674,11 +860,14 @@ export function Grid() {
       )}
       <table
         className={
-          (layout.streak ? 'has-streak' : '') + (user.prefs?.hideActions || p.bare ? ' hide-actions' : '')
+          simple
+            ? 'kc-rows'
+            : (layout.streak ? 'has-streak' : '') + (user.prefs?.hideActions || p.bare ? ' hide-actions' : '')
         }
       >
-        <thead>
+        <thead className={simple && !week && !focus ? 'sr-only' : ''}>
           <tr>
+            {simple && !week && <th scope="col">בוצע</th>}
             <th scope="col" className="task-head">
               {focus ? (
                 <button className="focus-filter" aria-pressed={!showAll} onClick={() => show(!showAll)}>
@@ -692,7 +881,11 @@ export function Grid() {
             {week ? (
               days.map((day, i) => (
                 <th key={day} scope="col" className={getClass(day)}>
-                  <button className="day-label" title={fullDate(day)} onClick={() => setDate(day, 'day')}>
+                  <button
+                    className={simple ? 'kc-week-label' : 'day-label'}
+                    title={fullDate(day)}
+                    onClick={() => setDate(day, 'day')}
+                  >
                     <span className="long">{weekdays[i]}</span>
                     <span className="short">{shortDays[i]}</span>
                     <b
@@ -710,22 +903,26 @@ export function Grid() {
                   </button>
                 </th>
               ))
+            ) : simple ? (
+              !p.hideActions && !p.bare && <th scope="col">פעולה</th>
             ) : (
               <th scope="col">בוצע</th>
             )}
-            {layout.summary && (
+            {!simple && layout.summary && (
               <th className="duration" scope="col">
                 {k === today ? 'היום' : week ? 'השבוע' : 'סיכום'}
               </th>
             )}
-            {layout.streak && (
+            {!simple && layout.streak && (
               <th className="streak-column" scope="col" title="מספר הימים המתוכננים שהושלמו ברצף">
                 רצף
               </th>
             )}
-            <th className="tools-head" scope="col">
-              <span className="sr-only">פעולות</span>
-            </th>
+            {!simple && (
+              <th className="tools-head" scope="col">
+                <span className="sr-only">פעולות</span>
+              </th>
+            )}
           </tr>
         </thead>
         <tbody>
@@ -735,7 +932,15 @@ export function Grid() {
               <Fragment key={a.id}>
                 {group && (!i || divider(rows[i - 1].a) !== group) && (
                   <tr className="group-row">
-                    <th colSpan={days.length + 2 + Number(layout.summary) + Number(layout.streak)}>
+                    <th
+                      colSpan={
+                        simple
+                          ? week
+                            ? 8
+                            : 3
+                          : days.length + 2 + Number(layout.summary) + Number(layout.streak)
+                      }
+                    >
                       <button
                         aria-expanded={!collapsed.includes(group)}
                         onClick={() =>
@@ -787,7 +992,7 @@ export function Grid() {
                       }
                     }}
                     className={[
-                      k === today && stats.entry(a.id, k).done && 'completed-row',
+                      (simple || k === today) && stats.entry(a.id, k).done && 'completed-row',
                       user.prefs?.highlightRun &&
                         (user.timer?.id === a.id || user.others?.some((x) => x.id === a.id)) &&
                         'live-row',
@@ -795,57 +1000,86 @@ export function Grid() {
                       .filter(Boolean)
                       .join(' ')}
                   >
-                    <th scope="row">
-                      <ActivityName a={a} k={k} dayView={!week} summary={detail} streak={streak} />
-                    </th>
-                    {days.map((day) => (
-                      <td key={day} className={week ? getClass(day) : ''}>
-                        <Toggle a={a} k={day} />
-                      </td>
-                    ))}
-                    {layout.summary && (
-                      <td className={'duration' + (user.timer?.id === a.id ? ' measuring' : '')}>
-                        <button
-                          onClick={() =>
-                            weeklyTotal
-                              ? go('stats', 'week', k)
-                              : user.prefs?.runs && timed(a)
-                                ? open({ kind: 'runs', id: a.id, day: k })
-                                : open({ kind: 'entry', id: a.id, day: k })
-                          }
-                          disabled={k > today}
-                          title={detail}
-                        >
-                          <bdi>{detail || '—'}</bdi>
-                        </button>
-                      </td>
-                    )}
-                    {layout.streak && (
-                      <td className="streak-column">
-                        {k <= today ? (
-                          <span
-                            className="streak"
-                            aria-label={'רצף של ' + streak + (weeklyTarget(user, a, k) ? ' שבועות' : ' ימים')}
-                          >
-                            <Flame size={16} />
-                            {streak}
-                            {weeklyTarget(user, a, k) ? ' שב׳' : ''}
-                          </span>
-                        ) : (
-                          '—'
+                    {simple ? (
+                      <>
+                        {!week && (
+                          <td className="kc-first">
+                            <Toggle a={a} k={k} simple />
+                          </td>
                         )}
-                      </td>
+                        <th scope="row">
+                          <ActivityName a={a} k={k} dayView={!week} summary={detail} streak={streak} simple />
+                        </th>
+                        {week
+                          ? days.map((day) => (
+                              <td key={day} className={getClass(day)}>
+                                <Toggle a={a} k={day} simple />
+                              </td>
+                            ))
+                          : !p.hideActions &&
+                            !p.bare && (
+                              <td className="kc-side">
+                                <DailyAction a={a} day={k} />
+                              </td>
+                            )}
+                      </>
+                    ) : (
+                      <>
+                        <th scope="row">
+                          <ActivityName a={a} k={k} dayView={!week} summary={detail} streak={streak} />
+                        </th>
+                        {days.map((day) => (
+                          <td key={day} className={week ? getClass(day) : ''}>
+                            <Toggle a={a} k={day} />
+                          </td>
+                        ))}
+                        {layout.summary && (
+                          <td className={'duration' + (user.timer?.id === a.id ? ' measuring' : '')}>
+                            <button
+                              onClick={() =>
+                                weeklyTotal
+                                  ? go('stats', 'week', k)
+                                  : user.prefs?.runs && timed(a)
+                                    ? open({ kind: 'runs', id: a.id, day: k })
+                                    : open({ kind: 'entry', id: a.id, day: k })
+                              }
+                              disabled={k > today}
+                              title={detail}
+                            >
+                              <bdi>{detail || '—'}</bdi>
+                            </button>
+                          </td>
+                        )}
+                        {layout.streak && (
+                          <td className="streak-column">
+                            {k <= today ? (
+                              <span
+                                className="streak"
+                                aria-label={
+                                  'רצף של ' + streak + (weeklyTarget(user, a, k) ? ' שבועות' : ' ימים')
+                                }
+                              >
+                                <Flame size={16} />
+                                {streak}
+                                {weeklyTarget(user, a, k) ? ' שב׳' : ''}
+                              </span>
+                            ) : (
+                              '—'
+                            )}
+                          </td>
+                        )}
+                        <td className="tools">
+                          <Actions a={a} k={k} />
+                        </td>
+                      </>
                     )}
-                    <td className="tools">
-                      <Actions a={a} k={k} />
-                    </td>
                   </tr>
                 )}
               </Fragment>
             )
           })}
         </tbody>
-        {!!activities.length && (
+        {!!activities.length && (!simple || week) && (
           <tfoot>
             <tr>
               <th scope="row">
@@ -872,19 +1106,21 @@ export function Grid() {
                   </td>
                 )
               })}
-              {layout.summary && (
+              {!simple && layout.summary && (
                 <td className="duration" dir="ltr">
                   {activities.some(timed)
                     ? clock(weeklyTotal ? sum(days.map(stats.total)) : stats.total(k))
                     : null}
                 </td>
               )}
-              {layout.streak && <td className="streak-column" />}
-              <td className="tools">
-                <button className="text-btn" onClick={() => open({ kind: 'manage' })}>
-                  ניהול
-                </button>
-              </td>
+              {!simple && layout.streak && <td className="streak-column" />}
+              {!simple && (
+                <td className="tools">
+                  <button className="text-btn" onClick={() => open({ kind: 'manage' })}>
+                    ניהול
+                  </button>
+                </td>
+              )}
             </tr>
           </tfoot>
         )}
@@ -916,7 +1152,7 @@ export function Grid() {
     </div>
   )
 }
-function Month() {
+export function Month() {
   const { anchor, stats, today, setDate } = useLife()
   const days = range(anchor, 'month')
   return (

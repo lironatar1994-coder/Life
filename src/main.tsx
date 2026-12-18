@@ -31,6 +31,8 @@ import './mobile.css'
 import './more.css'
 import './refine.css'
 import './plans.css'
+import { CleanHome } from './CleanHome'
+import './clean.css'
 import { addTarget, addLabels, YesterdayHint } from './Instant'
 import { initialPeriod, visualClasses } from './Preferences'
 import { prepareFeedback, feedback } from './feedback'
@@ -127,9 +129,18 @@ function App() {
       modal.kind !== 'importBook' &&
       modal.kind !== next.kind &&
       (nav.current.length ||
-        ['settings', 'category', 'journey', 'motivation', 'plans', 'book', 'rewards', 'weeklyGame'].includes(
-          modal.kind,
-        ))
+        [
+          'settings',
+          'category',
+          'interface',
+          'fullWatch',
+          'journey',
+          'motivation',
+          'plans',
+          'book',
+          'rewards',
+          'weeklyGame',
+        ].includes(modal.kind))
     ) {
       const root = document.querySelector('dialog[open]')
       const search = root?.querySelector<HTMLInputElement>('input[type=search]')?.value
@@ -358,7 +369,7 @@ function App() {
           body.op === 'design' ||
           (body.op === 'pref' && body.key === 'start' && body.val !== 'last') ||
           (body.op === 'scene' && !body.save && !body.remove) ||
-          (body.op === 'pref' && body.key === 'separate') ||
+          (body.op === 'pref' && (body.key === 'separate' || body.key === 'classicView')) ||
           (body.op === 'resetPrefs' && body.key === 'home'))
       )
         setPeriod(initialPeriod(profile(payload.user)))
@@ -403,7 +414,7 @@ function App() {
       const quiet =
         !payload.connection?.conflict &&
         (level === 'quiet' ||
-          (level === 'useful' &&
+          ((level === 'useful' || (!level && !user?.prefs?.classicView)) &&
             ['tick', 'counter', 'pause', 'start', 'resume', 'layout', 'pref'].includes(String(body.op))))
       const minimal =
         !!(user?.prefs?.quietUI || (user?.prefs?.phoneHome && currentScreen() === 'phone' && !level)) &&
@@ -463,17 +474,17 @@ function App() {
         )}
       </div>
     )
-  function setDate(k: string, p?: Period) {
+  function setDate(k: string, p?: Period, remember = true) {
     setAnchor(k === today ? '' : k)
     if (p) {
       setPeriod(p)
-      if (user?.prefs?.start === 'last') localStorage.setItem('life-view-' + user.uid, p)
+      if (remember && user?.prefs?.start === 'last') localStorage.setItem('life-view-' + user.uid, p)
     }
   }
   function go(v: View, p: Period = v === 'track' ? initialPeriod(user) : 'week', day: string = today) {
     setBuild(null)
     setView(v)
-    setDate(day, p)
+    setDate(day, p, v === 'track')
   }
   const live = user.timer ? partsAt(user.timer, now) : {}
   const stats = statsFor(user, live, now)
@@ -497,6 +508,7 @@ function App() {
     act({ op: t ? (t.start === null ? 'resume' : 'pause') : 'start', id })
   }
   const guest = !user.username
+  const modern = !user.prefs?.classicView
   const phoneHome = user.prefs?.phoneHome
   const members = selectedPlan ? boardRows(user, selectedPlan) : []
   const plan = members.some((a) => !a.archived) ? selectedPlan : null
@@ -520,7 +532,9 @@ function App() {
     requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: 'instant' }))
   }
   function showPlan(key: BoardKey | null) {
+    const previousPeriod = period
     backHome()
+    if (modern && !build) setPeriod(previousPeriod)
     setBuild(null)
     selectPlan(key)
     if (!build) toast(null)
@@ -588,6 +602,7 @@ function App() {
           modal?.kind === 'mobile' ||
           modal?.kind === 'styles' ||
           [
+            'interface',
             'journey',
             'motivation',
             'challenges',
@@ -603,181 +618,210 @@ function App() {
         formError,
       }}
     >
-      <div className={'appearance ' + visualClasses(user.prefs) + ' ' + playClasses(user, today)}>
+      <div
+        className={
+          'appearance ' +
+          visualClasses(user.prefs) +
+          ' ' +
+          playClasses(user, today) +
+          (modern
+            ? ' kc-shell' +
+              (user.prefs?.sheets === undefined ? ' mobile-sheets' : '') +
+              (user.prefs?.topNavigation ? ' kc-nav-top' : '') +
+              (user.prefs?.squareMarks ? ' kc-square' : '')
+            : '')
+        }
+      >
         {gain && !modal && gameOn(user) && <GainFX key={gain.time} gain={gain} />}
-        <header className="top">
-          <div className="wrap top-inner">
-            <button onClick={() => go('track')} aria-label="קצב, חזרה למעקב">
-              {brand}
-            </button>
-            <nav aria-label="ניווט ראשי">
-              {links.map(({ key, label, Icon }) => (
-                <button
-                  key={key}
-                  aria-label={label}
-                  aria-current={view === key ? 'page' : undefined}
-                  onClick={() => {
-                    if (key === 'track' && build) setBuild(null)
-                    if ((user.prefs?.retap || phoneHome) && key === 'track' && view === 'track') {
-                      setDate(today)
-                      window.scrollTo({ top: 0 })
-                      return
-                    }
-                    go(key)
-                  }}
-                >
-                  <Icon size={19} />
-                  {key === 'track' && (user.prefs?.oneHand || phoneHome) ? (
-                    <>
-                      <span className="long-label">{label}</span>
-                      <span className="short-label">מעקב</span>
-                    </>
-                  ) : (
-                    label
-                  )}
+        {modern ? (
+          <CleanHome
+            view={view}
+            scope={{ user: scoped, stats: tableStats }}
+            addProps={addProps}
+            build={build}
+            cancel={() => setBuild(null)}
+          />
+        ) : (
+          <>
+            <header className="top">
+              <div className="wrap top-inner">
+                <button onClick={() => go('track')} aria-label="קצב, חזרה למעקב">
+                  {brand}
                 </button>
-              ))}
-              {(user.prefs?.oneHand || phoneHome) && (
-                <>
-                  <button className="hand-action add-mobile" {...addProps}>
-                    <Plus size={20} />
-                    <span>הוספה</span>
-                  </button>
+                <nav aria-label="ניווט ראשי">
+                  {links.map(({ key, label, Icon }) => (
+                    <button
+                      key={key}
+                      aria-label={label}
+                      aria-current={view === key ? 'page' : undefined}
+                      onClick={() => {
+                        if (key === 'track' && build) setBuild(null)
+                        if ((user.prefs?.retap || phoneHome) && key === 'track' && view === 'track') {
+                          setDate(today)
+                          window.scrollTo({ top: 0 })
+                          return
+                        }
+                        go(key)
+                      }}
+                    >
+                      <Icon size={19} />
+                      {key === 'track' && (user.prefs?.oneHand || phoneHome) ? (
+                        <>
+                          <span className="long-label">{label}</span>
+                          <span className="short-label">מעקב</span>
+                        </>
+                      ) : (
+                        label
+                      )}
+                    </button>
+                  ))}
+                  {(user.prefs?.oneHand || phoneHome) && (
+                    <>
+                      <button className="hand-action add-mobile" {...addProps}>
+                        <Plus size={20} />
+                        <span>הוספה</span>
+                      </button>
+                      <button
+                        className="hand-action"
+                        aria-label="הגדרות"
+                        onClick={() => open({ kind: 'settings' })}
+                      >
+                        <Settings size={19} />
+                        הגדרות
+                      </button>
+                    </>
+                  )}
+                </nav>
+                <div className="account">
+                  {connection.offline || connection.pending ? (
+                    <button className="network" onClick={() => open({ kind: 'device' })}>
+                      {connection.conflict
+                        ? 'נדרש סנכרון'
+                        : connection.pending
+                          ? 'לסנכרון · ' + connection.pending
+                          : 'ללא רשת'}
+                    </button>
+                  ) : (
+                    guest && <span className="demo">מצב הדגמה</span>
+                  )}
+                  {guest && <InstallButton compact />}
                   <button
-                    className="hand-action"
+                    className="icon gear"
                     aria-label="הגדרות"
                     onClick={() => open({ kind: 'settings' })}
                   >
-                    <Settings size={19} />
-                    הגדרות
+                    <Settings />
                   </button>
-                </>
-              )}
-            </nav>
-            <div className="account">
-              {connection.offline || connection.pending ? (
-                <button className="network" onClick={() => open({ kind: 'device' })}>
-                  {connection.conflict
-                    ? 'נדרש סנכרון'
-                    : connection.pending
-                      ? 'לסנכרון · ' + connection.pending
-                      : 'ללא רשת'}
-                </button>
-              ) : (
-                guest && <span className="demo">מצב הדגמה</span>
-              )}
-              {guest && <InstallButton compact />}
-              <button className="icon gear" aria-label="הגדרות" onClick={() => open({ kind: 'settings' })}>
-                <Settings />
-              </button>
-              <span className="rule" />
-              {guest ? (
-                <button className="login" onClick={() => open({ kind: 'auth', mode: 'register' })}>
-                  <span className="avatar">
-                    <UserRound size={18} />
-                  </span>
-                  כניסה / הרשמה
-                </button>
-              ) : (
-                <button className="login" onClick={() => open({ kind: 'settings' })}>
-                  {enabled(user, 'levels') ? (
-                    <ScoreBadge />
-                  ) : (
-                    <span className="avatar">{user.name.charAt(0)}</span>
-                  )}
-                  <strong>{user.name}</strong>
-                  <ChevronDown size={16} />
-                </button>
-              )}
-            </div>
-          </div>
-        </header>
-        <main className={'wrap' + (view === 'track' && build ? ' creating-table' : '')}>
-          <div className="intro">
-            <div>
-              {(view !== 'track' || !user.prefs?.hideHello) && (
-                <h1>
-                  {view === 'track' ? (
-                    <>
-                      <span>{guest ? 'היום שלי' : 'שלום ' + user.name}</span>
-                      {user.features?.mood ? (
-                        <MoodButton />
-                      ) : (
-                        <img src={import.meta.env.BASE_URL + 'sun.svg'} alt="" />
-                      )}
-                    </>
-                  ) : view === 'stats' ? (
-                    'סטטיסטיקה'
-                  ) : (
-                    'יומן הפעילויות'
-                  )}
-                </h1>
-              )}
-              {(view !== 'track' || !user.prefs?.hideDate) && (
-                <p>
-                  <CalendarDays size={16} />
-                  {fullDate(today)}{' '}
-                  {(user.layout ?? defaultLayout).hebrew && (
-                    <>
-                      <i /> {hebrewDate(today)}
-                    </>
-                  )}
-                </p>
-              )}
-            </div>
-            {view === 'track' && (
-              <div className="main-actions">
-                {phoneHome && (
-                  <>
-                    <span
-                      className="home-progress"
-                      aria-label={'הושלמו ' + progress.done + ' מתוך ' + progress.count}
-                    >
-                      <Check size={15} />
-                      {progress.done} מתוך {progress.count}
-                    </span>
-                    {guest && (
-                      <button
-                        className="phone-account icon"
-                        aria-label="כניסה / הרשמה"
-                        onClick={() => open({ kind: 'auth', mode: 'register' })}
-                      >
+                  <span className="rule" />
+                  {guest ? (
+                    <button className="login" onClick={() => open({ kind: 'auth', mode: 'register' })}>
+                      <span className="avatar">
                         <UserRound size={18} />
-                      </button>
-                    )}
-                  </>
-                )}
-                <button
-                  className="layout-btn"
-                  title="התאמת המסך"
-                  aria-label="התאמת המסך"
-                  onClick={() => open({ kind: user.prefs?.legacyMenu ? 'layout' : 'studio' })}
-                >
-                  <SlidersHorizontal size={18} />
-                  <span>התאמת המסך</span>
-                </button>
-                <button className="primary add" {...addProps}>
-                  <Plus size={19} />
-                  {user.prefs?.fastAdd ? 'הוספה' : 'הוספת פעילות'}
-                </button>
+                      </span>
+                      כניסה / הרשמה
+                    </button>
+                  ) : (
+                    <button className="login" onClick={() => open({ kind: 'settings' })}>
+                      {enabled(user, 'levels') ? (
+                        <ScoreBadge />
+                      ) : (
+                        <span className="avatar">{user.name.charAt(0)}</span>
+                      )}
+                      <strong>{user.name}</strong>
+                      <ChevronDown size={16} />
+                    </button>
+                  )}
+                </div>
               </div>
-            )}
-            {view !== 'track' && <Stopwatch compact />}
-          </div>
-          {view === 'track' && !build && <TravelBar />}
-          {view === 'track' && !build && <YesterdayHint />}
-          {view === 'track' ? (
-            <Tracker
-              build={build}
-              cancel={() => setBuild(null)}
-              scope={{ user: scoped, stats: tableStats }}
-            />
-          ) : view === 'stats' ? (
-            <Reports />
-          ) : (
-            <Journal />
-          )}
-        </main>
+            </header>
+            <main className={'wrap' + (view === 'track' && build ? ' creating-table' : '')}>
+              <div className="intro">
+                <div>
+                  {(view !== 'track' || !user.prefs?.hideHello) && (
+                    <h1>
+                      {view === 'track' ? (
+                        <>
+                          <span>{guest ? 'היום שלי' : 'שלום ' + user.name}</span>
+                          {user.features?.mood ? (
+                            <MoodButton />
+                          ) : (
+                            <img src={import.meta.env.BASE_URL + 'sun.svg'} alt="" />
+                          )}
+                        </>
+                      ) : view === 'stats' ? (
+                        'סטטיסטיקה'
+                      ) : (
+                        'יומן הפעילויות'
+                      )}
+                    </h1>
+                  )}
+                  {(view !== 'track' || !user.prefs?.hideDate) && (
+                    <p>
+                      <CalendarDays size={16} />
+                      {fullDate(today)}{' '}
+                      {(user.layout ?? defaultLayout).hebrew && (
+                        <>
+                          <i /> {hebrewDate(today)}
+                        </>
+                      )}
+                    </p>
+                  )}
+                </div>
+                {view === 'track' && (
+                  <div className="main-actions">
+                    {phoneHome && (
+                      <>
+                        <span
+                          className="home-progress"
+                          aria-label={'הושלמו ' + progress.done + ' מתוך ' + progress.count}
+                        >
+                          <Check size={15} />
+                          {progress.done} מתוך {progress.count}
+                        </span>
+                        {guest && (
+                          <button
+                            className="phone-account icon"
+                            aria-label="כניסה / הרשמה"
+                            onClick={() => open({ kind: 'auth', mode: 'register' })}
+                          >
+                            <UserRound size={18} />
+                          </button>
+                        )}
+                      </>
+                    )}
+                    <button
+                      className="layout-btn"
+                      title="התאמת המסך"
+                      aria-label="התאמת המסך"
+                      onClick={() => open({ kind: user.prefs?.legacyMenu ? 'layout' : 'studio' })}
+                    >
+                      <SlidersHorizontal size={18} />
+                      <span>התאמת המסך</span>
+                    </button>
+                    <button className="primary add" {...addProps}>
+                      <Plus size={19} />
+                      {user.prefs?.fastAdd ? 'הוספה' : 'הוספת פעילות'}
+                    </button>
+                  </div>
+                )}
+                {view !== 'track' && <Stopwatch compact />}
+              </div>
+              {view === 'track' && !build && <TravelBar />}
+              {view === 'track' && !build && <YesterdayHint />}
+              {view === 'track' ? (
+                <Tracker
+                  build={build}
+                  cancel={() => setBuild(null)}
+                  scope={{ user: scoped, stats: tableStats }}
+                />
+              ) : view === 'stats' ? (
+                <Reports />
+              ) : (
+                <Journal />
+              )}
+            </main>
+          </>
+        )}
         {!modal && alertKey && ack !== alertKey && <TimerPrompt close={() => setAck(alertKey)} />}
         {modal && <Dialogs modal={modal} key={JSON.stringify(modal)} />}
         {!build && !modal && !notice && user.features?.reminders && <ReminderBanner key={user.uid} />}

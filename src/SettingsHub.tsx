@@ -42,6 +42,15 @@ const areas = {
   account: [UserRound, 'חשבון ונתונים', 'פרופיל, הגדרות מכשיר וייצוא'],
 } as const
 export type SectionId = keyof typeof areas
+const primaryAreas: SectionId[] = ['activities', 'look', 'clock', 'game', 'quick', 'account']
+const compactAreas = {
+  ...areas,
+  look: [Palette, 'מראה ומסך הבית', 'ממשק, צבעים, גודל טקסט ונתונים'],
+  quick: [Smartphone, 'התנהגות ונגישות', 'מחוות, לחיצות וקיצורים'],
+  clock: [Clock3, 'זמן ותזכורות', 'סטופר, טיימר, יעדים והתראות'],
+  game: [Trophy, 'מוטיבציה', 'משחקיות, רצפים, אתגרים ופרסים'],
+} as const
+const compactMenu = (p?: Preferences) => !p?.classicView && !p?.wideSettings
 const ids = Object.keys(areas) as SectionId[]
 const areaTarget = (id: SectionId): Modal =>
   id === 'game' ? { kind: 'motivation' } : id === 'mobile' ? { kind: 'mobile' } : { kind: 'category', id }
@@ -76,11 +85,21 @@ const featureArea: Partial<Record<Feature, SectionId>> = {
   undo: 'quick',
 }
 function label(p: Preferences | undefined, key: PickKey) {
-  return values[key][(optionValues[key] as readonly string[]).indexOf(p?.[key] || optionValues[key][0])]
+  return values[key][
+    (optionValues[key] as readonly string[]).indexOf(
+      p?.[key] || (key === 'start' && !p?.classicView ? 'day' : optionValues[key][0]),
+    )
+  ]
 }
 function sections(user: Account): Record<SectionId, Link[]> {
   return {
     look: [
+      [
+        'הממשק החדש והקלאסי',
+        { kind: 'interface' },
+        'ממשק קצב טבעות שבוע אופקי עיצוב מראה',
+        user.prefs?.classicView ? 'קלאסי' : 'חדש',
+      ],
       [
         'התאמת המסך',
         { kind: 'studio' },
@@ -113,6 +132,7 @@ function sections(user: Account): Record<SectionId, Link[]> {
     ],
     quick: [['לחיצות וקיצורים', { kind: 'taps' }, 'פעולה שנייה לחיצה ארוכה כמות מרחק דחייה']],
     clock: [
+      ['פתיחת הסטופר', { kind: 'fullWatch' }, 'מדידה שעון'],
       ['טיימר, פומודורו וסיום היום', { kind: 'timeSettings' }, 'זמן ומדידה סטופר סוף יום הפסקות'],
       ['יעדי זמן', { kind: 'timeGoals' }],
       ['פרופיל והעדפות סטופר', { kind: 'profile' }, 'סיום אוטומטי'],
@@ -216,12 +236,17 @@ export function SettingsHub({ initial = '' }: { initial?: string }) {
   const [focused, focus] = useState(false)
   const q = tidy(search)
   const pins = user.options?.pins || []
+  const compact = compactMenu(user.prefs)
+  const displayAreas = compact ? compactAreas : areas
   const pages = sections(user)
   const links = ids
     .flatMap((id) => pages[id].map((item) => ({ id, item })))
     .filter(({ item }, i, arr) => arr.findIndex((x) => x.item[0] === item[0]) === i)
   const shortcuts: Link[] = [
-    ...ids.map((id) => [areas[id][1], areaTarget(id)] as Link),
+    ...ids.map((id) => [displayAreas[id][1], areaTarget(id)] as Link),
+    ...ids
+      .filter((id) => compactAreas[id][1] !== areas[id][1])
+      .map((id) => [compact ? areas[id][1] : compactAreas[id][1], areaTarget(id)] as Link),
     ...links.map((x) => x.item),
     ['זמן ומדידה', { kind: 'timeSettings' }],
     ['תזכורות', areaTarget('alerts')],
@@ -262,7 +287,10 @@ export function SettingsHub({ initial = '' }: { initial?: string }) {
     : links.filter(({ item: [title, , , value], item }) => match([title, item[2], value].join(' ')))
   const areasFound = active
     ? []
-    : ids.filter((id) => match(areas[id][1]) || (id === 'mobile' && match('נייד ונגישות')))
+    : ids.filter(
+        (id) =>
+          match(areas[id][1]) || match(compactAreas[id][1]) || (id === 'mobile' && match('נייד ונגישות')),
+      )
   const acts = active ? [] : user.activities.filter((a) => !a.archived && match(a.name))
   const path = (id: SectionId) => (
     <button className="search-path" onClick={() => open(areaTarget(id))}>
@@ -271,7 +299,7 @@ export function SettingsHub({ initial = '' }: { initial?: string }) {
     </button>
   )
   function areaRow(id: SectionId) {
-    const [Icon, title, description] = areas[id]
+    const [Icon, title, description] = displayAreas[id]
     return (
       <button
         className="area-row"
@@ -298,7 +326,7 @@ export function SettingsHub({ initial = '' }: { initial?: string }) {
   }
   return (
     <Dialog title="הגדרות" close={() => open(null)}>
-      <div className="settings-hub">
+      <div className={compact ? 'settings-hub kc-hub' : 'settings-hub'}>
         <label className="pref-search">
           <Search size={18} />
           <input
@@ -377,7 +405,7 @@ export function SettingsHub({ initial = '' }: { initial?: string }) {
         )}
         {!q && !active ? (
           <div className="area-list">
-            {ids.map(areaRow)}
+            {(compact && !manage ? primaryAreas : ids).map(areaRow)}
             {manage && (
               <div className="quick-values">
                 {shortcuts.slice(ids.length).map(([name]) => (
@@ -461,9 +489,21 @@ function FeatureToggle({ k, name }: { k: Feature; name: string }) {
 export function SettingsCategory({ id }: { id: SectionId }) {
   const { user, open, act } = useLife()
   const p = user.prefs || {}
+  const compact = compactMenu(p)
   return (
-    <Dialog title={areas[id][1]} close={() => open(null)}>
+    <Dialog title={(compact ? compactAreas : areas)[id][1]} close={() => open(null)}>
       <div className="customize category-view">
+        {compact && id === 'quick' && (
+          <>
+            <Line item={['נייד ומחוות', { kind: 'mobile' }]} />
+            <Line item={['משוב ותנועה', { kind: 'feedback' }]} />
+            <Line item={['גודל טקסט וצבעים', { kind: 'appearance' }]} />
+          </>
+        )}
+        {compact && id === 'clock' && <Line item={['תזכורות והתראות', areaTarget('alerts')]} />}
+        {compact && id === 'account' && !user.username && (
+          <Line item={['כניסה לחשבון', { kind: 'auth', mode: 'login' }]} />
+        )}
         {id === 'alerts' && <FeatureToggle k="reminders" name="תזכורות אישיות" />}
         {sections(user)
           [id].filter((item) => item[0] !== 'בחירת שעות ופעילויות' || user.features?.reminders)
@@ -472,8 +512,24 @@ export function SettingsCategory({ id }: { id: SectionId }) {
           ))}
         {id === 'look' && (
           <>
-            <PrefSwitch name="phoneHome" />
-            <PrefSwitch name="hideChart" />
+            {compact && <Line item={['מעקב וסטטיסטיקה', areaTarget('reports')]} />}
+            {p.classicView ? (
+              <>
+                <PrefSwitch name="phoneHome" />
+                <PrefSwitch name="hideChart" />
+              </>
+            ) : (
+              <>
+                <Picker name="start" />
+                <details className="adv">
+                  <summary>אפשרויות נוספות</summary>
+                  <PrefSwitch name="watchCard" />
+                  <PrefSwitch name="dayChart" />
+                  <PrefSwitch name="phoneHome" />
+                  <PrefSwitch name="classicView" />
+                </details>
+              </>
+            )}
           </>
         )}
         {id === 'activities' && <Advanced part="personal" />}
@@ -488,6 +544,7 @@ export function SettingsCategory({ id }: { id: SectionId }) {
         )}
         {id === 'clock' && (
           <>
+            {!p.classicView && <PrefSwitch name="watchCard" />}
             <Picker name="watchSize" />
             {p.watchSize === 'auto' && <small>הסטופר נפתח בזמן מדידה ומצטמצם בסיום.</small>}
             <PrefSwitch name="dockWatch" />
@@ -529,6 +586,7 @@ export function SettingsCategory({ id }: { id: SectionId }) {
         {id === 'account' && (
           <>
             <InstallButton />
+            {!p.classicView && <PrefSwitch name="wideSettings" />}
             <PrefSwitch name="rememberQueries" />
             <small>עד ארבעה חיפושים אחרונים נשמרים בדפדפן הזה.</small>
             <PrefSwitch name="legacyMenu" />

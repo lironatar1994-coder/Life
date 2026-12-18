@@ -38,6 +38,7 @@ import {
 } from 'lucide-react'
 import {
   dateOf,
+  clock,
   range,
   shift,
   type Account,
@@ -89,6 +90,7 @@ export type Modal =
   | { kind: 'book'; source?: Plan | 'current' }
   | { kind: 'shareBook'; key: Plan }
   | { kind: 'plans' }
+  | { kind: 'fullWatch' | 'calendar' | 'interface' }
   | { kind: 'studio' | 'styles' | 'welcome' | 'watchInfo' }
   | { kind: 'category'; id: import('./SettingsHub').SectionId }
   | {
@@ -146,6 +148,13 @@ export const Context = createContext<Session | null>(null)
 export function useLife() {
   return useContext(Context)!
 }
+export function shortDuration(ms: number) {
+  return ms >= 3600000
+    ? clock(ms)
+    : ms >= 60000
+      ? Math.floor(ms / 60000) + ' דק׳'
+      : Math.max(1, Math.floor(ms / 1000)) + ' שנ׳'
+}
 export const fullDate = (key: string) =>
   dateOf(key).toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 export const shortDate = (key: string) =>
@@ -171,7 +180,7 @@ export function hebrewDate(key: string) {
     .map(({ type, value }) => (type === 'day' || type === 'year' ? letters(+value % 1000) : value))
     .join('')
 }
-function caption(key: string, p: Period) {
+export function caption(key: string, p: Period) {
   if (p === 'day') return fullDate(key).replace('יום ', '')
   if (p === 'month') return month(key)
   const days = range(key, p)

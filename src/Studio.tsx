@@ -94,7 +94,16 @@ const names = { board: 'טבלת המעקב', tool: 'הכלי הראשי', chart
 export function Studio() {
   const ctx = useLife()
   const { user, open, act, busy, go, today } = ctx
-  const [views, update] = useState<Design[]>(() => [currentDesign(user)])
+  const [views, update] = useState<Design[]>(() => {
+    const design = currentDesign(user)
+    if (!user.prefs?.classicView) {
+      const p = design.prefs
+      if (p.dayChart === false || (p.hideChart === undefined && !p.dayChart)) p.hideChart = true
+      if (design.layout.tool === 'timer' && !p.watchCard) p.hideTool = true
+      if (!p.showGreeting) p.hideHello = true
+    }
+    return [design]
+  })
   const { layout, prefs } = views.at(-1)!
   const order = blockOrders[prefs.order || 'default']
   const patch = (next: Design['prefs'], changes: Partial<Design['layout']> = {}) =>
@@ -154,7 +163,15 @@ export function Studio() {
   }
   const visible = order.filter((x) => !hide(x)).length
   const save = async () => {
-    if (await act({ op: 'design', view: { prefs, layout } }, 'המסך עודכן')) {
+    const applied = user.prefs?.classicView
+      ? prefs
+      : {
+          ...prefs,
+          dayChart: !hide('chart'),
+          watchCard: !hide('tool') && layout.tool === 'timer',
+          showGreeting: !prefs.hideHello,
+        }
+    if (await act({ op: 'design', view: { prefs: applied, layout } }, 'המסך עודכן')) {
       go('track', ctx.period, ctx.anchor)
       open(null)
     }

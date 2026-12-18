@@ -40,6 +40,20 @@ const titles = {
   mobile: 'נייד ונגישות',
 }
 export const names: Record<SwitchKey, string> = {
+  classicView: 'ממשק קלאסי',
+  hideWeekStrip: 'הסתרת שורת הימים',
+  hideDayProgress: 'הסתרת סיכום ההשלמות',
+  hideRowDetails: 'הסתרת הערות בשורות',
+  showActivityIcons: 'סמלים לצד הפעילויות',
+  hideDailyTotal: 'הסתרת סך הזמן היומי',
+  watchCard: 'סטופר מאויר קבוע במסך הבית',
+  dayChart: 'גרף במסך הבית',
+  showLandscape: 'פס עולם קבוע במסך הבית',
+  detailedWeek: 'טבלה שבועית מפורטת',
+  topNavigation: 'ניווט בחלק העליון בנייד',
+  showGreeting: 'ברכה אישית בכותרת היום',
+  squareMarks: 'סימונים מרובעים',
+  wideSettings: 'תשע קטגוריות בהגדרות',
   legacyMenu: 'תפריט הגדרות קלאסי',
   phoneHome: 'פריסה חסכונית בנייד',
   dockWatch: 'הצמדת הסטופר מעל הניווט',
@@ -147,7 +161,7 @@ export function initialPeriod(user: Account | null | undefined): Period {
     const period = localStorage.getItem('life-view-' + user.uid)
     return period === 'day' || period === 'month' ? period : 'week'
   }
-  return user?.prefs?.start ?? 'week'
+  return user?.prefs?.start ?? (user?.prefs?.classicView ? 'week' : 'day')
 }
 export function visualClasses(p?: Preferences) {
   return [
@@ -184,7 +198,7 @@ export function PrefSwitch({ name }: { name: SwitchKey }) {
         disabled={busy}
         type="checkbox"
         data-instant
-        checked={!!user.prefs?.[name]}
+        checked={user.prefs?.[name] ?? (name === 'sheets' && !user.prefs?.classicView)}
         onChange={(e) => act({ op: 'pref', key: name, val: e.target.checked })}
       />
     </label>
@@ -193,7 +207,13 @@ export function PrefSwitch({ name }: { name: SwitchKey }) {
 export function Picker({ name }: { name: keyof typeof optionValues }) {
   const { user, busy, act } = useLife()
   const options = optionValues[name]
-  const selected = user.prefs?.[name] ?? options[0]
+  const selected =
+    user.prefs?.[name] ??
+    (name === 'start' && !user.prefs?.classicView
+      ? 'day'
+      : name === 'messages' && !user.prefs?.classicView
+        ? 'useful'
+        : options[0])
   const choose = async (val: string) => {
     await act({ op: 'pref', key: name, val })
   }
@@ -219,6 +239,65 @@ export function Picker({ name }: { name: keyof typeof optionValues }) {
         ))}
       </select>
     </label>
+  )
+}
+export function InterfaceOptions() {
+  const { user, open } = useLife()
+  const p = user.prefs
+  return (
+    <Dialog title="ממשק קצב" close={() => open(null)}>
+      <div className="customize category-view kc-options">
+        <PrefSwitch name="classicView" />
+        <small>
+          {p?.classicView
+            ? 'הממשק הקודם פעיל. כיבוי יחזיר את התצוגה החדשה.'
+            : 'התצוגה החדשה פעילה. אפשר לעבור לממשק הקודם בלי לשנות את היומן.'}
+        </small>
+        <Picker name="start" />
+        {!p?.classicView && (
+          <>
+            <details open className="adv">
+              <summary>היום והטבלה</summary>
+              <PrefSwitch name="hideWeekStrip" />
+              <PrefSwitch name="hideDayProgress" />
+              <PrefSwitch name="hideDailyTotal" />
+              <PrefSwitch name="showActivityIcons" />
+              <PrefSwitch name="hideRowDetails" />
+              <PrefSwitch name="squareMarks" />
+              <PrefSwitch name="detailedWeek" />
+            </details>
+            <details className="adv">
+              <summary>כלים ומשחקיות</summary>
+              <PrefSwitch name="watchCard" />
+              {user.layout?.tool && user.layout.tool !== 'timer' && (
+                <small>הכרטיס יוצג כשהסטופר ייבחר ככלי הראשי.</small>
+              )}
+              <PrefSwitch name="dayChart" />
+              <PrefSwitch name="showLandscape" />
+              <button className="setting-line" onClick={() => open({ kind: 'tools' })}>
+                בחירת הכלי הראשי
+                <ChevronLeft size={17} />
+              </button>
+              <button className="setting-line" onClick={() => open({ kind: 'motivation' })}>
+                מוטיבציה ומשחקיות
+                <ChevronLeft size={17} />
+              </button>
+            </details>
+            <details className="adv">
+              <summary>כותרת וניווט</summary>
+              <PrefSwitch name="showGreeting" />
+              <PrefSwitch name="hideDate" />
+              <PrefSwitch name="topNavigation" />
+              <PrefSwitch name="wideSettings" />
+            </details>
+          </>
+        )}
+        <button className="setting-line" onClick={() => open({ kind: 'studio' })}>
+          התאמת המסך
+          <ChevronLeft size={17} />
+        </button>
+      </div>
+    </Dialog>
   )
 }
 export function PreferencesDialog({ kind }: { kind: Page }) {
@@ -297,6 +376,10 @@ export function PreferencesDialog({ kind }: { kind: Page }) {
               {prefs?.separate && (
                 <small>השינויים יחולו על סוג המסך הנוכחי. כיבוי יחזיר את הפריסה המשותפת.</small>
               )}
+              <button className="setting-line" onClick={() => open({ kind: 'interface' })}>
+                הממשק החדש והקלאסי
+                <ChevronLeft size={17} />
+              </button>
               <Picker name="start" />
               <Picker name="order" />
               <PrefSwitch name="hideChart" />
@@ -481,6 +564,7 @@ export function SettingsHome({ searchText = '' }: { searchText?: string }) {
       Palette,
       [
         ['התאמת המסך', { kind: 'layout' }, 'כלי סטופר מונה משימות תאריך עברי'],
+        ['הממשק החדש והקלאסי', { kind: 'interface' }, 'עיצוב שורת ימים ברכה סטופר קבוע'],
         [titles.home, { kind: 'home' }, 'פתיחה ברכה סדר גרף יומי שבועי חודשי'],
         [titles.tablePrefs, { kind: 'tablePrefs' }, 'צפיפות כותרות גלילה החלקה ריווח'],
         [titles.appearance, { kind: 'appearance' }, 'גודל כתב גופן נגישות'],
