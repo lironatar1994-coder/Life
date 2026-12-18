@@ -22,9 +22,10 @@ import './responsive.css'
 import './personal.css'
 import './optional.css'
 import './daily.css'
+import { TimerPrompt } from './Time'
 import { ReminderBanner } from './Reminders'
 import { MoodButton } from './Mood'
-import { defaultLayout, keyOf, partsAt, statsFor, sum, type Account, type Period } from '../model.ts'
+import { defaultLayout, dayAt, partsAt, statsFor, sum, type Account, type Period } from '../model.ts'
 import {
   brand,
   Context,
@@ -74,7 +75,8 @@ function App() {
   const offset = useRef(0)
   const pending = useRef(false)
   const generation = useRef(0)
-  const today = keyOf(new Date(now))
+  const today = dayAt(now, user?.boundary)
+  const [ack, setAck] = useState('')
   const sync = useCallback((payload: ResponseData) => {
     const next = payload.user
     if (next?.uid !== state.current?.uid) {
@@ -224,6 +226,14 @@ function App() {
   }
   const live = user.timer ? partsAt(user.timer, now) : {}
   const stats = statsFor(user, live)
+  const timer = user.timer
+  const prompt =
+    timer &&
+    timer.start !== null &&
+    (timer.limit
+      ? sum(Object.values(live)) >= timer.limit
+      : user.checkAfter && sum(Object.values(live)) >= user.checkAfter * 60000)
+  const alertKey = prompt ? timer.id + '-' + timer.start : ''
   function play(id: string) {
     const t = user?.timer
     if (t && t.id !== id) return open({ kind: 'switch', id })
@@ -334,6 +344,7 @@ function App() {
         </div>
         {view === 'track' ? <Tracker /> : view === 'stats' ? <Reports /> : <Journal />}
       </main>
+      {!modal && alertKey && ack !== alertKey && <TimerPrompt close={() => setAck(alertKey)} />}
       {modal && <Dialogs modal={modal} key={JSON.stringify(modal)} />}
       {!modal && !notice && user.features?.reminders && <ReminderBanner key={user.uid} />}
       {notice && (

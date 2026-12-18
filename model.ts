@@ -18,7 +18,19 @@ export const icons = [
 ] as const
 export const colors = ['amber', 'orange', 'purple', 'blue', 'rose', 'sky', 'plum', 'slate'] as const
 export type Period = 'day' | 'week' | 'month'
-export type Tool = 'timer' | 'count' | 'tasks' | 'progress' | 'pending' | 'resume' | 'none'
+export type Tool =
+  | 'timer'
+  | 'count'
+  | 'tasks'
+  | 'progress'
+  | 'pending'
+  | 'resume'
+  | 'none'
+  | 'countdown'
+  | 'targets'
+  | 'insight'
+  | 'recap'
+  | 'suggest'
 export type Layout = {
   tool: Tool
   summary: boolean
@@ -42,6 +54,9 @@ export type Activity = {
   icon: (typeof icons)[number]
   color: (typeof colors)[number]
   days: number[]
+  timeGoal?: { period: 'day' | 'week'; minutes: number }
+  reminderDays?: string[]
+  snooze?: { at: number; day: string }
   reminder?: string
   reminderSince?: number
   weeklyTargets?: Record<string, number>
@@ -51,7 +66,15 @@ export type Activity = {
   archived?: string
 }
 export type Entry = { reps?: number; done: boolean; note: string; book: string; page: string; ms: number }
-export type Timer = { id: string; start: number | null; parts: Record<string, number> }
+export type Timer = {
+  boundary?: number
+  limit?: number
+  pomodoro?: boolean
+  rest?: boolean
+  id: string
+  start: number | null
+  parts: Record<string, number>
+}
 export const featureNames = [
   'order',
   'weekly',
@@ -64,10 +87,14 @@ export const featureNames = [
   'undo',
   'duplicate',
   'continue',
+  'snooze',
 ] as const
 export type Feature = (typeof featureNames)[number]
 export type Rest = { key: string; id: string; from: string; to: string }
 export type Life = {
+  boundary?: number
+  checkAfter?: number
+  countdown?: { minutes: number; breakMinutes: number; pomodoro: boolean }
   rests?: Rest[]
   lastActivity?: string
   ratings?: Record<string, { mood: number; energy: number }>
@@ -178,15 +205,22 @@ export function saveEntry(data: Life, id: string, key: string, values: Partial<E
     data.log[key][id] = next
   }
 }
+export const dayAt = (now: number, boundary = 0) => {
+  const date = new Date(now)
+  return date.getHours() * 60 + date.getMinutes() < boundary ? addDays(keyOf(date), -1) : keyOf(date)
+}
 // Each run belongs to the local calendar days it touched, including on DST transitions.
 export function partsAt(t: Timer, now: number) {
   const parts = { ...t.parts }
   if (t.start === null) return parts
   let cursor = t.start
+  if (t.limit) now = Math.min(now, cursor + Math.max(0, t.limit - sum(Object.values(parts))))
+  const boundary = t.boundary || 0
   while (cursor < now) {
-    const d = new Date(cursor)
-    const k = keyOf(d)
-    d.setHours(24, 0, 0, 0)
+    const k = dayAt(cursor, boundary)
+    const d = dateOf(addDays(k, 1))
+    d.setHours(0, boundary, 0, 0)
+    if (d.getTime() <= cursor) d.setDate(d.getDate() + 1)
     const end = Math.min(now, d.getTime())
     parts[k] = (parts[k] || 0) + end - cursor
     cursor = end
@@ -200,7 +234,8 @@ export function clock(ms: number) {
 }
 export function statsFor(data: Life, live: Record<string, number>) {
   const entry = (id: string, k: string) => data.log[k]?.[id] || blank
-  const time = (id: string, k: string) => entry(id, k).ms + (data.timer?.id === id ? live[k] || 0 : 0)
+  const time = (id: string, k: string) =>
+    entry(id, k).ms + (data.timer?.id === id && !data.timer.rest ? live[k] || 0 : 0)
   const total = (k: string) => sum(data.activities.map((a) => time(a.id, k)))
   const progress = (k: string) => {
     const list = data.activities.filter((a) => planned(data, a, k))

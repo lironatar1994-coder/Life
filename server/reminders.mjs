@@ -1,31 +1,37 @@
 import { generateVAPIDKeys, sendNotification } from 'web-push'
-import { available, keyOf, adjustedTarget, weekScore } from '../model.ts'
+import { dayAt, dateOf, addDays, available, keyOf, adjustedTarget, weekScore } from '../model.ts'
 import { check } from './actions.mjs'
 
 // Keep the polling window short enough to avoid stale alerts after returning.
 export function dueAlerts(data, now, windowMinutes = 15) {
   if (!data.features?.reminders) return []
   const stamp = new Date(now)
-  const day = keyOf(stamp)
+  const day = dayAt(now, data.boundary)
   const minute = stamp.getHours() * 60 + stamp.getMinutes()
   const result = []
   for (const a of data.activities) {
+    const delay = data.features.snooze && a.snooze?.day === day ? a.snooze.at : 0
+    const slot = a.reminderDays?.[dateOf(day).getDay()] ?? a.reminder
     if (
-      !a.reminder ||
+      !slot ||
       a.archived ||
       !available(data, a, day) ||
       data.timer?.id === a.id ||
       data.log[day]?.[a.id]?.done
     )
       continue
-    const [h, m] = a.reminder.split(':').map(Number)
-    const delta = minute - h * 60 - m
-    if (delta < 0 || delta >= windowMinutes) continue
-    const since = a.reminderSince || 0
-    if (Math.floor(now / 60000) - delta < Math.floor(since / 60000)) continue
+    if (delay) {
+      if (now < delay || now - delay >= windowMinutes * 60000) continue
+    } else {
+      const [h, m] = slot.split(':').map(Number)
+      const delta = minute - h * 60 - m
+      if (delta < 0 || delta >= windowMinutes) continue
+      const since = a.reminderSince || 0
+      if (Math.floor(now / 60000) - delta < Math.floor(since / 60000)) continue
+    }
     const target = adjustedTarget(data, a, day)
     if (target && weekScore(data, a, day).done >= target) continue
-    result.push({ day, id: a.id, name: a.name, time: a.reminder })
+    result.push({ day, id: a.id, name: a.name, time: delay ? String(delay) : slot })
   }
   return result
 }
@@ -71,16 +77,17 @@ export function reminderService(db, send = sendNotification) {
   if (!stored) db.prepare('INSERT INTO vapid VALUES(1,?)').run(JSON.stringify(keys))
   const remove = db.prepare('DELETE FROM devices WHERE token=?')
   const sent = db.prepare('INSERT OR IGNORE INTO delivered VALUES(?,?,?,?)')
-  const devices = db.prepare(`SELECT d.token,d.subscription,u.data FROM devices d
+  const devices = db.prepare(`SELECT d.token,d.subscription,u.data,s.uid FROM devices d
       JOIN sessions s ON s.token=d.token JOIN users u ON u.id=s.uid WHERE s.expires>?`)
   let working = false
   async function tick(now = Date.now()) {
     if (working) return
     working = true
     try {
-      db.prepare('DELETE FROM delivered WHERE day<?').run(keyOf(new Date(now)))
+      db.prepare('DELETE FROM delivered WHERE day<?').run(addDays(keyOf(new Date(now)), -1))
       for (const device of devices.all(now)) {
-        const alerts = dueAlerts(JSON.parse(device.data), now, 3)
+        const data = JSON.parse(device.data)
+        const alerts = dueAlerts(data, now, 3)
         for (const item of alerts) {
           const args = [device.token, item.day, item.id, item.time]
           if (
@@ -91,11 +98,15 @@ export function reminderService(db, send = sendNotification) {
             break
           if (!sent.run(...args).changes) continue
           try {
-            await send(JSON.parse(device.subscription), JSON.stringify(item), {
-              TTL: 600,
-              timeout: 10000,
-              vapidDetails: { ...keys, subject: 'https://lawebs.co.il/life/' },
-            })
+            await send(
+              JSON.parse(device.subscription),
+              JSON.stringify({ ...item, uid: device.uid, snooze: data.features?.snooze }),
+              {
+                TTL: 600,
+                timeout: 10000,
+                vapidDetails: { ...keys, subject: 'https://lawebs.co.il/life/' },
+              },
+            )
           } catch (error) {
             if ([404, 410].includes(error.statusCode)) {
               remove.run(device.token)

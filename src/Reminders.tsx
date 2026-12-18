@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { weekdays } from '../model.ts'
+import { useState, Fragment } from 'react'
 import { Bell, BellOff, X } from 'lucide-react'
 import { Badge, Dialog, useLife } from './common'
 
@@ -73,6 +74,10 @@ export function Reminders() {
   const [times, setTimes] = useState<Record<string, string>>(() =>
     Object.fromEntries(items.map((a) => [a.id, a.reminder || ''])),
   )
+  const [snooze, setSnooze] = useState(!!user.features?.snooze)
+  const [custom, setCustom] = useState<Record<string, string[] | undefined>>(() =>
+    Object.fromEntries(items.map((a) => [a.id, a.reminderDays])),
+  )
   return (
     <Dialog title="תזכורות אישיות" close={() => open({ kind: 'extras' })}>
       <form
@@ -81,7 +86,15 @@ export function Reminders() {
           e.preventDefault()
           if (
             await act(
-              { op: 'reminders', times: items.map((a) => ({ id: a.id, time: times[a.id] || '' })) },
+              {
+                op: 'reminders',
+                snooze,
+                times: items.map((a) => ({
+                  id: a.id,
+                  time: custom[a.id] ? '' : times[a.id] || '',
+                  days: custom[a.id],
+                })),
+              },
               'התזכורות נשמרו',
             )
           )
@@ -94,27 +107,71 @@ export function Reminders() {
         </p>
         <div className="reminder-rows">
           {items.map((a) => (
-            <div key={a.id}>
-              <Badge item={a} />
-              <span>{a.name}</span>
-              <input
-                type="time"
-                aria-label={'שעת תזכורת · ' + a.name}
-                value={times[a.id] || ''}
-                onChange={(e) => setTimes({ ...times, [a.id]: e.target.value })}
-              />
-              <button
-                type="button"
-                className="icon"
-                aria-label={'מחיקת שעה · ' + a.name}
-                disabled={!times[a.id]}
-                onClick={() => setTimes({ ...times, [a.id]: '' })}
-              >
-                <X />
-              </button>
-            </div>
+            <Fragment key={a.id}>
+              <div>
+                <Badge item={a} />
+                <button
+                  className="time-switch"
+                  type="button"
+                  aria-label={'שעות לפי יום · ' + a.name}
+                  onClick={() =>
+                    setCustom({
+                      ...custom,
+                      [a.id]: custom[a.id] ? undefined : Array(7).fill(times[a.id] || ''),
+                    })
+                  }
+                >
+                  <span>{a.name}</span>
+                  <small>{custom[a.id] ? 'חזרה לשעה אחידה' : 'שעות לפי יום'}</small>
+                </button>
+                {!custom[a.id] && (
+                  <>
+                    <input
+                      type="time"
+                      aria-label={'שעת תזכורת · ' + a.name}
+                      value={times[a.id] || ''}
+                      onChange={(e) => setTimes({ ...times, [a.id]: e.target.value })}
+                    />
+                    <button
+                      type="button"
+                      className="icon"
+                      aria-label={'מחיקת שעה · ' + a.name}
+                      disabled={!times[a.id]}
+                      onClick={() => setTimes({ ...times, [a.id]: '' })}
+                    >
+                      <X />
+                    </button>
+                  </>
+                )}
+              </div>
+              {custom[a.id] && (
+                <section className="by-day">
+                  {weekdays.map((name, i) => (
+                    <label key={name}>
+                      {' '}
+                      {name}
+                      <input
+                        type="time"
+                        aria-label={a.name + ' · ' + name}
+                        value={custom[a.id]![i]}
+                        onChange={(e) =>
+                          setCustom({
+                            ...custom,
+                            [a.id]: custom[a.id]!.map((v, j) => (j === i ? e.target.value : v)),
+                          })
+                        }
+                      />
+                    </label>
+                  ))}
+                </section>
+              )}
+            </Fragment>
           ))}
         </div>
+        <label className="tick">
+          <input type="checkbox" checked={snooze} onChange={(e) => setSnooze(e.target.checked)} />
+          אפשרות לדחות בעשר דקות או בשעה
+        </label>
         <Device />
         {items.length ? (
           <button type="submit" className="primary" disabled={busy}>
@@ -131,7 +188,7 @@ export function Reminders() {
 }
 
 export function ReminderBanner() {
-  const { user, open } = useLife()
+  const { user, open, act, busy } = useLife()
   const key = 'life-dismissed-' + user.uid
   const [hidden, setHidden] = useState<string[]>(() => {
     try {
@@ -161,6 +218,19 @@ export function ReminderBanner() {
       >
         תזכורת · {item.name}
       </button>
+      {user.features?.snooze &&
+        [10, 60].map((minutes) => (
+          <button
+            className="later-btn"
+            key={minutes}
+            disabled={busy}
+            onClick={async () => {
+              if (await act({ op: 'snooze', id: item.id, day: item.day, minutes }, 'התזכורת נדחתה')) dismiss()
+            }}
+          >
+            {minutes === 10 ? '10 דק׳' : 'שעה'}
+          </button>
+        ))}
       <button aria-label="סגירת תזכורת" className="icon" onClick={dismiss}>
         <X />
       </button>

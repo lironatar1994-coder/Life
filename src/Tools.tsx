@@ -1,3 +1,4 @@
+import { Hourglass, Target, Lightbulb, ClipboardCheck, Compass } from 'lucide-react'
 import { ListTodo, BookOpen, PanelRightClose } from 'lucide-react'
 import { useRef, useState } from 'react'
 import {
@@ -23,6 +24,15 @@ const tools = {
   tasks: { label: 'משימות', Icon: ListChecks, description: 'רשימה קצרה של דברים לעשות פעם אחת' },
   pending: { label: 'מה נשאר', Icon: ListTodo, description: 'רק הפעילויות שעוד פתוחות להיום' },
   resume: { label: 'להמשיך', Icon: BookOpen, description: 'הספר, העמוד או פרטי האימון מהפעם האחרונה' },
+  countdown: {
+    label: 'טיימר',
+    Icon: Hourglass,
+    description: 'ספירה לאחור ופומודורו. לחיצה על הזמן משנה את האורך.',
+  },
+  targets: { label: 'יעדים', Icon: Target, description: 'התקדמות לעבר יעדי זמן יומיים ושבועיים' },
+  recap: { label: 'סיכום יום', Icon: ClipboardCheck, description: 'מה הושלם היום, כמה זמן הושקע ומה נשאר' },
+  suggest: { label: 'המלצה', Icon: Compass, description: 'מה כדאי לעשות היום לפי התכנון והיעדים' },
+  insight: { label: 'תובנה', Icon: Lightbulb, description: 'מה אפשר ללמוד מהיומן ומהדירוגים האישיים' },
   none: {
     label: 'ללא כלי',
     Icon: PanelRightClose,

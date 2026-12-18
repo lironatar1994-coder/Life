@@ -137,3 +137,129 @@
     font-size: 13px;
   }
 }
+.time-goal-row,
+.goal-progress div,
+.daily-tip button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.time-goal-row > span:nth-child(2),
+.time-switch {
+  flex: 1;
+  text-align: start;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.time-goal-row input[type='number'] {
+  width: 66px;
+}
+.time-goal-row select {
+  width: 78px;
+}
+.time-goal-row select,
+.time-goal-row input[type='number'] {
+  padding: 6px;
+  font-size: 14px;
+}
+.goal-progress {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 430;
+  line-height: 1.6;
+}
+.goal-progress i {
+  display: block;
+  height: 5px;
+  background: var(--line);
+  border-radius: 10px;
+  margin-block: 4px;
+}
+.goal-progress i i {
+  background: var(--brand);
+}
+.day-list button > span:nth-child(2) {
+  flex: 1;
+}
+.day-list .goal-progress {
+  white-space: normal;
+}
+.day-list button > svg {
+  color: var(--brand);
+  flex-shrink: 0;
+}
+.day-list > small {
+  color: var(--muted);
+}
+.daily-tip {
+  background: var(--wash);
+  border-radius: 14px;
+  padding: 14px;
+  min-height: 0;
+  overflow: auto;
+}
+.daily-tip small,
+.time-switch small {
+  display: block;
+  color: var(--brand);
+  font-size: 13px;
+}
+.daily-tip h3,
+.daily-tip p {
+  overflow-wrap: anywhere;
+  margin: 5px 0;
+}
+.daily-tip h3 {
+  font: 550 19px var(--heading);
+}
+.daily-tip p {
+  font-size: 15px;
+  line-height: 1.5;
+}
+.daily-tip button {
+  margin-top: 9px;
+}
+.edit-countdown {
+  letter-spacing: inherit;
+  line-height: 1.2;
+}
+.time-switch {
+  padding-block: 4px;
+}
+.form .by-day {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  background: var(--bg);
+  border-radius: 13px;
+  padding: 10px;
+  margin: 6px 0;
+}
+.by-day input[type='time'] {
+  padding: 4px;
+  font-size: 14px;
+  min-height: 35px;
+  max-width: 100%;
+}
+.later-btn {
+  min-width: max-content;
+  font-size: 14px;
+  color: #dae3ff;
+  padding: 5px;
+  border-radius: 8px;
+  background: #ffffff20;
+}
+@media (max-width: 420px) {
+  .time-goal-row .badge {
+    display: none;
+  }
+  .daily-tip {
+    padding: 10px 12px;
+  }
+  .daily-tip p {
+    font-size: 14px;
+  }
+  .daily-tip h3 {
+    font-size: 17px;
+  }
+}

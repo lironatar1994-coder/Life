@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import {
+  dayAt,
+  sum,
   weekStart,
   featureNames,
   defaultLayout,
@@ -23,7 +25,7 @@ export function value(input, max, required = false) {
 }
 export function mutate(data, body, now) {
   const { op, id, day } = body
-  const today = keyOf(new Date(now))
+  const today = dayAt(now, data.boundary)
   const a = data.activities.find((item) => item.id === id)
   const t = data.timer
   function counted(item, reps) {
@@ -31,9 +33,25 @@ export function mutate(data, body, now) {
     check(Number.isInteger(reps) && reps >= 0 && reps <= 999999)
     return { reps, done: reps >= goal }
   }
-  function finish() {
+  function finish(corrected) {
+    if (t.rest) {
+      data.timer = null
+      return
+    }
+    const parts = partsAt(t, now)
+    if (corrected !== undefined) {
+      check(
+        Number.isInteger(corrected) && corrected > 0 && corrected <= sum(Object.values(parts)),
+        'משך המדידה אינו תקין',
+      )
+      let left = corrected
+      for (const k of Object.keys(parts).sort()) {
+        parts[k] = Math.min(left, parts[k])
+        left -= parts[k]
+      }
+    }
     const item = data.activities.find((x) => x.id === t.id)
-    for (const [k, ms] of Object.entries(partsAt(t, now))) {
+    for (const [k, ms] of Object.entries(parts)) {
       if (ms > 0)
         saveEntry(data, t.id, k, {
           ms: (data.log[k]?.[t.id]?.ms || 0) + ms,
@@ -50,6 +68,43 @@ export function mutate(data, body, now) {
     data.timer = null
   }
   switch (op) {
+    case 'timeSettings': {
+      const { boundary, checkAfter, minutes, breakMinutes, pomodoro } = body
+      check([boundary, checkAfter, minutes, breakMinutes].every(Number.isInteger))
+      check(
+        boundary >= 0 &&
+          boundary <= 720 &&
+          checkAfter >= 0 &&
+          checkAfter <= 1440 &&
+          minutes >= 1 &&
+          minutes <= 720 &&
+          breakMinutes >= 1 &&
+          breakMinutes <= 90 &&
+          typeof pomodoro === 'boolean',
+      )
+      check(!t || boundary === (data.boundary || 0), 'יש לסיים את המדידה לפני שינוי שעת סיום היום')
+      data.boundary = boundary
+      data.checkAfter = checkAfter
+      data.countdown = { minutes, breakMinutes, pomodoro }
+      return
+    }
+    case 'timeGoals': {
+      check(Array.isArray(body.goals))
+      for (const { id, minutes, period } of body.goals) {
+        const item = data.activities.find((x) => x.id === id && !x.archived && timed(x))
+        check(
+          item &&
+            ['day', 'week'].includes(period) &&
+            Number.isInteger(minutes) &&
+            minutes >= 0 &&
+            minutes <= (period === 'day' ? 1440 : 10080),
+          'יש לבדוק את מספר הדקות ליעד',
+        )
+        if (minutes) item.timeGoal = { period, minutes }
+        else delete item.timeGoal
+      }
+      return
+    }
     case 'rest': {
       check(data.features?.vacation)
       data.rests ??= []
@@ -79,7 +134,25 @@ export function mutate(data, body, now) {
       data.features[body.key] = body.enabled
       return
     }
+    case 'snooze': {
+      check(
+        data.features?.reminders &&
+          data.features.snooze &&
+          a &&
+          !a.archived &&
+          [10, 60].includes(body.minutes) &&
+          day === today &&
+          !data.log[day]?.[id]?.done &&
+          (a.reminder || a.reminderDays),
+      )
+      a.snooze = { day, at: now + body.minutes * 60000 }
+      return
+    }
     case 'reminders': {
+      if (body.snooze !== undefined) {
+        check(data.features?.reminders && typeof body.snooze === 'boolean')
+        data.features.snooze = body.snooze
+      }
       check(data.features?.reminders && Array.isArray(body.times))
       const active = new Map(data.activities.filter((x) => !x.archived).map((x) => [x.id, x]))
       check(body.times.length === active.size && new Set(body.times.map((x) => x?.id)).size === active.size)
@@ -89,7 +162,18 @@ export function mutate(data, body, now) {
           item && typeof row.time === 'string' && (!row.time || /^([01]\d|2[0-3]):[0-5]\d$/.test(row.time)),
           'יש לבחור שעה תקינה',
         )
-        if (item.reminder !== row.time) {
+        if (row.days != null)
+          check(
+            Array.isArray(row.days) &&
+              row.days.length === 7 &&
+              row.days.every((t) => typeof t === 'string' && (!t || /^([01]\d|2[0-3]):[0-5]\d$/.test(t))),
+          )
+        if (
+          item.reminder !== row.time ||
+          JSON.stringify(row.days ?? null) !== JSON.stringify(item.reminderDays ?? null)
+        ) {
+          item.reminderDays = row.days || undefined
+          delete item.snooze
           item.reminder = row.time
           item.reminderSince = now
         }
@@ -145,8 +229,20 @@ export function mutate(data, body, now) {
     case 'layout': {
       const { tool, summary, streak, graph, hebrew } = body
       check(
-        ['timer', 'tasks', 'progress', 'count', 'pending', 'resume', 'none'].includes(tool) &&
-          ['time', 'progress'].includes(graph),
+        [
+          'timer',
+          'tasks',
+          'progress',
+          'count',
+          'pending',
+          'resume',
+          'none',
+          'targets',
+          'countdown',
+          'suggest',
+          'insight',
+          'recap',
+        ].includes(tool) && ['time', 'progress'].includes(graph),
       )
       check([summary, streak, hebrew].every((v) => typeof v === 'boolean'))
       data.layout = { tool, summary, streak, graph, hebrew }
@@ -273,7 +369,11 @@ export function mutate(data, body, now) {
       }
       data.selected = id
       data.lastActivity = id
-      data.timer = { id, start: now, parts: {} }
+      data.timer = { id, start: now, parts: {}, boundary: data.boundary || 0 }
+      if (body.countdown === true) {
+        data.timer.limit = (data.countdown?.minutes || 25) * 60000
+        data.timer.pomodoro = !!data.countdown?.pomodoro
+      }
       return
     case 'pause':
       check(t && t.start !== null)
@@ -284,9 +384,24 @@ export function mutate(data, body, now) {
       check(t && t.start === null)
       t.start = now
       return
+    case 'nextRound': {
+      check(t?.pomodoro && t.limit && sum(Object.values(partsAt(t, now))) >= t.limit)
+      finish()
+      const rest = !t.rest
+      data.timer = {
+        id: t.id,
+        start: now,
+        parts: {},
+        limit: 60000 * (rest ? data.countdown.breakMinutes : data.countdown.minutes),
+        pomodoro: true,
+        rest,
+        boundary: data.boundary || 0,
+      }
+      return
+    }
     case 'stop':
       check(t)
-      finish()
+      finish(body.ms)
       return
     case 'discard':
       check(t)

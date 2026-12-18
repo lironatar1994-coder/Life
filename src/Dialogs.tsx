@@ -1,3 +1,4 @@
+import { TimeSettings, TimeGoals, GoalProgress } from './Time'
 import { DailySettings, Rest, Quick, Previous } from './Daily'
 import { Copy, Sunrise } from 'lucide-react'
 import { Reminders } from './Reminders'
@@ -230,6 +231,7 @@ function Detail({ id, day, close }: { id: string; day: string; close: Close }) {
             }}
           />
         </label>
+        <GoalProgress a={a} day={day} />
         {user.features?.continue && <Previous id={id} day={day} />}
         <div className="record-top">
           {counted(a) ? (
@@ -616,6 +618,11 @@ function Settings({ kind, close }: { kind: string; close: Close }) {
           התאמת המסך
           <ChevronLeft />
         </button>
+        <button onClick={() => open({ kind: 'timeSettings' })}>
+          <Clock3 />
+          זמן ומדידה
+          <ChevronLeft />
+        </button>
         <button onClick={() => open({ kind: 'daily' })}>
           <Sunrise />
           שגרת היום
@@ -711,6 +718,8 @@ function History({ id, close }: { id: string; close: Close }) {
 export function Dialogs({ modal: m }: { modal: Modal }) {
   const { user, act, open, busy, play } = useLife()
   const close = () => open(null)
+  if (m.kind === 'timeSettings') return <TimeSettings />
+  if (m.kind === 'timeGoals') return <TimeGoals />
   if (m.kind === 'daily') return <DailySettings />
   if (m.kind === 'rest') return <Rest />
   if (m.kind === 'quick') return <Quick a={user.activities.find((a) => a.id === m.id)!} day={m.day} />

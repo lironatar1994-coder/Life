@@ -3,6 +3,8 @@ self.addEventListener('push', (event) => {
   event.waitUntil(
     self.registration.showNotification('קצב · תזכורת', {
       body: alert.name,
+      data: alert,
+      actions:alert.snooze?[{action:'10',title:'עוד 10 דקות'},{action:'60',title:'עוד שעה'}]:[],
       lang: 'he',
       dir: 'rtl',
       icon: new URL('mark.svg', self.registration.scope).href,
@@ -14,6 +16,15 @@ self.addEventListener('notificationclick', (event) => {
   event.notification.close()
   event.waitUntil(
     (async () => {
+      if(['10','60'].includes(event.action)){
+        try{
+          const {uid,id,day}=event.notification.data
+          const {user}=await (await fetch(new URL('api/state',self.registration.scope))).json()
+          if(user?.uid!==uid)return
+          const res=await fetch(new URL('api/action',self.registration.scope),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({uid,id,day,op:'snooze',minutes:+event.action,revision:user.revision})})
+          if(res.ok)return
+        }catch{}
+      }
       const pages = await self.clients.matchAll({
         type: 'window',
         includeUncontrolled: true,

@@ -17,6 +17,7 @@ import {
   ListChecks,
   CirclePause,
 } from 'lucide-react'
+import { TodayTool } from './Today'
 import { DailyTool } from './Daily'
 import { Focus } from 'lucide-react'
 import { useState, useRef, useEffect } from 'react'
@@ -50,28 +51,60 @@ export function Stopwatch({ compact = false }: { compact?: boolean }) {
   const t = user.timer
   const item = user.activities.find((a) => a.id === user.selected)
   const Icon = item ? pictures[item.icon] : Plus
-  const running = !!t && t.start !== null
-  const toggle = () => (item ? play(item.id) : open({ kind: 'activity' }))
+  const countdown = t ? !!t.limit : user.layout?.tool === 'countdown'
+  const limit = t?.limit ?? (user.countdown?.minutes || 25) * 60000
+  const ended = !!t && countdown && elapsed >= limit
+  const running = !!t && t.start !== null && !ended
+  const finish = () => act({ op: 'stop' }, t?.rest ? 'ההפסקה הסתיימה' : 'הזמן נשמר ביומן')
+  const toggle = () => {
+    if (!item) return open({ kind: 'activity' })
+    if (ended) return t.pomodoro ? act({ op: 'nextRound' }) : finish()
+    if (countdown && !t) return act({ op: 'start', id: item.id, countdown: true })
+    play(item.id)
+  }
+  const label = ended
+    ? t.pomodoro
+      ? t.rest
+        ? 'סבב חדש'
+        : 'הפסקה'
+      : 'שמירה'
+    : running
+      ? 'השהיה'
+      : t
+        ? 'המשך'
+        : countdown && user.countdown?.pomodoro
+          ? 'פומודורו'
+          : 'התחלה'
   if (compact && !t) return null
   return (
-    <section className={'stopwatch' + (compact ? ' compact' : '')} aria-label="סטופר">
+    <section className={'stopwatch' + (compact ? ' compact' : '')} aria-label={countdown ? 'טיימר' : 'סטופר'}>
       <div className="watch-top">
-        {!compact && <ToolTitle tool="timer" />}
+        {!compact && <ToolTitle tool={countdown ? 'countdown' : 'timer'} />}
         <button
           className="choose"
           aria-label={'בחירת פעילות לסטופר, ' + (item?.name || '')}
           onClick={() => open({ kind: 'select' })}
         >
           <Icon size={17} />
-          <span>{item?.name || 'בחירת פעילות'}</span>
+          <span>{t?.rest ? 'הפסקה' : item?.name || 'בחירת פעילות'}</span>
           <ChevronDown size={16} />
         </button>
       </div>
       <div className="digits" dir="ltr" role="timer" aria-label="זמן במדידה הנוכחית">
-        {clock(elapsed)}
+        {countdown && !t ? (
+          <button
+            className="edit-countdown"
+            aria-label="הגדרת ספירה לאחור"
+            onClick={() => open({ kind: 'timeSettings' })}
+          >
+            {clock(limit)}
+          </button>
+        ) : (
+          clock(countdown ? Math.max(0, Math.ceil((limit - elapsed) / 1000) * 1000) : elapsed)
+        )}
       </div>
       <div className="watch-buttons">
-        {t && (
+        {t && !ended && (
           <button
             className="reset"
             title="ביטול המדידה"
@@ -81,20 +114,15 @@ export function Stopwatch({ compact = false }: { compact?: boolean }) {
             <RotateCcw size={17} />
           </button>
         )}
-        <button
-          className="start"
-          onClick={toggle}
-          disabled={busy}
-          aria-label={running ? 'השהיה' : t ? 'המשך' : 'התחלה'}
-        >
+        <button className="start" onClick={toggle} disabled={busy} aria-label={label}>
           {running ? <Pause size={16} fill="currentColor" /> : <Play size={16} fill="currentColor" />}
-          <span>{running ? 'השהיה' : t ? 'המשך' : 'התחלה'}</span>
+          <span>{label}</span>
         </button>
-        {t && (
+        {t && (!ended || t.pomodoro) && (
           <button
             className="stop"
             disabled={busy}
-            onClick={() => act({ op: 'stop' }, 'הזמן נשמר ביומן')}
+            onClick={finish}
             aria-label="סיום ושמירה"
             title="סיום ושמירה"
           >
@@ -564,7 +592,9 @@ export function Tracker() {
         {period === 'month' ? <Month /> : <Grid />}
       </section>
       <aside>
-        {tool === 'none' ? null : tool === 'resume' || tool === 'pending' ? (
+        {tool === 'suggest' || tool === 'recap' || tool === 'insight' || tool === 'targets' ? (
+          <TodayTool tool={tool} />
+        ) : tool === 'none' ? null : tool === 'resume' || tool === 'pending' ? (
           <DailyTool tool={tool} />
         ) : tool === 'count' ? (
           <Counter />

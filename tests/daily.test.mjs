@@ -25,3 +25,57 @@ test('rest and focus skip days without erasing work, support entire weeks', () =
   assert.equal(weekScore(u, a, '2026-12-12').expected, 0)
   assert.equal(u.log[day][id].done, true)
 })
+import { dayAt, partsAt } from '../model.ts'
+import { dueAlerts } from '../server/reminders.mjs'
+const config = {
+  op: 'timeSettings',
+  boundary: 180,
+  checkAfter: 90,
+  minutes: 25,
+  breakMinutes: 5,
+  pomodoro: true,
+}
+test('personal cutoff and correcting duration across days', () => {
+  const u = fresh('Tester', '2026-12-01')
+  const start = new Date(day + 'T02:58').getTime()
+  mutate(u, config, start)
+  assert.equal(dayAt(start, u.boundary), '2026-12-17')
+  mutate(u, { op: 'start', id: 'read' }, start)
+  assert.deepEqual(partsAt(u.timer, start + 180000), { '2026-12-17': 120000, [day]: 60000 })
+  assert.throws(() => mutate(u, { ...config, boundary: 0 }, start + 50000))
+  mutate(u, { op: 'stop', ms: 150000 }, start + 14400000)
+  assert.equal(u.log[day].read.ms, 30000)
+  assert.equal(u.log['2026-12-17'].read.ms, 120000)
+})
+test('countdown caps across pauses, breaks do not accrue time', () => {
+  const u = fresh('Tester', day)
+  mutate(u, config, now)
+  mutate(u, { op: 'timeGoals', goals: [{ id: 'read', minutes: 50, period: 'week' }] }, now)
+  mutate(u, { op: 'start', id: 'read', countdown: true }, now)
+  mutate(u, { op: 'pause' }, now + 60000)
+  mutate(u, { op: 'resume' }, now + 120000)
+  assert.throws(() => mutate(u, { op: 'nextRound' }, now + 1500000))
+  mutate(u, { op: 'nextRound' }, now + 1800000)
+  assert.equal(u.timer.rest, true)
+  assert.equal(statsFor(u, partsAt(u.timer, now + 2000000)).total(day), 1500000)
+  mutate(u, { op: 'nextRound' }, now + 2200000)
+  mutate(u, { op: 'stop' }, now + 3800000)
+  assert.equal(u.log[day].read.ms, 3000000)
+})
+test('different time per day, snooze and completed suppress delivery', () => {
+  const u = fresh('Tester', day)
+  u.features = { reminders: true }
+  const times = u.activities.map((a) => ({
+    id: a.id,
+    time: '',
+    days: a.id === 'read' ? ['', '', '', '', '', '15:00', ''] : undefined,
+  }))
+  mutate(u, { op: 'reminders', times, snooze: true }, now)
+  assert.equal(dueAlerts(u, now).length, 1)
+  mutate(u, { op: 'snooze', id: 'read', day, minutes: 10 }, now)
+  assert.equal(dueAlerts(u, now + 100000).length, 0)
+  assert.equal(dueAlerts(u, now + 600000).length, 1)
+  saveEntry(u, 'read', day, { done: true })
+  assert.equal(dueAlerts(u, now + 600000).length, 0)
+  assert.equal(dueAlerts(u, now + 86400000).length, 0)
+})
