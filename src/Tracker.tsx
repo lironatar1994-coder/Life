@@ -25,6 +25,7 @@ import {
   due,
   hasNote,
   weekdays,
+  shortDays,
   sum,
   type Activity,
 } from '../model.ts'
@@ -132,7 +133,7 @@ function Chart() {
             <span className="plot">
               <i style={{ height: (stats.total(k) / max) * 100 + '%' }} />
             </span>
-            <span>{today === k ? 'היום' : weekdays[dateOf(k).getDay()][0] + '׳'}</span>
+            <span>{today === k ? 'היום' : shortDays[dateOf(k).getDay()]}</span>
           </button>
         ))}
       </div>
@@ -245,7 +246,7 @@ function Grid() {
                 <th key={day} scope="col" className={getClass(day)}>
                   <button className="day-label" title={fullDate(day)} onClick={() => setDate(day, 'day')}>
                     <span className="long">{weekdays[i]}</span>
-                    <span className="short">{weekdays[i][0]}׳</span>
+                    <span className="short">{shortDays[i]}</span>
                     <b>{dateOf(day).getDate()}</b>
                   </button>
                 </th>

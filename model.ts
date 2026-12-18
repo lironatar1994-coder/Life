@@ -41,6 +41,7 @@ export type Life = {
 export type Account = Life & { username: string | null; revision: number; uid: string }
 export const blank: Entry = { done: false, note: '', book: '', page: '', ms: 0 }
 export const weekdays = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת']
+export const shortDays = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳']
 export const allDays = [0, 1, 2, 3, 4, 5, 6]
 export const pad = (n: number) => String(n).padStart(2, '0')
 export const keyOf = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { CheckCheck, ChevronLeft, Clock3, NotebookPen, Search, Timer } from 'lucide-react'
-import { clock, dateOf, hasNote, range, sum, weekdays } from '../model.ts'
+import { clock, dateOf, hasNote, range, sum, shortDays } from '../model.ts'
 import { Badge, fullDate, PeriodBar, useLife } from './common'
 
 export function Reports() {
@@ -59,7 +59,7 @@ export function Reports() {
                       <i style={{ height: (totals[i] / max) * 100 + '%' }} />
                     </span>
                     <span>
-                      {period === 'week' ? weekdays[dateOf(k).getDay()][0] + '׳' : i % 5 === 0 ? i + 1 : ' '}
+                      {period === 'week' ? shortDays[dateOf(k).getDay()] : i % 5 === 0 ? i + 1 : ' '}
                     </span>
                   </button>
                 ))}

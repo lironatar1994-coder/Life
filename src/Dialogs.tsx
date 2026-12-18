@@ -17,7 +17,7 @@ import {
   RotateCcw,
   Settings2,
 } from 'lucide-react'
-import { allDays, clock, colors, icons, range, sum, weekdays, hasNote, type Activity } from '../model.ts'
+import { allDays, clock, colors, icons, range, sum, shortDays, hasNote, type Activity } from '../model.ts'
 import { Badge, Dialog, pictures, shortDate, useLife, type Modal, type Request } from './common'
 
 type Close = () => void
@@ -372,7 +372,7 @@ function EditActivity({ id, close }: { id?: string; close: Close }) {
                   )
                 }
               >
-                {weekdays[n][0]}׳
+                {shortDays[n]}
               </button>
             ))}
           </div>
