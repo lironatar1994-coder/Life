@@ -56,6 +56,7 @@ export type Tool =
   | 'insight'
   | 'recap'
   | 'suggest'
+  | 'mission'
   | 'shortcuts'
 export const toolNames: Tool[] = [
   'timer',
@@ -70,6 +71,7 @@ export const toolNames: Tool[] = [
   'insight',
   'recap',
   'suggest',
+  'mission',
   'shortcuts',
 ]
 export const optionValues = {
@@ -419,7 +421,9 @@ export function applyProfile<T extends Life>(data: T, profile?: DisplayProfile):
   }
 }
 export type Life = {
-  boards?: Partial<Record<PlanKey, Record<string, string>>>
+  journey?: import('./src/quests.ts').Journey
+  books?: Record<string, Recipe>
+  boards?: Partial<Record<BoardKey, Record<string, string>>>
   originalDesign?: Design
   priorScreens?: Partial<Record<'phone' | 'desktop', Design>>
   notes?: { id: string; day: string; text: string }[]
@@ -637,6 +641,18 @@ export function tapFor(a: Activity, choice = a.tap): Tap {
   const valid = actionList(a)
   return choice && valid.includes(choice) ? choice : valid[0]
 }
+export function frozenWeek(data: Life, a: Activity, k: string, done: number, target: number) {
+  return (
+    done === target - 1 &&
+    !!data.journey?.frozen?.some(
+      (d) =>
+        weekStart(d) === weekStart(k) &&
+        d >= a.since &&
+        !resting(data, a.id, d) &&
+        !data.log[d]?.[a.id]?.done,
+    )
+  )
+}
 export function streakAt(data: Life, a: Activity, day: string, today: string) {
   if (day > today) return 0
   let streak = 0
@@ -647,7 +663,7 @@ export function streakAt(data: Life, a: Activity, day: string, today: string) {
       if (!weeklyTarget(data, a, k)) break
       if (!target) continue
       if (done >= target) streak++
-      else if (k !== weekStart(today)) break
+      else if (k !== weekStart(today) && !frozenWeek(data, a, k, done, target)) break
     }
     return streak
   }
@@ -656,7 +672,7 @@ export function streakAt(data: Life, a: Activity, day: string, today: string) {
     if (weeklyTarget(data, a, k)) break
     if (!due(a, k) || (resting(data, a.id, k) && !data.log[k]?.[a.id]?.done)) continue
     if (data.log[k]?.[a.id]?.done) streak++
-    else if (k !== today) break
+    else if (k !== today && !data.journey?.frozen?.includes(k)) break
   }
   return streak
 }
@@ -786,15 +802,64 @@ export function planRows(template: keyof typeof templates, today: string): Activ
     since: today,
   }))
 }
-export function matchRow(data: Life, key: PlanKey, row: Activity) {
-  const linked = data.boards?.[key]?.[row.icon]
+export type BoardKey = PlanKey | `custom-${string}`
+export type RecipeRow = Pick<
+  Activity,
+  'name' | 'icon' | 'color' | 'tracking' | 'days' | 'goal' | 'unit' | 'monthly'
+>
+export type Recipe = {
+  name: string
+  icon: Activity['icon']
+  color: Activity['color']
+  world: PlanKey
+  rows: RecipeRow[]
+}
+export type Difficulty = 'classic' | 'light' | 'standard' | 'full' | 'own'
+export function isBoard(data: Life, key: unknown): key is BoardKey {
+  return (
+    isPlan(key) ||
+    (typeof key === 'string' && key.startsWith('custom-') && !!data.books && Object.hasOwn(data.books, key))
+  )
+}
+export function tableName(data: Life, key: BoardKey) {
+  return isPlan(key) ? templates[key] : data.books?.[key]?.name || 'טבלה אישית'
+}
+export function tableWorld(data: Life, key: BoardKey) {
+  return isPlan(key) ? key : data.books?.[key]?.world || 'general'
+}
+export function tableRows(
+  data: Life,
+  key: BoardKey,
+  today: string,
+  difficulty: Difficulty = 'classic',
+): Activity[] {
+  if (!isPlan(key))
+    return (data.books?.[key]?.rows || []).map((row, i) => ({ ...row, id: 'r' + i, since: today }))
+  const rows = planRows(key, today)
+  if (difficulty === 'light') return rows.slice(0, 3)
+  if (difficulty === 'standard') return rows.slice(0, 5)
+  if (difficulty === 'full') {
+    const extras = [
+      ...planRows('general', today),
+      ...planRows('night', today),
+      ...planRows('creative', today),
+    ]
+    for (const row of extras) {
+      if (rows.length >= 7) break
+      if (!rows.some((r) => r.name === row.name || r.icon === row.icon)) rows.push(row)
+    }
+  }
+  return rows
+}
+export function matchRow(data: Life, key: BoardKey, row: Activity) {
+  const linked = data.boards?.[key]?.[row.id]
   const normalize = (s: string) => s.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase()
   return (
     (linked && data.activities.find((a) => !a.archived && a.id === linked)) ||
     data.activities.find((a) => !a.archived && normalize(a.name) === normalize(row.name))
   )
 }
-export function boardRows(data: Life, key: PlanKey) {
+export function boardRows(data: Life, key: BoardKey) {
   const byId = new Map(data.activities.map((a) => [a.id, a]))
   const ids = new Set(Object.values(data.boards?.[key] || {}))
   return Array.from(ids, (id) => byId.get(id)).filter((a): a is Activity => !!a)

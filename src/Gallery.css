@@ -1,0 +1,213 @@
+.gallery-menu {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: space-between;
+  margin: 12px 0;
+}
+.gallery-menu button,
+.library-actions button {
+  background: var(--wash);
+  font-size: 14px;
+  color: var(--deep);
+  font-weight: 550;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  justify-content: center;
+  border-radius: 12px;
+  min-height: 42px;
+  padding: 5px 7px;
+  flex: auto;
+}
+.gallery-menu svg {
+  flex: none;
+}
+.level-choice {
+  font-size: 15px;
+  min-height: 52px;
+  margin: 6px 0 10px;
+}
+.level-choice select,
+.compose select,
+.quest-picker {
+  max-width: 64%;
+  background: var(--paper);
+  font-size: 15px;
+  min-height: 41px;
+  border: 1px solid var(--line);
+  color: var(--ink);
+  border-radius: 12px;
+  padding-inline: 9px;
+}
+.card-wrap {
+  position: relative;
+  display: flex;
+  min-width: 0;
+}
+.card-wrap .plan-card {
+  width: 100%;
+  flex: 1;
+}
+.library-more {
+  position: absolute;
+  inset: 5px auto auto 5px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: #132148bd;
+  height: 36px;
+  width: 38px;
+  z-index: 2;
+}
+.library-actions {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  padding: 43px 7px 7px;
+  background: var(--paper);
+  border-radius: 16px;
+  border: 1px solid var(--line);
+}
+.library-actions button {
+  font-size: 14px;
+  min-height: 36px;
+}
+.compose {
+  display: grid;
+  gap: 12px;
+  padding: 8px 0 4px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.compose input,
+.compose select {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  min-height: 43px;
+  width: 100%;
+  padding: 0 10px;
+  min-width: 0;
+}
+.compose p {
+  font-size: 14px;
+  color: var(--muted);
+}
+.compose h3,
+.compose label {
+  font-weight: 550;
+}
+.compose .custom-cover {
+  height: 90px;
+  background: #1d2c60;
+  position: relative;
+  border-radius: 15px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+}
+.custom-cover > span {
+  display: grid;
+  place-items: center;
+  position: relative;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 4px 14px #17153846;
+}
+.book-chips,
+.book-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.book-chips :is(button, span) {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  border-radius: 10px;
+  background: var(--wash);
+  color: var(--deep);
+  padding: 5px 9px;
+  font-weight: 530;
+  font-size: 14px;
+  min-height: 35px;
+  overflow-wrap: anywhere;
+}
+.book-chips .badge {
+  width: 23px;
+  min-height: 22px;
+  height: 23px;
+  padding: 2px;
+}
+.book-swatches {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 4px;
+  margin-top: 10px;
+}
+.book-swatches button {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  background: var(--bg);
+  border-radius: 10px;
+}
+.book-swatches button[aria-pressed='true'] {
+  outline: 2px solid var(--brand);
+  outline-offset: 1px;
+}
+.new-step {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 95px 45px;
+  gap: 6px;
+}
+.new-step select {
+  max-width: none;
+}
+.new-step button {
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+@media (max-width: 400px) {
+  .gallery-menu button {
+    flex-direction: column;
+    font-size: 13px;
+    gap: 2px;
+  }
+  .library-actions button {
+    font-size: 13px;
+  }
+  .level-choice select {
+    font-size: 14px;
+  }
+}
+
+.board-label button:first-child {
+  min-width: 0;
+}
+.board-label button:last-child,
+.board-label button .plan-medal {
+  flex: none;
+}
+.board-label .board-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.card-wrap .plan-card strong,
+.card-wrap .plan-card small,
+.compose h3,
+.plan-workshop h2 {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.level-choice select {
+  min-width: 0;
+}

@@ -280,8 +280,24 @@
 
 /* Keep the search field stationary while a query narrows the results. */
 .settings-sheet:has(.settings-hub) {
-  height: min(670px, 94dvh);
+  height: min(716px, 94dvh);
   max-height: min(94dvh, var(--usable, 100dvh));
+}
+.settings-hub .area-list .area-row {
+  padding-block: 6px;
+}
+@media (max-height: 680px) {
+  .settings-hub .area-list .area-row {
+    min-height: 47px;
+    padding-block: 4px;
+  }
+  .settings-hub .area-list .area-row small {
+    display: none;
+  }
+  .settings-hub .area-symbol {
+    height: 33px;
+    width: 33px;
+  }
 }
 .settings-hub .pref-search {
   position: sticky;
@@ -306,7 +322,7 @@
     top: 65px;
   }
   .appearance .settings-sheet:has(.settings-hub) {
-    height: min(650px, 96dvh);
+    height: min(704px, 96dvh);
     max-height: min(96dvh, var(--usable, 100dvh));
   }
 }

@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { TravelBar, ScoreBadge, GainFX, celebrate, playClasses, type Gain } from './Journey'
+import { enabled, gameOn } from './quests'
 import { Installer, InstallButton } from './Install'
 import { createRoot } from 'react-dom/client'
 import {
@@ -40,7 +42,9 @@ import {
   boardRows,
   isPlan,
   timed,
-  type PlanKey,
+  type BoardKey,
+  type Difficulty,
+  isBoard,
   applyProfile,
   defaultLayout,
   dayAt,
@@ -78,8 +82,16 @@ function App() {
   const [view, setView] = useState<View>('track')
   const [period, setPeriod] = useState<Period>('week')
   const [anchor, setAnchor] = useState('')
-  const [selectedPlan, selectPlan] = useState<PlanKey | null>(null)
-  const [build, setBuild] = useState<{ key: PlanKey; registered?: boolean } | null>(null)
+  const [gain, showGain] = useState<Gain | null>(null)
+  useEffect(() => {
+    if (!gain) return
+    const id = setTimeout(() => showGain(null), 1700)
+    return () => clearTimeout(id)
+  }, [gain])
+  const [selectedPlan, selectPlan] = useState<BoardKey | null>(null)
+  const [build, setBuild] = useState<{ key: BoardKey; registered?: boolean; difficulty?: Difficulty } | null>(
+    null,
+  )
   const [modal, setModal] = useState<Modal | null>(null)
   const nav = useRef<{ modal: Modal; scroll: number; search?: string }[]>([])
   const returning = useRef(false)
@@ -87,7 +99,16 @@ function App() {
   const addHold = useRef(0)
   const held = useRef(false)
   const backNav = user?.prefs?.backNav
+  useEffect(() => {
+    const showShared = () => {
+      if (location.hash.startsWith('#table=')) setModal({ kind: 'importBook' })
+    }
+    window.addEventListener('hashchange', showShared)
+    return () => window.removeEventListener('hashchange', showShared)
+  }, [])
   function open(next: Modal | null) {
+    if (modal?.kind === 'importBook' && location.hash.startsWith('#table='))
+      history.replaceState(history.state, '', location.pathname + location.search)
     if (returning.current) {
       returning.current = false
       const last = nav.current.pop()
@@ -103,8 +124,12 @@ function App() {
     if (!next || next.kind === 'settings') nav.current = []
     else if (
       modal &&
+      modal.kind !== 'importBook' &&
       modal.kind !== next.kind &&
-      (nav.current.length || modal.kind === 'settings' || modal.kind === 'category')
+      (nav.current.length ||
+        ['settings', 'category', 'journey', 'motivation', 'plans', 'book', 'rewards', 'weeklyGame'].includes(
+          modal.kind,
+        ))
     ) {
       const root = document.querySelector('dialog[open]')
       const search = root?.querySelector<HTMLInputElement>('input[type=search]')?.value
@@ -140,6 +165,10 @@ function App() {
     if (manifest && manifest.getAttribute('href') !== path) manifest.setAttribute('href', path)
     if (launched.current) return
     launched.current = true
+    if (location.hash.startsWith('#table=')) {
+      setModal({ kind: 'importBook' })
+      return
+    }
     const launch = new URLSearchParams(location.search).get('quick')
     if (launch === 'inbox') {
       history.replaceState(null, '', location.pathname)
@@ -205,7 +234,7 @@ function App() {
       setView('track')
       setBuild(null)
       const stored = next && localStorage.getItem('life-table-' + next.uid)
-      selectPlan(isPlan(stored) ? stored : null)
+      selectPlan(next && isBoard(next, stored) ? stored : null)
       setPeriod(initialPeriod(next))
       toast(null)
       setAnchor('')
@@ -283,6 +312,10 @@ function App() {
   useEffect(() => setError(''), [modal])
   const act: Request = async (body, message, endpoint = 'action') => {
     if (pending.current) return false
+    const origin =
+      document.activeElement && document.activeElement !== document.body
+        ? document.activeElement.getBoundingClientRect()
+        : undefined
     const signal = endpoint === 'action' && ((body.op === 'tick' && body.done) || body.op === 'stop')
     if (signal && user?.prefs?.tones) prepareFeedback()
     pending.current = true
@@ -358,6 +391,14 @@ function App() {
           : undefined
       if (payload.connection?.conflict) message = 'יש שינויים שממתינים לבחירה בהגדרות המכשיר'
       if (signal) feedback(payload.user?.prefs)
+      const fx =
+        payload.user &&
+        user &&
+        endpoint === 'action' &&
+        (['tick', 'stop', 'entry', 'measurement'].includes(String(body.op)) || body.key === 'mini')
+          ? celebrate(user, payload.user, today, origin)
+          : null
+      if (fx) showGain(fx)
       const level = payload.user?.prefs?.messages
       const quiet =
         !payload.connection?.conflict &&
@@ -368,9 +409,9 @@ function App() {
         !!(user?.prefs?.quietUI || (user?.prefs?.phoneHome && currentScreen() === 'phone' && !level)) &&
         body.op === 'tick' &&
         !payload.connection?.conflict
-      if ((!quiet && message) || undo)
+      if ((!quiet && message && (!fx || (detail && !minimal))) || undo)
         toast({
-          message: quiet ? '' : minimal ? (body.done ? 'הושלם' : 'עודכן') : message || 'השינוי נשמר',
+          message: quiet || fx ? '' : minimal ? (body.done ? 'הושלם' : 'עודכן') : message || 'השינוי נשמר',
           error: false,
           detail: quiet || minimal ? undefined : detail,
           brief: minimal,
@@ -478,7 +519,7 @@ function App() {
     setPeriod('week')
     requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: 'instant' }))
   }
-  function showPlan(key: PlanKey | null) {
+  function showPlan(key: BoardKey | null) {
     backHome()
     setBuild(null)
     selectPlan(key)
@@ -517,10 +558,10 @@ function App() {
         user: homeUser,
         connection,
         plan: view === 'track' && !build ? plan : null,
-        previewPlan: (key) => {
+        previewPlan: (key, difficulty) => {
           backHome()
           toast(null)
-          setBuild({ key })
+          setBuild({ key, difficulty })
         },
         showPlan,
         stats,
@@ -546,12 +587,24 @@ function App() {
           modal?.kind === 'category' ||
           modal?.kind === 'mobile' ||
           modal?.kind === 'styles' ||
+          [
+            'journey',
+            'motivation',
+            'challenges',
+            'weeklyGame',
+            'busyDay',
+            'rewards',
+            'book',
+            'shareBook',
+            'importBook',
+          ].includes(modal?.kind || '') ||
           modal?.kind === 'plans' ||
           modal?.kind === 'studio',
         formError,
       }}
     >
-      <div className={'appearance ' + visualClasses(user.prefs)}>
+      <div className={'appearance ' + visualClasses(user.prefs) + ' ' + playClasses(user, today)}>
+        {gain && !modal && gameOn(user) && <GainFX key={gain.time} gain={gain} />}
         <header className="top">
           <div className="wrap top-inner">
             <button onClick={() => go('track')} aria-label="קצב, חזרה למעקב">
@@ -627,7 +680,11 @@ function App() {
                 </button>
               ) : (
                 <button className="login" onClick={() => open({ kind: 'settings' })}>
-                  <span className="avatar">{user.name.charAt(0)}</span>
+                  {enabled(user, 'levels') ? (
+                    <ScoreBadge />
+                  ) : (
+                    <span className="avatar">{user.name.charAt(0)}</span>
+                  )}
                   <strong>{user.name}</strong>
                   <ChevronDown size={16} />
                 </button>
@@ -707,6 +764,7 @@ function App() {
             )}
             {view !== 'track' && <Stopwatch compact />}
           </div>
+          {view === 'track' && !build && <TravelBar />}
           {view === 'track' && !build && <YesterdayHint />}
           {view === 'track' ? (
             <Tracker

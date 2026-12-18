@@ -82,8 +82,12 @@ export function Badge({ item }: { item: Pick<Activity, 'icon' | 'color'> }) {
   )
 }
 export type View = 'track' | 'stats' | 'journal'
-export type Plan = import('../model.ts').PlanKey
+export type Plan = import('../model.ts').BoardKey
+export type Difficulty = import('../model.ts').Difficulty
 export type Modal =
+  | { kind: 'journey' | 'motivation' | 'challenges' | 'busyDay' | 'rewards' | 'weeklyGame' | 'importBook' }
+  | { kind: 'book'; source?: Plan | 'current' }
+  | { kind: 'shareBook'; key: Plan }
   | { kind: 'plans' }
   | { kind: 'studio' | 'styles' | 'welcome' | 'watchInfo' }
   | { kind: 'category'; id: import('./SettingsHub').SectionId }
@@ -119,7 +123,7 @@ export type Command = Record<string, unknown>
 export type Request = (body: Command, message?: string, endpoint?: string) => Promise<boolean>
 type Session = {
   plan: Plan | null
-  previewPlan: (key: Plan) => void
+  previewPlan: (key: Plan, difficulty?: Difficulty) => void
   showPlan: (key: Plan | null) => void
   connection: import('./connection').Connection
   goBack?: () => void

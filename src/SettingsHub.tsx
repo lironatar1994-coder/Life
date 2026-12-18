@@ -2,6 +2,7 @@ import { InstallButton } from './Install'
 import { useState } from 'react'
 import {
   Bell,
+  Trophy,
   Clock3,
   UserRound,
   Palette,
@@ -37,11 +38,13 @@ const areas = {
   clock: [Clock3, 'זמן ומדידות', 'סטופר, טיימר ויעדי זמן'],
   alerts: [Bell, 'התראות', 'תזכורות, דחייה ושעות שקטות'],
   reports: [ChartNoAxesColumn, 'מעקב וסטטיסטיקה', 'התקדמות, דוחות ויעדים'],
+  game: [Trophy, 'מוטיבציה ומשחקיות', 'עולם אישי, רצפים, משימות ופרסים'],
   account: [UserRound, 'חשבון ונתונים', 'פרופיל, הגדרות מכשיר וייצוא'],
 } as const
 export type SectionId = keyof typeof areas
 const ids = Object.keys(areas) as SectionId[]
-const areaTarget = (id: SectionId): Modal => (id === 'mobile' ? { kind: 'mobile' } : { kind: 'category', id })
+const areaTarget = (id: SectionId): Modal =>
+  id === 'game' ? { kind: 'motivation' } : id === 'mobile' ? { kind: 'mobile' } : { kind: 'category', id }
 type Link = [string, Modal, string?, string?]
 type Flag = keyof typeof names
 type PickKey = keyof typeof selectTitles
@@ -121,6 +124,17 @@ function sections(user: Account): Record<SectionId, Link[]> {
         'תזכורות',
       ],
       ['משוב ותנועה', { kind: 'feedback' }, 'צלילים רטט אנימציות', label(user.prefs, 'motion')],
+    ],
+    game: [
+      [
+        'המסע שלי',
+        { kind: 'journey' },
+        'עולם רצף שיא רמה נקודות ניסיון xp הקפאה משימה יומית שינוי רמות צלילים אפקטים משחקים',
+      ],
+      ['אתגרי התמדה', { kind: 'challenges' }, 'אתגרים'],
+      ['אוסף הפרסים', { kind: 'rewards' }, 'צבעים תג מסגרת'],
+      ['סיכום שבועי אישי', { kind: 'weeklyGame' }, 'המלצה לשבוע תמונה'],
+      ['יום עמוס', { kind: 'busyDay' }, 'יום קצר'],
     ],
     reports: [
       ['יעדי זמן', { kind: 'timeGoals' }],

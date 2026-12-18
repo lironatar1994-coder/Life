@@ -18,6 +18,8 @@ import {
   CirclePause,
 } from 'lucide-react'
 import { PlanWorkshop, BoardLabel, PlanLink } from './Plans'
+import { Mission } from './Journey'
+import { enabled, activeBusy, lightDone } from './quests'
 import { TodayTool } from './Today'
 import { runTap, Shortcuts } from './Shortcuts'
 import { DailyTool } from './Daily'
@@ -27,7 +29,8 @@ import { Fragment, useState, useRef, useEffect } from 'react'
 import {
   blockOrders,
   type Tool,
-  type PlanKey,
+  type BoardKey,
+  type Difficulty,
   type Stats,
   type Account,
   defaultLayout,
@@ -367,7 +370,7 @@ function Toggle({ a, k }: { a: Activity; k: string }) {
   const off = !available(user, a, k) && !reps && !e.done && !e.ms && !hasNote(e)
   return (
     <button
-      className={`checkcell${e.done ? ' done' : ''}${off ? ' off' : ''}`}
+      className={`checkcell${e.done ? ' done' : ''}${off ? ' off' : ''}${!e.done && activeBusy(user, k) && lightDone(a, e) ? ' partial-hit' : ''}`}
       type="button"
       disabled={future}
       aria-pressed={e.done}
@@ -951,7 +954,7 @@ export function Tracker({
   cancel,
   scope,
 }: {
-  build: { key: PlanKey; registered?: boolean } | null
+  build: { key: BoardKey; registered?: boolean; difficulty?: Difficulty } | null
   cancel: () => void
   scope: { user: Account; stats: Stats }
 }) {
@@ -963,9 +966,11 @@ export function Tracker({
   const chart = !user.prefs?.hideChart && !user.prefs?.bare
   const tool = user.timer
     ? 'timer'
-    : user.prefs?.bare || user.prefs?.hideTool
-      ? 'none'
-      : (user.layout ?? defaultLayout).tool
+    : enabled(user, 'mission')
+      ? 'mission'
+      : user.prefs?.bare || user.prefs?.hideTool
+        ? 'none'
+        : (user.layout ?? defaultLayout).tool
   const board = !!build || !!plan || !user.prefs?.hideBoard || user.prefs?.bare || (!chart && tool === 'none')
   const order = blockOrders[user.prefs?.order || 'default']
   return (
@@ -996,7 +1001,13 @@ export function Tracker({
       }
     >
       {build ? (
-        <PlanWorkshop key={build.key} template={build.key} registered={build.registered} cancel={cancel} />
+        <PlanWorkshop
+          key={build.key}
+          difficulty={build.difficulty}
+          template={build.key}
+          registered={build.registered}
+          cancel={cancel}
+        />
       ) : (
         board && (
           <Context.Provider value={table}>
@@ -1043,7 +1054,9 @@ export function Tracker({
 export function MainTool({ tool }: { tool: Tool }) {
   return (
     <>
-      {tool === 'shortcuts' ? (
+      {tool === 'mission' ? (
+        <Mission />
+      ) : tool === 'shortcuts' ? (
         <Shortcuts />
       ) : tool === 'suggest' || tool === 'recap' || tool === 'insight' || tool === 'targets' ? (
         <TodayTool tool={tool} />

@@ -19,6 +19,7 @@ import { counted, defaultLayout, repetitions, type Tool } from '../model.ts'
 import { shortDate, Dialog, pictures, useLife } from './common'
 
 export const tools = {
+  mission: { label: 'משימה יומית', Icon: Target, description: 'משימה קטנה שמתאימה להתקדמות היום' },
   shortcuts: { label: 'קיצורים', Icon: Zap, description: 'עד שלוש פעולות לבחירה אישית במסך הבית' },
   timer: { label: 'סטופר', Icon: Timer, description: 'מדידת זמן לכל פעילות' },
   count: { label: 'מונה', Icon: Tally5, description: 'הוספה והפחתה של כוסות, עמודים או חזרות' },

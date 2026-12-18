@@ -1,4 +1,6 @@
 import { InstallButton } from './Install'
+import { Composer, ShareBook, ImportBook } from './Library'
+import { JourneyDialog } from './Journey'
 import { PlanGallery, PlanLink } from './Plans'
 import { AlertList } from './Reminders'
 import { Instant, Yesterday, autofill, draftKey } from './Instant'
@@ -35,6 +37,7 @@ import {
   weeklyTarget,
   boardRows,
   templates,
+  tableName,
   timed,
   counted,
   repetitions,
@@ -515,7 +518,7 @@ function EditActivity({
     <Dialog title={copyFrom ? 'שכפול פעילות' : a ? 'עריכת פעילות' : 'הוספת פעילות'} close={close}>
       {!a && <PlanLink />}
       <form className="form" onSubmit={submit}>
-        {!id && plan && <small>הפעילות תתווסף גם לטבלה ״{templates[plan]}״</small>}
+        {!id && plan && <small>הפעילות תתווסף גם לטבלה ״{tableName(user, plan)}״</small>}
         <label>
           שם הפעילות
           <span className="input-icon">
@@ -845,6 +848,11 @@ export function Dialogs({ modal: m }: { modal: Modal }) {
     m.kind === 'mobile'
   )
     return <PreferencesDialog kind={m.kind} />
+  if (m.kind === 'book') return <Composer source={m.source} />
+  if (m.kind === 'importBook') return <ImportBook />
+  if (m.kind === 'shareBook') return <ShareBook source={m.key} />
+  if (['journey', 'motivation', 'weeklyGame', 'challenges', 'rewards', 'busyDay'].includes(m.kind))
+    return <JourneyDialog screen={m.kind} />
   if (m.kind === 'plans') return <PlanGallery />
   if (m.kind === 'studio') return <Studio />
   if (m.kind === 'styles' || m.kind === 'welcome') return <Styles first={m.kind === 'welcome'} />

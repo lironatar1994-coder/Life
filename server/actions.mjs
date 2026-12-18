@@ -1,7 +1,21 @@
 import {
-  planRows,
+  flags,
+  modes,
+  rewards,
+  score,
+  safeRecipe,
+  challenges,
+  trailScore,
+  suggestion,
+  lightGoal,
+  activeBusy,
+  enabled,
+} from '../src/quests.ts'
+import {
+  isBoard,
+  tableRows,
   matchRow,
-  isPlan,
+  templates,
   designKeys,
   currentDesign,
   styledDesign,
@@ -635,17 +649,138 @@ export function mutate(data, body, now, operationId) {
       if (data.log[day]?.[id] && !a.archived) data.lastActivity = id
       return
     }
+    case 'book': {
+      const { key } = body
+      check(typeof key === 'string' && /^custom-[a-f0-9-]{36}$/.test(key) && !data.books?.[key])
+      const recipe = safeRecipe(body.recipe)
+      check(
+        !Object.values(templates).includes(recipe.name) &&
+          !Object.values(data.books || {}).some((r) => r.name === recipe.name),
+        'כבר קיימת תבנית בשם הזה',
+      )
+      data.books ??= {}
+      data.books[key] = recipe
+      return
+    }
+    case 'game': {
+      const g = data.journey || {}
+      const { key, val } = body
+      switch (key) {
+        case 'mode':
+          check(typeof val === 'string' && Object.hasOwn(modes, val))
+          if (val === 'custom' && !g.options) g.options = Object.keys(flags).filter((k) => enabled(data, k))
+          g.mode = val
+          break
+        case 'toggle':
+          check(typeof val === 'string' && Object.hasOwn(flags, val))
+          g.options = Object.keys(flags).filter((k) => (k === val ? !enabled(data, k) : enabled(data, k)))
+          g.mode = 'custom'
+          break
+        case 'wear': {
+          const item = rewards.find((r) => r[0] === val)
+          check(item && enabled(data, 'prizes') && score(data, today).level >= item[3])
+          const wear = g.wear || []
+          g.wear = wear.filter((k) => rewards.find((r) => r[0] === k)?.[2] !== item[2])
+          if (!wear.includes(val)) g.wear.push(val)
+          break
+        }
+        case 'freeze': {
+          check(enabled(data, 'streaks') && [today, addDays(today, -1)].includes(val))
+          const dates = g.frozen || []
+          check(
+            !dates.some((d) => d !== val && weekStart(d) === weekStart(val)),
+            'אפשר להקפיא יום אחד בכל שבוע',
+          )
+          g.frozen = dates.includes(val) ? dates.filter((d) => d !== val) : [...dates, val]
+          break
+        }
+        case 'busy': {
+          check(enabled(data, 'lightDay'))
+          const days = g.busy || []
+          g.busy = days.includes(today) ? days.filter((d) => d !== today) : [...days, today]
+          break
+        }
+        case 'mini': {
+          check(a && !a.archived && activeBusy(data, today) && !activeTimer(data, id))
+          const goal = lightGoal(a),
+            record = data.log[today]?.[id]
+          check(!record?.done)
+          const patch =
+            goal.kind === 'time'
+              ? { ms: Math.max(record?.ms || 0, goal.amount * 60000) }
+              : goal.kind === 'count'
+                ? { reps: Math.max(record?.reps || 0, goal.amount) }
+                : { done: true, reps: 1 }
+          saveEntry(data, id, today, patch)
+          break
+        }
+        case 'challenge': {
+          check(Number.isInteger(val) && challenges[val])
+          const [, , name, icon] = challenges[val]
+          const trails = g.trails || []
+          check(
+            !trails.some((t) => {
+              const s = trailScore(data, t, today)
+              return !s.ended && t.kind === val
+            }),
+            'האתגר הזה כבר פעיל',
+          )
+          let target = id ? a : data.activities.find((r) => !r.archived && r.name === name)
+          if (id) check(target && !target.archived)
+          if (!target) {
+            target = {
+              name,
+              icon,
+              color: 'blue',
+              days: [...allDays],
+              goal: 1,
+              monthly: null,
+              tracking: ['study', 'read', 'weight', 'walk'].includes(icon) ? 'timer' : 'check',
+              id: randomUUID(),
+              since: today,
+            }
+            data.activities.push(target)
+            if (!data.selected && timed(target)) data.selected = target.id
+          }
+          g.trails = [...trails, { id: target.id, kind: val, start: today }]
+          if (!enabled(data, 'trails')) {
+            g.options = [...Object.keys(flags).filter((k) => enabled(data, k)), 'trails']
+            g.mode = 'custom'
+          }
+          break
+        }
+        case 'leaveChallenge': {
+          const t = g.trails?.find((t) => t.kind === val && t.start === body.start)
+          check(t && !trailScore(data, t, today).complete)
+          g.trails = g.trails.filter((item) => item !== t)
+          break
+        }
+        case 'advice': {
+          const s = suggestion(data, today)
+          check(s && enabled(data, 'advice') && s.a.id === id && s.target === val)
+          data.features ??= {}
+          data.features.weekly = true
+          s.a.weeklyTargets ??= {}
+          s.a.weeklyTargets[addDays(weekStart(today), 7)] = val
+          break
+        }
+        default:
+          check(false)
+      }
+      data.journey = g
+      return
+    }
     case 'buildPlan': {
       const { key, items } = body
-      check(isPlan(key))
-      const rows = planRows(key, today)
+      check(isBoard(data, key))
+      const rows = tableRows(data, key, today, body.difficulty)
       check(Array.isArray(items) && items.length > 0 && items.length <= rows.length)
       const additions = []
       const links = {}
       const previous = data.boards?.[key]
       for (const choice of items) {
-        const row = rows.find((r) => r.icon === choice?.icon)
-        check(row && !Object.hasOwn(links, row.icon))
+        const row = rows.find((r) => r.id === choice?.icon)
+        check(row && !Object.hasOwn(links, row.id))
         const days = choice.days
         check(
           Array.isArray(days) &&
@@ -661,13 +796,13 @@ export function mutate(data, body, now, operationId) {
           409,
         )
         if (current) {
-          links[row.icon] = current.id
+          links[row.id] = current.id
         } else {
           // Offline replays must resolve each row to the same unique ID.
-          const id = operationId ? operationId + '-' + row.icon : randomUUID()
+          const id = operationId ? operationId + '-' + row.id : randomUUID()
           check(!data.activities.some((a) => a.id === id))
           additions.push({ ...row, id, days: [...days].sort((a, b) => a - b) })
-          links[row.icon] = id
+          links[row.id] = id
         }
       }
       for (const [ref, activityId] of Object.entries(previous || {})) {
@@ -680,7 +815,7 @@ export function mutate(data, body, now, operationId) {
       return
     }
     case 'activity': {
-      if (body.board !== undefined) check(!id && isPlan(body.board) && data.boards?.[body.board])
+      if (body.board !== undefined) check(!id && isBoard(data, body.board) && data.boards?.[body.board])
       const { days, monthly, icon, color } = body
       check(!id || a)
       check(icons.includes(icon) && colors.includes(color))

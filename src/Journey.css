@@ -1,0 +1,899 @@
+/* One compact window into the weekly landscape */
+.travel-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 50px;
+  isolation: isolate;
+  position: relative;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overflow: hidden;
+  margin: 0 0 12px;
+  padding-inline: 12px;
+  box-shadow: 0 3px 14px #25347109;
+}
+.travel-bar.with-world {
+  background: var(--realm);
+  color: white;
+  min-height: 56px;
+  border: 0;
+  box-shadow: 0 4px 14px #152f5a18;
+}
+.world-open {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 48px;
+  min-width: 0;
+  text-align: start;
+}
+.world-open > svg {
+  color: var(--brand);
+  flex: none;
+}
+.with-world .world-open > svg {
+  color: #ffdb75;
+}
+.world-line {
+  min-width: 0;
+}
+.world-line strong,
+.world-line small {
+  display: block;
+  line-height: 1.26;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.world-line strong {
+  font: 560 calc(16px * var(--scale, 1))/1.3 var(--heading);
+}
+.world-line small {
+  font-size: 13px;
+  color: var(--muted);
+}
+.with-world .world-line small {
+  color: #ffe89c;
+}
+.xp-avatar {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: conic-gradient(#ffbd38 var(--xp), #a9b3dc55 0);
+  box-shadow: 0 0 0 1px #fff4;
+}
+.xp-avatar b {
+  display: grid;
+  place-items: center;
+  font: 750 15px var(--numbers);
+  width: 29px;
+  height: 29px;
+  border-radius: 50%;
+  background: #22325b;
+  color: #ffde86;
+}
+.route-meter {
+  width: min(24vw, 255px);
+  display: block;
+  height: 6px;
+  border-radius: 9px;
+  background: #fff3;
+  overflow: hidden;
+}
+.route-meter i {
+  height: 100%;
+  display: block;
+  border-radius: 9px;
+  background: linear-gradient(90deg, #ffba47, #ffeb97);
+  transition: width 0.5s ease;
+}
+.busy-chip {
+  font-size: 14px;
+  min-height: 35px;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border-radius: 12px;
+  background: var(--wash);
+  color: var(--deep);
+  padding: 0 10px;
+  font-weight: 550;
+}
+.with-world .busy-chip {
+  background: #121937aa;
+  border: 1px solid #fff5;
+  color: #fff;
+}
+.travel-bar .busy-chip[aria-pressed='true'] {
+  background: #ffdc80;
+  color: #38213d;
+}
+.living-world {
+  position: absolute;
+  overflow: hidden;
+  inset: 0;
+  pointer-events: none;
+}
+.travel-bar .living-world {
+  right: auto;
+  width: 50%;
+  z-index: -1;
+  mask-image: linear-gradient(90deg, #000 75%, transparent);
+}
+.living-world .world-art {
+  filter: saturate(calc(0.5 + 0.8 * var(--phase))) brightness(calc(0.73 + 0.38 * var(--phase)));
+  transition: filter 0.5s;
+}
+.world-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.travel-bar .world-overlay {
+  width: 80%;
+}
+.travel-bar .world-art {
+  height: 185%;
+  top: -42%;
+}
+.living-world.world-creative .world-art {
+  filter: saturate(calc(0.15 + var(--phase) * 1.25));
+}
+.quest-land {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  height: 172px;
+  background: #192b5d;
+  border-radius: 18px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 16px;
+  color: #fff;
+}
+.quest-land .living-world {
+  z-index: -1;
+}
+.quest-land strong {
+  background: #182244b0;
+  max-width: 100%;
+  width: max-content;
+  border-radius: 10px;
+  font: 560 15px var(--heading);
+  padding: 8px 11px;
+}
+.landmarks {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: relative;
+}
+.landmarks:before {
+  content: '';
+  height: 2px;
+  background: #fff6;
+  width: 96%;
+  position: absolute;
+  right: 2%;
+  z-index: -1;
+}
+.landmarks i {
+  background: #1a2456;
+  color: #c2c7e0;
+  border: 1px solid #ffffff80;
+  border-radius: 50%;
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+}
+.landmarks .lit {
+  background: linear-gradient(#ffe478, #ffb443);
+  color: #733a21;
+  border-color: #ffebae;
+  box-shadow: 0 2px 0 #a76331;
+}
+.journey-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding: 8px 0;
+  color: var(--ink);
+}
+.journey-content p,
+.journey-content small,
+.mission-panel p {
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+.journey-content h3 {
+  font: 600 17px var(--heading);
+}
+.game-modes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  border-radius: 13px;
+  padding: 4px;
+  background: var(--bg);
+}
+.game-modes button {
+  min-height: 39px;
+  font-weight: 550;
+  color: var(--muted);
+  font-size: 15px;
+}
+.game-modes button[aria-pressed='true'] {
+  color: var(--deep);
+  box-shadow: 0 2px 7px #101e5018;
+  background: var(--paper);
+  border-radius: 10px;
+}
+.journey-content .tick {
+  min-height: 45px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.journey-content .adv {
+  border-top: 1px solid var(--line);
+  padding-top: 5px;
+}
+.quest-link,
+.rank-line,
+.run-row,
+.short-goal,
+.trail-title,
+.summary-nav,
+.summary-buttons,
+.freeze-options,
+.trail-choice label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.quest-link {
+  width: 100%;
+  text-align: start;
+  border-bottom: 1px solid var(--line);
+  min-height: 45px;
+  font-weight: 550;
+}
+.quest-link > svg:first-child {
+  color: var(--brand);
+}
+.quest-link > svg:last-child {
+  margin-inline-start: auto;
+  color: var(--muted);
+}
+.rank-line {
+  background: var(--wash);
+  padding: 13px;
+  border-radius: 15px;
+}
+.rank-line .xp-avatar {
+  width: 48px;
+  height: 48px;
+}
+.rank-line .xp-avatar b {
+  width: 40px;
+  height: 40px;
+  font-size: 18px;
+}
+.rank-line bdi {
+  margin-inline-start: auto;
+  color: var(--deep);
+  font-weight: 650;
+}
+.run-row,
+.short-goal {
+  min-height: 51px;
+  font-size: 14px;
+  border-bottom: 1px solid var(--line);
+  gap: 7px;
+}
+.run-row strong,
+.short-goal > div {
+  flex: 1;
+  overflow-wrap: anywhere;
+  min-width: 0;
+  font-weight: 550;
+}
+.run-row span,
+.run-row small,
+.short-goal .text-btn {
+  flex: none;
+}
+.run-row .badge,
+.short-goal .badge,
+.quest-link .badge {
+  width: 31px;
+  height: 31px;
+  flex: none;
+}
+.run-row .badge svg,
+.short-goal .badge svg {
+  width: 17px;
+}
+.freeze-options {
+  margin-top: 9px;
+}
+.freeze-options button,
+.summary-buttons button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 43px;
+  flex: 1;
+}
+.freeze-options button {
+  border-radius: 13px;
+  background: var(--wash);
+  color: var(--deep);
+  font-size: 14px;
+  font-weight: 550;
+  padding: 6px;
+}
+.freeze-options button[aria-pressed='true'] {
+  color: #fff;
+  background: var(--brand);
+}
+.advice,
+.trail {
+  border: 1px solid var(--line);
+  background: var(--bg);
+  padding: 13px;
+  border-radius: 15px;
+}
+.advice .text-btn {
+  margin-top: 7px;
+}
+.advice p,
+.trail p {
+  margin-top: 5px;
+}
+.achieved {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--deep);
+}
+.short-goal {
+  padding-block: 6px;
+}
+.short-goal small {
+  display: block;
+  font-weight: 550;
+  color: var(--deep);
+}
+.short-goal .text-btn {
+  min-width: 56px;
+  font-size: 14px;
+}
+.partial-hit .box {
+  box-shadow: inset 0 -5px var(--brand);
+  border-color: var(--brand);
+}
+.trail-title,
+.summary-nav,
+.trail-choice label {
+  justify-content: space-between;
+}
+.trail-title bdi {
+  font: 700 15px var(--numbers);
+  color: var(--deep);
+}
+.trail-map {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+  margin-block: 12px;
+}
+.trail-map span {
+  display: grid;
+  place-items: center;
+  min-height: 28px;
+  border-radius: 9px;
+  background: var(--paper);
+  font: 600 13px var(--numbers);
+  color: var(--muted);
+  border: 1px solid var(--line);
+}
+.trail-map span:has(svg) {
+  color: #c57a18;
+}
+.trail-map span.here {
+  outline: 2px solid var(--brand);
+}
+.trail-map span.hit {
+  background: var(--brand);
+  color: white;
+}
+.leave-trail {
+  font-size: 13px;
+  color: var(--muted);
+  padding: 8px;
+}
+.trail-choice {
+  display: grid;
+  gap: 9px;
+  padding: 10px 0;
+}
+.journey-content .challenge-option .quest-link small {
+  margin-inline-start: auto;
+}
+.journey-content .challenge-option .quest-link svg:last-child {
+  margin-inline-start: 0;
+}
+.medal-wall,
+.prize-grid {
+  display: grid;
+  gap: 9px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.medal-wall {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+.medal-wall span {
+  min-width: 68px;
+  display: grid;
+  place-items: center;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.medal-wall svg {
+  width: 36px;
+  height: 36px;
+  padding: 8px;
+  border-radius: 50%;
+  background: var(--bg);
+  color: var(--muted);
+}
+.medal-wall .achieved svg {
+  color: #874218;
+  background: linear-gradient(150deg, #fff1a2, #ffb134);
+  box-shadow: 0 2px #ce742b;
+}
+.prize-grid button {
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  overflow: hidden;
+  text-align: start;
+  padding-bottom: 7px;
+}
+.prize-grid button[aria-pressed='true'] {
+  box-shadow: 0 0 0 2px var(--brand);
+}
+.prize-grid button:disabled {
+  opacity: 0.74;
+}
+.prize-grid strong,
+.prize-grid small {
+  display: block;
+  padding-inline: 10px;
+}
+.prize-grid strong {
+  margin-top: 6px;
+  font-size: 15px;
+}
+.prize-grid small {
+  font-size: 13px;
+}
+.prize-grid .sample {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 61px;
+}
+.sample > svg:last-child {
+  z-index: 1;
+  color: white;
+  filter: drop-shadow(0 1px 3px #142044);
+}
+.summary-canvas {
+  display: block;
+  width: 100%;
+  border-radius: 19px;
+  animation: quest-pop 0.45s ease both;
+}
+.summary-facts {
+  display: grid;
+  gap: 6px;
+}
+.summary-facts p {
+  padding-inline-start: 10px;
+  border-inline-start: 3px solid var(--brand);
+  color: var(--ink);
+  animation: quest-pop 0.45s 0.12s ease both;
+}
+.summary-facts p:nth-child(2) {
+  animation-delay: 0.19s;
+}
+.summary-facts p:nth-child(3) {
+  animation-delay: 0.28s;
+}
+.summary-facts p:nth-child(4) {
+  animation-delay: 0.37s;
+}
+.mission-panel {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px;
+  background: var(--paper);
+  min-height: 185px;
+}
+.mission-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--deep);
+  font-weight: 600;
+}
+.mission-panel strong {
+  font: 600 23px/1.35 var(--heading);
+  overflow-wrap: anywhere;
+}
+.wear-ring .xp-avatar,
+.wear-ring .avatar {
+  box-shadow:
+    0 0 0 2px #fff,
+    0 0 0 4px #ff9846;
+}
+.wear-crown .xp-avatar,
+.wear-crown .avatar {
+  box-shadow:
+    0 0 0 3px #a485ff,
+    0 0 9px 3px #fbadff;
+  position: relative;
+}
+.wear-crown .xp-avatar:after,
+.wear-crown .avatar:after {
+  content: '♛';
+  position: absolute;
+  font-size: 17px;
+  color: #ec9516;
+  top: -13px;
+  right: -6px;
+}
+.wear-violet .board {
+  --brand: #8748d5;
+  --deep: #6531bb;
+  --wash: color-mix(in srgb, #8753db 13%, var(--paper));
+}
+.wear-amber .board {
+  --brand: #c25924;
+  --deep: #ae451e;
+  --wash: color-mix(in srgb, #f6a844 16%, var(--paper));
+}
+.wear-stamp .checkcell.done .box:has(svg) svg {
+  display: none;
+}
+.wear-stamp .checkcell.done .box:has(svg):after {
+  content: '★';
+  font-size: 14px;
+  line-height: 1;
+}
+.appearance.wear-sky :is(.stopwatch, .mini-clock) {
+  background:
+    radial-gradient(circle at 12px 8px, #fff7 1px, transparent 1.6px) 0 0/32px 41px,
+    linear-gradient(148deg, #0b1434, #493484);
+}
+.appearance.wear-dunes :is(.stopwatch, .mini-clock) {
+  background:
+    radial-gradient(ellipse at 30% 140%, #783d4f 48%, transparent 49%),
+    radial-gradient(ellipse at 80% 120%, #bf6943 44%, transparent 45%),
+    linear-gradient(152deg, #482251, #b5543c);
+}
+.wear-aurora .living-world {
+  filter: hue-rotate(45deg) saturate(1.6);
+}
+.wear-island .living-world {
+  filter: hue-rotate(-30deg) brightness(1.23);
+}
+
+.gain-fx {
+  position: fixed;
+  z-index: 100;
+  pointer-events: none;
+  --burst: 27px;
+}
+.gain-fx.victorious {
+  --burst: 50px;
+}
+.gain-fx b,
+.gain-fx strong {
+  position: absolute;
+  top: 0;
+  left: 0;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 20px;
+  background: #202d57;
+  font: 700 14px var(--numbers);
+  box-shadow: 0 3px 12px #13274633;
+  white-space: nowrap;
+  animation: gain-text 1.2s ease both;
+}
+.gain-fx b {
+  color: #ffe494;
+}
+.gain-fx i {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  background: #fab434;
+  border-radius: 50%;
+  animation: gain-star 0.89s var(--lag) both;
+  box-shadow: 0 0 4px #ffac4688;
+}
+.gain-fx i:nth-child(3n) {
+  background: #9486ff;
+}
+.gain-fx i:nth-child(3n + 1) {
+  background: #ff9067;
+}
+.gain-fx strong {
+  position: fixed;
+  top: 15%;
+  left: 50%;
+  font: 600 16px var(--heading);
+  padding: 10px 16px;
+  animation: congrats 1.64s ease both;
+}
+.gain-fx strong svg {
+  color: #ffce50;
+}
+.wear-fireworks .gain-fx i {
+  width: 13px;
+  height: 13px;
+  clip-path: polygon(50% 0, 62% 35%, 100% 50%, 62% 65%, 50% 100%, 38% 65%, 0 50%, 38% 35%);
+}
+.wear-fireworks .gain-fx {
+  --burst: 60px;
+}
+@keyframes gain-star {
+  0% {
+    opacity: 0;
+    transform: rotate(var(--turn));
+  }
+  25% {
+    opacity: 1;
+    transform: rotate(var(--turn)) translateY(var(--burst));
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--gx), var(--gy)) scale(0.35);
+  }
+}
+@keyframes gain-text {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -26px) scale(0.8);
+  }
+  20%,
+  70% {
+    opacity: 1;
+    transform: translate(-50%, -45px);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -70px);
+  }
+}
+@keyframes congrats {
+  0%,
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -12px);
+  }
+  15%,
+  84% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+@keyframes quest-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+.aurora-art,
+.island-art {
+  display: none;
+}
+.wear-aurora .aurora-art,
+.wear-island .island-art {
+  display: block;
+}
+.travel-bar .week-link {
+  width: 36px;
+  padding: 0;
+  flex: none;
+}
+.world-line {
+  max-width: 45%;
+}
+.travel-bar .world-open .route-meter {
+  min-width: 16px;
+}
+@media (max-width: 700px) {
+  .travel-bar {
+    margin-bottom: 9px;
+    padding-inline: 9px;
+  }
+  .world-open {
+    gap: 8px;
+  }
+  .travel-bar .busy-chip {
+    padding-inline: 6px;
+    font-size: 13px;
+  }
+  .travel-bar .week-link {
+    padding: 0;
+  }
+  .travel-bar .route-meter {
+    width: 45px;
+  }
+  .travel-bar .living-world {
+    width: 48%;
+  }
+  .travel-bar .world-overlay {
+    width: 100%;
+  }
+  .travel-bar .xp-avatar {
+    width: 33px;
+    height: 33px;
+  }
+  .travel-bar .xp-avatar b {
+    width: 26px;
+    height: 26px;
+  }
+  .travel-bar .world-line strong {
+    font-size: 15px;
+  }
+  .travel-bar .world-line small {
+    font-size: 12px;
+  }
+  .mission-panel {
+    min-height: 140px;
+    gap: 9px;
+    padding: 15px;
+  }
+}
+@media (max-width: 360px) {
+  .travel-bar .route-meter {
+    display: none;
+  }
+  .world-line {
+    max-width: 70%;
+  }
+  .travel-bar .busy-chip:not(.week-link) svg {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .summary-canvas,
+  .summary-facts p,
+  .gain-fx * {
+    animation: none;
+  }
+  .gain-fx {
+    display: none;
+  }
+}
+
+.prize-grid .sample i {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font: 700 20px var(--numbers);
+  text-shadow: 0 2px 5px #142658;
+  width: 30px;
+  height: 30px;
+  line-height: 1;
+}
+.prize-grid .sample > svg:last-child {
+  position: absolute;
+  left: 6px;
+  top: 6px;
+  background: #121a3999;
+  box-sizing: content-box;
+  padding: 3px;
+  border-radius: 50%;
+}
+.prize-grid .sample-ring i,
+.prize-grid .sample-crown i {
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 2px white,
+    0 0 0 4px #ffad43;
+  background: #20254e;
+  font-size: 16px;
+}
+.prize-grid .sample-crown i {
+  box-shadow: 0 0 0 2px #b68aff;
+  color: #ffe690;
+}
+.prize-grid :is(.sample-sky, .sample-dunes) i {
+  font-size: 18px;
+  width: auto;
+  direction: ltr;
+}
+.prize-grid .sample-amber i,
+.prize-grid .sample-violet i,
+.prize-grid .sample-stamp i {
+  border-radius: 8px;
+  background: #bc5221;
+  box-shadow: 0 0 0 2px #fff;
+}
+.prize-grid .sample-violet i {
+  background: #763ecf;
+}
+.prize-grid .sample-stamp i {
+  background: var(--brand);
+}
+.journey-content .medal-wall {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: start;
+  gap: 0;
+}
+.journey-content .medal-wall span {
+  min-width: 0;
+  text-align: center;
+}
+.quest-land strong,
+.journey-content .run-row strong,
+.short-goal strong {
+  overflow-wrap: anywhere;
+}
+.living-world .celestial {
+  transition: transform 0.5s;
+}
+
+.earned-trails {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.earned-trails span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 9px;
+  border-radius: 10px;
+  background: var(--wash);
+  color: var(--deep);
+  font-size: 14px;
+}

@@ -72,7 +72,7 @@ function Pine({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
   )
 }
 // Compact landscapes are drawn from the same palette in the gallery and the live builder.
-export function WorldArt({ name }: { name: PlanKey }) {
+export function WorldArt({ name, sunrise = 0 }: { name: PlanKey; sunrise?: number }) {
   const id = useId()
   const { terrain, sky, moon } = worlds[name]
   const [zenith, mid, light, far, near, ink] = sky
@@ -110,9 +110,15 @@ export function WorldArt({ name }: { name: PlanKey }) {
         ))}
         <path d="M27 13h1v2h2v1h-2v2h-1v-2h-2v-1h2zm116 8h1v2h2v1h-2v2h-1v-2h-2v-1h2z" />
       </g>
-      <circle cx="62" cy="38" r="39" fill={`url(#${id}h)`} />
-      <g fill="#fff5b9">
-        {moon ? <path d="M62 18a14 14 0 1 0 14 20A16 16 0 0 1 62 18Z" /> : <circle cx="62" cy="40" r="14" />}
+      <g className="celestial" transform={`translate(0 ${sunrise})`}>
+        <circle cx="62" cy="38" r="39" fill={`url(#${id}h)`} />
+        <g fill="#fff5b9">
+          {moon ? (
+            <path d="M62 18a14 14 0 1 0 14 20A16 16 0 0 1 62 18Z" />
+          ) : (
+            <circle cx="62" cy="40" r="14" />
+          )}
+        </g>
       </g>
       <g opacity=".45" fill="#fff5d4">
         <path d="M0 26h14v-3h13v3h8v2h12v2H0zm94 3h8v-3h14v-2h11v3h6v3h10v1H94zm48-16h12v-3h13v3h8v2h25v2h-58Z" />
@@ -195,10 +201,22 @@ export function WorldArt({ name }: { name: PlanKey }) {
     </svg>
   )
 }
-export function Medal({ name }: { name: PlanKey }) {
-  const Icon = pictures[worlds[name].icon]
+export function Medal({ name, book }: { name: PlanKey; book?: import('../model.ts').Recipe }) {
+  const Icon = pictures[book?.icon || worlds[name].icon]
   return (
-    <span className="plan-medal" aria-hidden="true">
+    <span
+      className="plan-medal"
+      style={
+        book
+          ? {
+              color: 'var(--' + book.color + ')',
+              background: 'var(--paper)',
+              borderColor: 'var(--' + book.color + ')',
+            }
+          : undefined
+      }
+      aria-hidden="true"
+    >
       <Icon size={22} strokeWidth={2.4} />
     </span>
   )

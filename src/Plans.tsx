@@ -18,14 +18,18 @@ import {
   boardRows,
   matchRow,
   planKeys,
-  planRows,
+  tableRows,
+  tableWorld,
+  tableName,
+  type BoardKey,
+  type Difficulty,
+  isPlan,
   shortDays,
-  templates,
   weekdays,
   weeklyTarget,
   type Activity,
-  type PlanKey,
 } from '../model.ts'
+import { GalleryBar, LibraryActions, LevelChoice } from './Library'
 import { Dialog, LeaveButton, useLife } from './common'
 import { Medal, WorldArt, worlds } from './PlanWorld'
 import { feedback, prepareFeedback } from './feedback'
@@ -43,10 +47,13 @@ export function PlanLink() {
 
 export function PlanGallery() {
   const { user, today, open, plan, showPlan, previewPlan } = useLife()
-  const saved = planKeys.filter((key) => boardRows(user, key).some((a) => !a.archived))
+  const [difficulty, change] = useState<Difficulty>('classic')
+  const keys: BoardKey[] = [...(Object.keys(user.books || {}) as BoardKey[]), ...planKeys]
+  const saved = keys.filter((key) => boardRows(user, key).some((a) => !a.archived))
   return (
     <Dialog title="תבניות מעקב" close={() => open(null)}>
       <div className="plan-gallery">
+        <GalleryBar />
         {!!saved.length && (
           <div className="plan-library">
             <h3>הטבלאות שלי</h3>
@@ -56,39 +63,44 @@ export function PlanGallery() {
               </button>
               {saved.map((key) => (
                 <button key={key} aria-pressed={plan === key} onClick={() => showPlan(key)}>
-                  {templates[key]}
+                  {tableName(user, key)}
                 </button>
               ))}
             </div>
           </div>
         )}
-        <p>בוחרים תבנית ומרכיבים את השבוע במסך הבית.</p>
+        <LevelChoice value={difficulty} set={change} />
         <div className="plan-cards">
-          {planKeys.map((key) => {
-            const rows = planRows(key, today)
+          {keys.map((key) => {
+            const rows = tableRows(user, key, today, difficulty)
+            const world = tableWorld(user, key)
             return (
-              <button
-                key={key}
-                className="plan-card"
-                aria-label={'בניית טבלה · ' + templates[key]}
-                onClick={() => previewPlan(key)}
-              >
-                <span className="card-illustration">
-                  <WorldArt name={key} />
-                  <Medal name={key} />
-                  <span>{rows.length} פעילויות</span>
-                </span>
-                <strong>
-                  {templates[key]}
-                  <ChevronLeft size={16} />
-                </strong>
-                <small>
-                  {rows
-                    .slice(0, 3)
-                    .map((a) => a.name)
-                    .join(' · ')}
-                </small>
-              </button>
+              <div className="card-wrap" key={key}>
+                <button
+                  className="plan-card"
+                  aria-label={'בניית טבלה · ' + tableName(user, key)}
+                  onClick={() =>
+                    difficulty === 'own' ? open({ kind: 'book', source: key }) : previewPlan(key, difficulty)
+                  }
+                >
+                  <span className="card-illustration">
+                    <WorldArt name={world} />
+                    <Medal name={world} book={user.books?.[key]} />
+                    <span>{rows.length} פעילויות</span>
+                  </span>
+                  <strong>
+                    {tableName(user, key)}
+                    <ChevronLeft size={16} />
+                  </strong>
+                  <small>
+                    {rows
+                      .slice(0, 3)
+                      .map((a) => a.name)
+                      .join(' · ')}
+                  </small>
+                </button>
+                <LibraryActions source={key} />
+              </div>
             )
           })}
         </div>
@@ -96,13 +108,13 @@ export function PlanGallery() {
     </Dialog>
   )
 }
-export function BoardLabel({ name }: { name: PlanKey }) {
-  const { showPlan, open } = useLife()
+export function BoardLabel({ name }: { name: BoardKey }) {
+  const { showPlan, open, user } = useLife()
   return (
     <div className="board-label">
-      <button aria-label={'החלפת טבלה · ' + templates[name]} onClick={() => open({ kind: 'plans' })}>
-        <Medal name={name} />
-        {templates[name]}
+      <button aria-label={'החלפת טבלה · ' + tableName(user, name)} onClick={() => open({ kind: 'plans' })}>
+        <Medal name={tableWorld(user, name)} book={user.books?.[name]} />
+        <span className="board-title">{tableName(user, name)}</span>
         <ChevronDown size={15} />
       </button>
       <button onClick={() => showPlan(null)}>
@@ -128,13 +140,16 @@ function SparkBurst() {
     </span>
   )
 }
-type Props = { template: PlanKey; registered?: boolean; cancel: () => void }
-export function PlanWorkshop({ template, registered, cancel }: Props) {
+type Props = { template: BoardKey; difficulty?: Difficulty; registered?: boolean; cancel: () => void }
+export function PlanWorkshop({ template, registered, cancel, difficulty }: Props) {
   const { user, today, busy, act, open, showPlan } = useLife()
-  const entries = planRows(template, today)
+  const entries = tableRows(user, template, today, difficulty)
   const saved = user.boards?.[template]
   const [schedule, setSchedule] = useState(() =>
-    entries.map((row) => ({ on: !saved || !!saved[row.icon], days: row.days })),
+    entries.map((row) => ({
+      on: !saved || (isPlan(template) && !!difficulty && difficulty !== 'classic') || !!saved[row.id],
+      days: row.days,
+    })),
   )
   const reduced =
     user.prefs?.skipBuild ||
@@ -161,8 +176,9 @@ export function PlanWorkshop({ template, registered, cancel }: Props) {
   ]
     .filter(Boolean)
     .join(' · ')
-  const title = templates[template]
-  const theme = worlds[template]
+  const title = tableName(user, template)
+  const world = tableWorld(user, template)
+  const theme = worlds[world]
   useEffect(() => {
     stage.current?.focus({ preventScroll: true })
     if (user.prefs?.tones) prepareFeedback()
@@ -198,8 +214,8 @@ export function PlanWorkshop({ template, registered, cancel }: Props) {
   }
   async function save() {
     if (busy || !selected.length) return
-    const items = selected.map((r) => ({ icon: r.row.icon, days: r.days, existing: r.existing?.id }))
-    if (registered || (await act({ op: 'buildPlan', key: template, items }, 'הטבלה נשמרה')))
+    const items = selected.map((r) => ({ icon: r.row.id, days: r.days, existing: r.existing?.id }))
+    if (registered || (await act({ op: 'buildPlan', key: template, items, difficulty }, 'הטבלה נשמרה')))
       showPlan(template)
   }
   const status = !step
@@ -223,10 +239,10 @@ export function PlanWorkshop({ template, registered, cancel }: Props) {
     >
       <header className="quest">
         <div className="quest-scene">
-          <WorldArt name={template} />
+          <WorldArt name={world} />
         </div>
         <div className="quest-badge">
-          <Medal name={template} />
+          <Medal name={world} book={user.books?.[template]} />
           {finished && <SparkBurst />}
         </div>
         <div className="quest-info">
@@ -259,7 +275,7 @@ export function PlanWorkshop({ template, registered, cancel }: Props) {
             aria-valuemax={total}
           >
             {entries.map((r, i) => (
-              <i className={step > i ? 'charged' : ''} key={r.icon} />
+              <i className={step > i ? 'charged' : ''} key={r.id} />
             ))}
           </div>
           <div className="quest-count" aria-live="polite">
@@ -298,7 +314,7 @@ export function PlanWorkshop({ template, registered, cancel }: Props) {
             </button>
           ) : (
             <div
-              key={row.icon}
+              key={row.id}
               className={'build-row plan-member' + (on ? '' : ' left-out') + (fixed ? ' linked' : '')}
               style={{ '--tint': 'var(--' + item.color + ',var(--brand))' } as CSSProperties}
             >
