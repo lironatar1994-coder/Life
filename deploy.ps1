@@ -11,7 +11,7 @@ npm.cmd run build
 Assert-Success 'Build'
 npm.cmd run test:ui
 Assert-Success 'Browser tests'
-git add -- .gitattributes .gitignore deploy.ps1 deploy README.md Open-Ketzev.cmd dev.mjs index.html model.ts package*.json public server src tests tsconfig.json
+git add -- AGENTS.md .gitattributes .gitignore deploy.ps1 deploy README.md Open-Ketzev.cmd dev.mjs index.html model.ts package*.json public server src tests tsconfig.json
 Assert-Success 'Stage release'
 git diff --cached --quiet
 if ($LASTEXITCODE -eq 1) {git commit -m $Message; Assert-Success 'Commit'}

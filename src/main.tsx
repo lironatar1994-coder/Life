@@ -20,6 +20,7 @@ import './style.css'
 import './extras.css'
 import './responsive.css'
 import './personal.css'
+import './optional.css'
 import { defaultLayout, keyOf, partsAt, statsFor, sum, type Account, type Period } from '../model.ts'
 import {
   brand,

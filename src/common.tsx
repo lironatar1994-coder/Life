@@ -61,6 +61,7 @@ export type View = 'track' | 'stats' | 'journal'
 export type Modal =
   | { kind: 'entry'; id: string; day: string }
   | { kind: 'activity'; id?: string; tracking?: Tracking }
+  | { kind: 'extras' | 'order' }
   | { kind: 'layout' | 'selectCounter' | 'tools' }
   | { kind: 'history'; id: string }
   | { kind: 'settings' | 'manage' | 'password' | 'select' | 'profile' }

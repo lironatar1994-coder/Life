@@ -21,6 +21,16 @@ const time = new Date(2026, 11, 18, 23, 59, 50).getTime()
 const today = keyOf(new Date(time))
 const tomorrow = '2026-12-19'
 const apply = (u, op, sec, props = {}) => mutate(u, { op, ...props }, time + sec * 1000)
+test('ordering is opt-in and rejects duplicate or foreign ids', () => {
+  const u = fresh('test', today)
+  const ids = u.activities.map((x) => x.id)
+  assert.throws(() => apply(u, 'order', 0, { ids }))
+  apply(u, 'feature', 0, { key: 'order', enabled: true })
+  assert.throws(() => apply(u, 'order', 0, { ids: ids.map(() => ids[0]) }))
+  assert.throws(() => apply(u, 'order', 0, { ids: ['extra', ...ids.slice(1)] }))
+  apply(u, 'order', 0, { ids: ids.reverse() })
+  assert.equal(u.activities[0].id, ids[0])
+})
 test('New accounts have neutral defaults and optional templates', () => {
   const demo = fresh('demo', today, true)
   const general = fresh('name', today)

@@ -1,3 +1,4 @@
+import { Extras, Order } from './Extras'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import {
   Archive,
@@ -16,6 +17,7 @@ import {
   Plus,
   RotateCcw,
   Settings2,
+  Blocks,
 } from 'lucide-react'
 import { Customize, ToolsMenu } from './Tools'
 import {
@@ -579,6 +581,11 @@ function Settings({ kind, close }: { kind: string; close: Close }) {
           התאמת המסך
           <ChevronLeft />
         </button>
+        <button onClick={() => open({ kind: 'extras' })}>
+          <Blocks />
+          תוספות אישיות
+          <ChevronLeft />
+        </button>
         <button onClick={() => open({ kind: 'manage' })}>
           <ListChecks />
           ניהול פעילויות
@@ -664,6 +671,8 @@ function History({ id, close }: { id: string; close: Close }) {
 export function Dialogs({ modal: m }: { modal: Modal }) {
   const { user, act, open, busy, play } = useLife()
   const close = () => open(null)
+  if (m.kind === 'extras') return <Extras />
+  if (m.kind === 'order') return <Order />
   if (m.kind === 'layout') return <Customize close={close} />
   if (m.kind === 'tools') return <ToolsMenu close={close} />
   if (m.kind === 'selectCounter')

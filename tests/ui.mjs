@@ -176,6 +176,26 @@ try {
   await page.locator('.counter-value').getByText('1 / 20').waitFor()
   await click('הפחתה מהמונה')
   await page.locator('.counter-value').getByText('0 / 20').waitFor()
+  const extras = async () => {
+    await click('הגדרות')
+    await click('תוספות אישיות')
+  }
+  await extras()
+  const toggle = async (name) => modal.getByRole('checkbox', { name, exact: true }).click()
+  await toggle('סידור פעילויות')
+  await click('שינוי הסדר')
+  const handles = modal.locator('.handle')
+  const first = await handles.first().boundingBox(),
+    second = await handles.nth(1).boundingBox()
+  await page.mouse.move(first.x + 8, first.y + 10)
+  await page.mouse.down()
+  await page.mouse.move(second.x + 8, second.y + 10, { steps: 6 })
+  await page.mouse.up()
+  await click('שמירת הסדר')
+  await waitClose()
+  await page.reload()
+  assert.equal(await page.locator('.activity-text strong').first().textContent(), 'הליכה')
+  console.log('optional drag and persisted order OK')
   assert.deepEqual(errors, [])
   console.log('16 widths and browser error checks OK')
 } finally {

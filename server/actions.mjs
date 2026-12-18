@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import {
+  featureNames,
   defaultLayout,
   counted as tracksCount,
   timed,
@@ -48,6 +49,27 @@ export function mutate(data, body, now) {
     data.timer = null
   }
   switch (op) {
+    case 'feature': {
+      check(featureNames.includes(body.key) && typeof body.enabled === 'boolean')
+      data.features ??= {}
+      data.features[body.key] = body.enabled
+      return
+    }
+    case 'order': {
+      const active = new Map(data.activities.filter((x) => !x.archived).map((x) => [x.id, x]))
+      const ids = body.ids
+      check(
+        data.features?.order &&
+          Array.isArray(ids) &&
+          ids.length === active.size &&
+          new Set(ids).size === active.size &&
+          ids.every((key) => active.has(key)),
+        'רשימת הפעילויות השתנתה. יש לפתוח את הסידור מחדש',
+      )
+      let i = 0
+      data.activities = data.activities.map((x) => (x.archived ? x : active.get(ids[i++])))
+      return
+    }
     case 'layout': {
       const { tool, summary, streak, graph, hebrew } = body
       check(['timer', 'tasks', 'progress', 'count'].includes(tool) && ['time', 'progress'].includes(graph))

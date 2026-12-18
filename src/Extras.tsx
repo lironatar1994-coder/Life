@@ -1,0 +1,139 @@
+import { useState } from 'react'
+import { GripVertical, ArrowUp, ArrowDown, ArrowLeft, ListOrdered } from 'lucide-react'
+import { Badge, Dialog, useLife } from './common'
+import type { Feature } from '../model.ts'
+
+const features = {
+  order: { icon: ListOrdered, name: 'סידור פעילויות', hint: 'גרירה או הזזה בחצים לפי סדר עדיפות' },
+}
+export function Extras() {
+  const { user, open, act, busy } = useLife()
+  const enabled = user.features ?? {}
+  return (
+    <Dialog title="תוספות אישיות" close={() => open(null)}>
+      <div className="customize extras">
+        {(Object.keys(features) as Feature[]).map((key) => {
+          const { name, hint, icon: Icon } = features[key]
+          return (
+            <section key={key}>
+              <label className="tick">
+                <Icon size={20} />
+                <span>
+                  {name}
+                  <small>{hint}</small>
+                </span>
+                <input
+                  type="checkbox"
+                  disabled={busy}
+                  checked={!!enabled[key]}
+                  aria-label={name}
+                  onChange={(e) => act({ op: 'feature', key, enabled: e.target.checked })}
+                />
+              </label>
+              {enabled[key] && key === 'order' && (
+                <button className="text-btn" onClick={() => open({ kind: 'order' })}>
+                  שינוי הסדר
+                  <ArrowLeft size={15} />
+                </button>
+              )}
+            </section>
+          )
+        })}
+      </div>
+    </Dialog>
+  )
+}
+
+export function Order() {
+  const { user, open, act, busy } = useLife()
+  const [items, setItems] = useState(() => user.activities.filter((a) => !a.archived))
+  const [drag, setDrag] = useState<{ from: number; to: number } | null>(null)
+  const back = () => open({ kind: 'extras' })
+  function move(from: number, to: number) {
+    if (from === to || to < 0 || to >= items.length) return
+    const next = [...items]
+    const [picked] = next.splice(from, 1)
+    next.splice(to, 0, picked)
+    setItems(next)
+  }
+  return (
+    <Dialog title="סדר הפעילויות" close={back}>
+      <div className="form">
+        <p>אפשר לגרור את הידית או להזיז פעילות בחצים.</p>
+        <div className="sort-list">
+          {items.map((a, i) => (
+            <div
+              key={a.id}
+              className={
+                drag?.from === i ? 'picked' : drag?.to === i ? (i < drag.from ? 'before' : 'after') : ''
+              }
+            >
+              <span
+                className="handle"
+                aria-hidden="true"
+                onPointerDown={(e) => {
+                  if (!e.isPrimary || e.button !== 0) return
+                  e.currentTarget.setPointerCapture(e.pointerId)
+                  setDrag({ from: i, to: i })
+                }}
+                onPointerMove={(e) => {
+                  if (!e.currentTarget.hasPointerCapture(e.pointerId)) return
+                  const list = e.currentTarget.closest('.sort-list')!
+                  const bounds = list.getBoundingClientRect()
+                  if (e.clientY < bounds.top + 16) list.scrollTop -= 14
+                  if (e.clientY > bounds.bottom - 16) list.scrollTop += 14
+                  const index = Array.from(list.children).findIndex(
+                    (x) => e.clientY < x.getBoundingClientRect().bottom,
+                  )
+                  setDrag({ from: i, to: index < 0 ? items.length - 1 : index })
+                }}
+                onPointerCancel={() => setDrag(null)}
+                onPointerUp={(e) => {
+                  if (drag && e.currentTarget.hasPointerCapture(e.pointerId)) {
+                    move(i, drag.to)
+                    setDrag(null)
+                  }
+                }}
+              >
+                <GripVertical size={20} />
+              </span>
+              <Badge item={a} />
+              <span className="sort-name">{a.name}</span>
+              <button
+                className="icon"
+                disabled={!i}
+                aria-label={'העלאה · ' + a.name}
+                onClick={() => move(i, i - 1)}
+              >
+                <ArrowUp />
+              </button>
+              <button
+                className="icon"
+                disabled={i === items.length - 1}
+                aria-label={'הורדה · ' + a.name}
+                onClick={() => move(i, i + 1)}
+              >
+                <ArrowDown />
+              </button>
+            </div>
+          ))}
+        </div>
+        {items.length ? (
+          <button
+            className="primary"
+            disabled={busy}
+            onClick={async () => {
+              if (await act({ op: 'order', ids: items.map((a) => a.id) }, 'הסדר נשמר')) open(null)
+            }}
+          >
+            שמירת הסדר
+          </button>
+        ) : (
+          <button className="primary" onClick={() => open({ kind: 'activity' })}>
+            הוספת פעילות
+          </button>
+        )}
+      </div>
+    </Dialog>
+  )
+}
