@@ -1,3 +1,4 @@
+import { PlanGallery, PlanLink } from './Plans'
 import { AlertList } from './Reminders'
 import { Instant, Yesterday, autofill, draftKey } from './Instant'
 import { Measurements } from './Measurements'
@@ -31,6 +32,7 @@ import {
 import { Customize, ToolsMenu } from './Tools'
 import {
   weeklyTarget,
+  boardRows,
   templates,
   timed,
   counted,
@@ -109,6 +111,7 @@ export function Auth({
 }) {
   const [reg, register] = useState(mode === 'register')
   const [template, setTemplate] = useState('general')
+  const [chosen, setChosen] = useState(false)
   const [name, setName] = useState('')
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -120,6 +123,7 @@ export function Auth({
           password: form.get(reg ? 'password' : 'current'),
           copy: template === 'copy' && reg,
           template,
+          chosen,
         },
         reg ? 'החשבון נוצר בהצלחה' : 'טוב שחזרת',
         reg ? 'register' : 'login',
@@ -147,7 +151,14 @@ export function Auth({
       {reg && (
         <label>
           איך להתחיל?
-          <select aria-label="תבנית התחלה" value={template} onChange={(e) => setTemplate(e.target.value)}>
+          <select
+            aria-label="תבנית התחלה"
+            value={template}
+            onChange={(e) => {
+              setTemplate(e.target.value)
+              setChosen(true)
+            }}
+          >
             {Object.entries(templates).map(([id, label]) => (
               <option value={id} key={id}>
                 {label}
@@ -462,7 +473,7 @@ function EditActivity({
   close: Close
   initial?: Activity['tracking']
 }) {
-  const { user, act, open, today } = useLife()
+  const { user, act, open, today, plan } = useLife()
   const a = user.activities.find((x) => x.id === (id || copyFrom))
   const [tracking, setTracking] = useState(a?.tracking ?? initial ?? 'timer')
   const [icon, setIcon] = useState<Activity['icon']>(a?.icon || 'target')
@@ -478,6 +489,7 @@ function EditActivity({
       await act(
         {
           op: 'activity',
+          board: !id && plan ? plan : undefined,
           id,
           copyFrom,
           name,
@@ -499,7 +511,9 @@ function EditActivity({
   }
   return (
     <Dialog title={copyFrom ? 'שכפול פעילות' : a ? 'עריכת פעילות' : 'הוספת פעילות'} close={close}>
+      {!a && <PlanLink />}
       <form className="form" onSubmit={submit}>
+        {!id && plan && <small>הפעילות תתווסף גם לטבלה ״{templates[plan]}״</small>}
         <label>
           שם הפעילות
           <span className="input-icon">
@@ -818,7 +832,7 @@ function History({ id, close }: { id: string; close: Close }) {
   )
 }
 export function Dialogs({ modal: m }: { modal: Modal }) {
-  const { user, act, open, busy, play } = useLife()
+  const { user, act, open, busy, play, plan } = useLife()
   const close = () => open(null)
   if (
     m.kind === 'advanced' ||
@@ -829,6 +843,7 @@ export function Dialogs({ modal: m }: { modal: Modal }) {
     m.kind === 'mobile'
   )
     return <PreferencesDialog kind={m.kind} />
+  if (m.kind === 'plans') return <PlanGallery />
   if (m.kind === 'studio') return <Studio />
   if (m.kind === 'styles' || m.kind === 'welcome') return <Styles first={m.kind === 'welcome'} />
   if (m.kind === 'watchInfo') return <WatchInfo />
@@ -885,11 +900,13 @@ export function Dialogs({ modal: m }: { modal: Modal }) {
     return <EditActivity id={m.id} copyFrom={m.copyFrom} initial={m.tracking} close={close} />
   if (m.kind === 'auth')
     return <Auth mode={m.mode} act={act} close={close} busy={busy} guest={!user.username} />
-  if (m.kind === 'select')
+  if (m.kind === 'select') {
+    const scoped = plan && !user.timer ? boardRows(user, plan) : []
+    const list = scoped.some((a) => !a.archived && timed(a)) ? scoped : user.activities
     return (
       <Dialog title="בחירת פעילות לסטופר" close={close}>
         <div className="menu">
-          {user.activities
+          {list
             .filter((a) => !a.archived && timed(a))
             .map((a) => (
               <button
@@ -921,6 +938,7 @@ export function Dialogs({ modal: m }: { modal: Modal }) {
         </div>
       </Dialog>
     )
+  }
   if (m.kind === 'switch' || m.kind === 'discard') {
     const discard = m.kind === 'discard'
     return (

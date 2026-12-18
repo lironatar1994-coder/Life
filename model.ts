@@ -113,6 +113,7 @@ export const switches = [
   'dockWatch',
   'directRows',
   'switchSwipe',
+  'skipBuild',
   'quietUI',
   'rememberQueries',
   'hideTool',
@@ -312,7 +313,7 @@ export const prefGroups = {
     'swipeRows',
     'launch',
   ],
-  feedback: ['quietUI', 'messages', 'motion', 'vibrate', 'tones'],
+  feedback: ['skipBuild', 'quietUI', 'messages', 'motion', 'vibrate', 'tones'],
   watches: [
     'floatTimer',
     'timerEdit',
@@ -418,6 +419,7 @@ export function applyProfile<T extends Life>(data: T, profile?: DisplayProfile):
   }
 }
 export type Life = {
+  boards?: Partial<Record<PlanKey, Record<string, string>>>
   originalDesign?: Design
   priorScreens?: Partial<Record<'phone' | 'desktop', Design>>
   notes?: { id: string; day: string; text: string }[]
@@ -680,9 +682,20 @@ export const templates = {
   fitness: 'ספורט ובריאות',
   learning: 'לימודים ועבודה',
   prayer: 'תפילות ולימוד',
+  morning: 'בוקר בקצב שלי',
+  focus: 'עבודה עמוקה',
+  night: 'ערב רגוע',
+  home: 'בית מסודר',
+  reading: 'אתגר הקריאה',
+  creative: 'זמן ליצירה',
   empty: 'טבלה ריקה',
 }
-type Seed = [string, Activity['icon'], Activity['color'], Tracking?, number?, string?]
+export type PlanKey = Exclude<keyof typeof templates, 'empty'>
+export function isPlan(key: unknown): key is PlanKey {
+  return typeof key === 'string' && key !== 'empty' && Object.hasOwn(templates, key)
+}
+export const planKeys = Object.keys(templates).filter(isPlan)
+type Seed = [string, Activity['icon'], Activity['color'], Tracking?, number?, string?, number[]?]
 const general: Seed[] = [
   ['תכנון היום', 'dawn', 'amber', 'check'],
   ['הליכה', 'walk', 'orange'],
@@ -717,6 +730,74 @@ const presets: Record<keyof typeof templates, Seed[]> = {
     general[4],
     ['קריאת ספר', 'read', 'sky'],
   ],
+  morning: [
+    ['כוס מים בבוקר', 'water', 'sky', 'check'],
+    ['תנועה קלה', 'walk', 'orange'],
+    ['נשימות', 'heart', 'rose'],
+    ['ארוחת בוקר', 'apple', 'amber', 'check'],
+    general[0],
+  ],
+  focus: [
+    ['משימה מרכזית', 'target', 'amber', 'check', 1, undefined, [0, 1, 2, 3, 4]],
+    ['זמן בלי הסחות', 'phone', 'plum', 'timer', 1, undefined, [0, 1, 2, 3, 4]],
+    ['עבודה מרוכזת', 'work', 'blue', 'timer', 1, undefined, [0, 1, 2, 3, 4]],
+    ['הפסקות קצרות', 'coffee', 'orange', 'count', 3, 'הפסקות', [0, 1, 2, 3, 4]],
+    ['סיכום יום העבודה', 'pen', 'sky', 'check', 1, undefined, [0, 1, 2, 3, 4]],
+  ],
+  night: [
+    ['הכנה למחר', 'target', 'amber', 'check'],
+    ['זמן בלי מסכים', 'phone', 'purple'],
+    general[3],
+    ['דברים טובים מהיום', 'star', 'orange', 'count', 3, 'דברים'],
+    ['שעת שינה קבועה', 'moon', 'blue', 'check'],
+  ],
+  home: [
+    ['סידור הבית', 'house', 'blue'],
+    ['כיור נקי', 'water', 'sky', 'check'],
+    ['כביסה', 'sun', 'amber', 'check', 1, undefined, [0, 2, 4]],
+    ['תכנון קניות', 'apple', 'orange', 'check', 1, undefined, [3]],
+    ['ניקיון שבועי', 'star', 'purple', 'timer', 1, undefined, [5]],
+  ],
+  reading: [
+    ['בחירת ספר לשבוע', 'study', 'purple', 'check', 1, undefined, [0]],
+    general[3],
+    ['עמודים שקראתי', 'pen', 'amber', 'count', 10, 'עמודים'],
+    ['רעיון מהספר', 'star', 'rose', 'check'],
+  ],
+  creative: [
+    ['איסוף רעיונות', 'star', 'amber', 'count', 3, 'רעיונות'],
+    ['השראה', 'headphones', 'blue'],
+    ['תרגול יצירתי', 'pen', 'rose'],
+    ['עבודה על פרויקט', 'target', 'purple', 'timer', 1, undefined, [0, 2, 4]],
+    ['שיתוף יצירה', 'camera', 'orange', 'check', 1, undefined, [5]],
+  ],
+}
+export function planRows(template: keyof typeof templates, today: string): Activity[] {
+  return presets[template].map(([name, icon, color, tracking = 'timer', goal = 1, unit, days = allDays]) => ({
+    id: icon,
+    icon,
+    color,
+    name,
+    tracking,
+    goal,
+    unit,
+    days: [...days],
+    monthly: null,
+    since: today,
+  }))
+}
+export function matchRow(data: Life, key: PlanKey, row: Activity) {
+  const linked = data.boards?.[key]?.[row.icon]
+  const normalize = (s: string) => s.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase()
+  return (
+    (linked && data.activities.find((a) => !a.archived && a.id === linked)) ||
+    data.activities.find((a) => !a.archived && normalize(a.name) === normalize(row.name))
+  )
+}
+export function boardRows(data: Life, key: PlanKey) {
+  const byId = new Map(data.activities.map((a) => [a.id, a]))
+  const ids = new Set(Object.values(data.boards?.[key] || {}))
+  return Array.from(ids, (id) => byId.get(id)).filter((a): a is Activity => !!a)
 }
 export function fresh(
   name: string,
@@ -725,20 +806,7 @@ export function fresh(
   template: keyof typeof templates = 'general',
 ): Life {
   const since = demo ? addDays(today, -27) : today
-  const activities: Activity[] = (demo ? general : presets[template]).map(
-    ([name, icon, color, tracking = 'timer', goal = 1, unit]) => ({
-      id: icon,
-      icon,
-      color,
-      name,
-      tracking,
-      goal,
-      unit,
-      days: [...allDays],
-      monthly: null,
-      since,
-    }),
-  )
+  const activities = planRows(demo ? 'general' : template, since)
   const data: Life = {
     name,
     activities,

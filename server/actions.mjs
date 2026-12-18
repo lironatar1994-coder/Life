@@ -1,4 +1,7 @@
 import {
+  planRows,
+  matchRow,
+  isPlan,
   designKeys,
   currentDesign,
   styledDesign,
@@ -632,7 +635,52 @@ export function mutate(data, body, now, operationId) {
       if (data.log[day]?.[id] && !a.archived) data.lastActivity = id
       return
     }
+    case 'buildPlan': {
+      const { key, items } = body
+      check(isPlan(key))
+      const rows = planRows(key, today)
+      check(Array.isArray(items) && items.length > 0 && items.length <= rows.length)
+      const additions = []
+      const links = {}
+      const previous = data.boards?.[key]
+      for (const choice of items) {
+        const row = rows.find((r) => r.icon === choice?.icon)
+        check(row && !Object.hasOwn(links, row.icon))
+        const days = choice.days
+        check(
+          Array.isArray(days) &&
+            days.length >= 1 &&
+            days.length <= 7 &&
+            new Set(days).size === days.length &&
+            days.every((d) => allDays.includes(d)),
+        )
+        const current = matchRow(data, key, row)
+        check(
+          (choice.existing ?? null) === (current?.id ?? null),
+          'רשימת הפעילויות השתנתה. כדאי לבדוק את התוכנית שוב',
+          409,
+        )
+        if (current) {
+          links[row.icon] = current.id
+        } else {
+          // Offline replays must resolve each row to the same unique ID.
+          const id = operationId ? operationId + '-' + row.icon : randomUUID()
+          check(!data.activities.some((a) => a.id === id))
+          additions.push({ ...row, id, days: [...days].sort((a, b) => a - b) })
+          links[row.icon] = id
+        }
+      }
+      for (const [ref, activityId] of Object.entries(previous || {})) {
+        if (ref.startsWith('extra-') && !Object.values(links).includes(activityId)) links[ref] = activityId
+      }
+      data.activities.push(...additions)
+      data.boards ??= {}
+      data.boards[key] = links
+      if (!data.selected) data.selected = additions.find(timed)?.id || ''
+      return
+    }
     case 'activity': {
+      if (body.board !== undefined) check(!id && isPlan(body.board) && data.boards?.[body.board])
       const { days, monthly, icon, color } = body
       check(!id || a)
       check(icons.includes(icon) && colors.includes(color))
@@ -682,6 +730,7 @@ export function mutate(data, body, now, operationId) {
           item.reminderSince = now
         }
         data.activities.push(item)
+        if (body.board) data.boards[body.board]['extra-' + item.id] = item.id
         if (tracking === 'count') data.counterId = item.id
       }
       if (!data.activities.some((x) => x.id === data.selected && !x.archived && timed(x)))

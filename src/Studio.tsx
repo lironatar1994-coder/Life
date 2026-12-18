@@ -1,3 +1,4 @@
+import { PlanLink } from './Plans'
 import { useState, useRef } from 'react'
 import {
   ArrowDown,
@@ -53,6 +54,7 @@ export function Styles({ first }: { first: boolean }) {
             ? 'אפשר לדלג ולבחור בהמשך דרך ההגדרות.'
             : 'הפעילויות והיומן נשמרים. אפשר לחזור לפריסה המקורית.'}
         </p>
+        {first && <PlanLink />}
         {styles.map(([key, label, hint, Icon]) => (
           <button
             className="area-row"

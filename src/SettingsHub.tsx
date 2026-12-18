@@ -96,6 +96,7 @@ function sections(user: Account): Record<SectionId, Link[]> {
     ],
     mobile: [],
     activities: [
+      ['תבניות מעקב', { kind: 'plans' }, 'טמפלייטים טבלאות תוכניות ספורט תפילות לימוד שגרה'],
       [
         'ניהול פעילויות',
         { kind: 'manage' },

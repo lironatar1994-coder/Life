@@ -27,6 +27,7 @@ import './looks.css'
 import './mobile.css'
 import './more.css'
 import './refine.css'
+import './plans.css'
 import { addTarget, addLabels, YesterdayHint } from './Instant'
 import { initialPeriod, visualClasses } from './Preferences'
 import { prepareFeedback, feedback } from './feedback'
@@ -35,6 +36,10 @@ import { TimerPrompt } from './Time'
 import { ReminderBanner } from './Reminders'
 import { MoodButton } from './Mood'
 import {
+  boardRows,
+  isPlan,
+  timed,
+  type PlanKey,
   applyProfile,
   defaultLayout,
   dayAt,
@@ -72,6 +77,8 @@ function App() {
   const [view, setView] = useState<View>('track')
   const [period, setPeriod] = useState<Period>('week')
   const [anchor, setAnchor] = useState('')
+  const [selectedPlan, selectPlan] = useState<PlanKey | null>(null)
+  const [build, setBuild] = useState<{ key: PlanKey; registered?: boolean } | null>(null)
   const [modal, setModal] = useState<Modal | null>(null)
   const nav = useRef<{ modal: Modal; scroll: number; search?: string }[]>([])
   const returning = useRef(false)
@@ -195,6 +202,9 @@ function App() {
     if (next?.uid !== state.current?.uid) {
       open(null)
       setView('track')
+      setBuild(null)
+      const stored = next && localStorage.getItem('life-table-' + next.uid)
+      selectPlan(isPlan(stored) ? stored : null)
       setPeriod(initialPeriod(next))
       toast(null)
       setAnchor('')
@@ -298,7 +308,16 @@ function App() {
       if (endpoint === 'logout' || (body.op === 'pref' && body.key === 'rememberQueries' && !body.val))
         localStorage.removeItem('life-queries-' + user?.uid)
       sync(payload)
-      if (endpoint === 'register' && payload.user) setModal({ kind: 'welcome' })
+      if (endpoint === 'register' && payload.user) {
+        if (body.chosen && isPlan(body.template) && !body.copy) {
+          setModal(null)
+          setBuild({ key: body.template, registered: true })
+          selectPlan(body.template)
+          localStorage.setItem('life-table-' + payload.user.uid, body.template)
+          setPeriod('week')
+          message = undefined
+        } else setModal({ kind: 'welcome' })
+      }
       if (
         payload.user &&
         (body.op === 'style' ||
@@ -410,6 +429,7 @@ function App() {
     }
   }
   function go(v: View, p: Period = v === 'track' ? initialPeriod(user) : 'week', day: string = today) {
+    setBuild(null)
     setView(v)
     setDate(day, p)
   }
@@ -436,7 +456,35 @@ function App() {
   }
   const guest = !user.username
   const phoneHome = user.prefs?.phoneHome
-  const progress = stats.progress(today)
+  const members = selectedPlan ? boardRows(user, selectedPlan) : []
+  const plan = members.some((a) => !a.archived) ? selectedPlan : null
+  const idleDefault =
+    plan &&
+    !build &&
+    view === 'track' &&
+    !user.timer &&
+    !members.some((a) => a.id === user.selected && !a.archived)
+      ? members.find((a) => !a.archived && timed(a))
+      : undefined
+  const homeUser = idleDefault ? { ...user, selected: idleDefault.id } : user
+  const scoped = plan ? { ...homeUser, activities: members } : user
+  const tableStats = plan ? statsFor(scoped, live, now) : stats
+  const progress = (view === 'track' ? tableStats : stats).progress(today)
+  function backHome() {
+    open(null)
+    setView('track')
+    setAnchor('')
+    setPeriod('week')
+    requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: 'instant' }))
+  }
+  function showPlan(key: PlanKey | null) {
+    backHome()
+    setBuild(null)
+    selectPlan(key)
+    if (!build) toast(null)
+    if (key) localStorage.setItem('life-table-' + user!.uid, key)
+    else localStorage.removeItem('life-table-' + user!.uid)
+  }
   const addLabel = user.prefs?.fastAdd ? addLabels[user.options?.primary || 'menu'] : 'הוספת פעילות'
   const addProps = {
     'aria-label': addLabel,
@@ -465,8 +513,15 @@ function App() {
   return (
     <Context.Provider
       value={{
-        user,
+        user: homeUser,
         connection,
+        plan: view === 'track' && !build ? plan : null,
+        previewPlan: (key) => {
+          backHome()
+          toast(null)
+          setBuild({ key })
+        },
+        showPlan,
         stats,
         elapsed: sum(Object.values(live)),
         busy,
@@ -490,6 +545,7 @@ function App() {
           modal?.kind === 'category' ||
           modal?.kind === 'mobile' ||
           modal?.kind === 'styles' ||
+          modal?.kind === 'plans' ||
           modal?.kind === 'studio',
         formError,
       }}
@@ -507,6 +563,7 @@ function App() {
                   aria-label={label}
                   aria-current={view === key ? 'page' : undefined}
                   onClick={() => {
+                    if (key === 'track' && build) setBuild(null)
                     if ((user.prefs?.retap || phoneHome) && key === 'track' && view === 'track') {
                       setDate(today)
                       window.scrollTo({ top: 0 })
@@ -576,7 +633,7 @@ function App() {
             </div>
           </div>
         </header>
-        <main className="wrap">
+        <main className={'wrap' + (view === 'track' && build ? ' creating-table' : '')}>
           <div className="intro">
             <div>
               {(view !== 'track' || !user.prefs?.hideHello) && (
@@ -648,12 +705,22 @@ function App() {
             )}
             {view !== 'track' && <Stopwatch compact />}
           </div>
-          {view === 'track' && <YesterdayHint />}
-          {view === 'track' ? <Tracker /> : view === 'stats' ? <Reports /> : <Journal />}
+          {view === 'track' && !build && <YesterdayHint />}
+          {view === 'track' ? (
+            <Tracker
+              build={build}
+              cancel={() => setBuild(null)}
+              scope={{ user: scoped, stats: tableStats }}
+            />
+          ) : view === 'stats' ? (
+            <Reports />
+          ) : (
+            <Journal />
+          )}
         </main>
         {!modal && alertKey && ack !== alertKey && <TimerPrompt close={() => setAck(alertKey)} />}
         {modal && <Dialogs modal={modal} key={JSON.stringify(modal)} />}
-        {!modal && !notice && user.features?.reminders && <ReminderBanner key={user.uid} />}
+        {!build && !modal && !notice && user.features?.reminders && <ReminderBanner key={user.uid} />}
         {notice && (
           <div className={'toast' + (notice.error ? ' danger' : '')} role="status">
             {notice.error ? <CircleAlert /> : <Check />}

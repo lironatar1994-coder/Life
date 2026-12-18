@@ -1,3 +1,4 @@
+import { PlanLink } from './Plans'
 import { useState } from 'react'
 import { Plus, Check, Play, NotebookPen, Clock3, ListChecks, Tally5, ChevronLeft } from 'lucide-react'
 import {
@@ -146,6 +147,7 @@ export function Instant({ modal }: { modal: Extract<Modal, { kind: 'instant' }> 
       title={action === 'menu' ? 'הוספה מהירה' : addLabels[action]}
       close={close}
     >
+      {action === 'menu' && <PlanLink />}
       {action === 'menu' ? (
         <div className="instant-grid">
           {(user.options?.add || addActions).map((k) => {

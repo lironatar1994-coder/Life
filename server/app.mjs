@@ -6,7 +6,7 @@ import { mkdirSync, readFileSync, readdirSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, extname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { fresh, keyOf, templates } from '../model.ts'
+import { fresh, keyOf, templates, isPlan } from '../model.ts'
 import { dueAlerts, reminderService } from './reminders.mjs'
 import { check, mutate, value } from './actions.mjs'
 
@@ -212,6 +212,9 @@ export function createApp(file = process.env.KETZEV_DB || dbPath) {
                   : 'general',
               )
         data.name = name
+        if (body.chosen && !body.copy && isPlan(body.template)) {
+          data.boards = { [body.template]: Object.fromEntries(data.activities.map((a) => [a.icon, a.id])) }
+        }
         db.prepare('INSERT INTO users(id,username,salt,password,data) VALUES(?,?,?,?,?)').run(
           uid,
           username,

@@ -17,6 +17,7 @@ import {
   ListChecks,
   CirclePause,
 } from 'lucide-react'
+import { PlanWorkshop, BoardLabel, PlanLink } from './Plans'
 import { TodayTool } from './Today'
 import { runTap, Shortcuts } from './Shortcuts'
 import { DailyTool } from './Daily'
@@ -26,6 +27,9 @@ import { Fragment, useState, useRef, useEffect } from 'react'
 import {
   blockOrders,
   type Tool,
+  type PlanKey,
+  type Stats,
+  type Account,
   defaultLayout,
   shift,
   remaining,
@@ -49,7 +53,7 @@ import {
   type Activity,
 } from '../model.ts'
 import { Counter, Tasks, Progress, ToolTitle } from './Tools'
-import { Badge, fullDate, PeriodBar, pictures, shortDate, useLife } from './common'
+import { Context, Badge, fullDate, PeriodBar, pictures, shortDate, useLife } from './common'
 
 export function Stopwatch({ compact = false }: { compact?: boolean }) {
   const { user, act, elapsed, play, open, busy, today: ctxToday } = useLife()
@@ -885,6 +889,7 @@ export function Grid() {
       {!activities.length && !hasActive && (
         <div className="empty empty-start">
           <p>אחרי מה נעקוב היום?</p>
+          <PlanLink />
           <button className="primary" onClick={() => open({ kind: 'activity' })}>
             הוספת פעילות ראשונה
           </button>
@@ -941,8 +946,18 @@ function Month() {
     </div>
   )
 }
-export function Tracker() {
-  const { period, user, anchor, setDate } = useLife()
+export function Tracker({
+  build,
+  cancel,
+  scope,
+}: {
+  build: { key: PlanKey; registered?: boolean } | null
+  cancel: () => void
+  scope: { user: Account; stats: Stats }
+}) {
+  const ctx = useLife()
+  const { period, user, anchor, setDate, plan } = ctx
+  const table = { ...ctx, ...scope }
   const finger = useRef<{ x: number; y: number } | null>(null)
   const swiping = !!user.prefs?.swipe && period === 'week'
   const chart = !user.prefs?.hideChart && !user.prefs?.bare
@@ -951,12 +966,14 @@ export function Tracker() {
     : user.prefs?.bare || user.prefs?.hideTool
       ? 'none'
       : (user.layout ?? defaultLayout).tool
-  const board = !user.prefs?.hideBoard || user.prefs?.bare || (!chart && tool === 'none')
+  const board = !!build || !!plan || !user.prefs?.hideBoard || user.prefs?.bare || (!chart && tool === 'none')
   const order = blockOrders[user.prefs?.order || 'default']
   return (
     <div
       className={[
         'dashboard',
+        build && 'building',
+        plan && 'viewing-plan',
         !board && 'no-board',
         (user.prefs?.dockWatch ||
           user.prefs?.phoneHome ||
@@ -978,32 +995,47 @@ export function Tracker() {
         } as React.CSSProperties
       }
     >
-      {board && (
-        <section
-          className={'panel board' + (swiping ? ' can-swipe' : '')}
-          aria-label="טבלת מעקב"
-          onTouchStart={(ev) => {
-            const t = ev.touches[0]
-            finger.current = swiping && ev.touches.length === 1 ? { x: t.clientX, y: t.clientY } : null
-          }}
-          onTouchCancel={() => (finger.current = null)}
-          onTouchEnd={(ev) => {
-            const start = finger.current
-            finger.current = null
-            if (!start || !swiping || ev.touches.length) return
-            const dx = ev.changedTouches[0].clientX - start.x
-            const dy = ev.changedTouches[0].clientY - start.y
-            if (Math.abs(dx) > 55 && Math.abs(dx) > 2.2 * Math.abs(dy))
-              setDate(shift(anchor, 'week', dx > 0 ? 1 : -1))
-          }}
-        >
-          <PeriodBar />
-          {period === 'month' ? <Month /> : <Grid key={anchor + period + String(user.prefs?.delayDone)} />}
-        </section>
+      {build ? (
+        <PlanWorkshop key={build.key} template={build.key} registered={build.registered} cancel={cancel} />
+      ) : (
+        board && (
+          <Context.Provider value={table}>
+            <section
+              className={'panel board' + (swiping ? ' can-swipe' : '')}
+              aria-label="טבלת מעקב"
+              onTouchStart={(ev) => {
+                const t = ev.touches[0]
+                finger.current = swiping && ev.touches.length === 1 ? { x: t.clientX, y: t.clientY } : null
+              }}
+              onTouchCancel={() => (finger.current = null)}
+              onTouchEnd={(ev) => {
+                const start = finger.current
+                finger.current = null
+                if (!start || !swiping || ev.touches.length) return
+                const dx = ev.changedTouches[0].clientX - start.x
+                const dy = ev.changedTouches[0].clientY - start.y
+                if (Math.abs(dx) > 55 && Math.abs(dx) > 2.2 * Math.abs(dy))
+                  setDate(shift(anchor, 'week', dx > 0 ? 1 : -1))
+              }}
+            >
+              {plan && <BoardLabel name={plan} />}
+              <PeriodBar />
+              {period === 'month' ? (
+                <Month />
+              ) : (
+                <Grid key={anchor + period + String(user.prefs?.delayDone)} />
+              )}
+            </section>
+          </Context.Provider>
+        )
       )}
       <aside>
         <MainTool tool={tool} />
-        {chart && <Chart />}
+        {chart && (
+          <Context.Provider value={table}>
+            <Chart />
+          </Context.Provider>
+        )}
       </aside>
     </div>
   )

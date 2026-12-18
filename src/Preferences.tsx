@@ -45,6 +45,7 @@ export const names: Record<SwitchKey, string> = {
   dockWatch: 'הצמדת הסטופר מעל הניווט',
   directRows: 'פעולות ישירות בטבלה',
   switchSwipe: 'החלקה בין סטופרים פעילים',
+  skipBuild: 'דילוג על הנפשת התבניות',
   quietUI: 'משוב קצר לסימונים',
   rememberQueries: 'שמירת חיפושים אחרונים במכשיר',
   hideTool: 'הסתרת הכלי הראשי',
@@ -363,6 +364,7 @@ export function PreferencesDialog({ kind }: { kind: Page }) {
               <PrefSwitch name="quietUI" />
               <Picker name="messages" />
               <Picker name="motion" />
+              {prefs?.motion !== 'reduce' && <PrefSwitch name="skipBuild" />}
             </section>
             <section>
               <PrefSwitch name="vibrate" />
@@ -490,6 +492,7 @@ export function SettingsHome({ searchText = '' }: { searchText?: string }) {
       ListChecks,
       [
         ['לחיצות וקיצורים', { kind: 'taps' }, 'קיצורי דרך פעולה מרחק הליכה דחיית משימות'],
+        ['תבניות מעקב', { kind: 'plans' }, 'טמפלייטים טבלאות תוכניות'],
         ['ניהול פעילויות', { kind: 'manage' }, 'תדירות ארכיון עריכה'],
         ['שגרת היום', { kind: 'daily' }, 'לחיצה דילוג חופשה'],
         ['תוספות אישיות', { kind: 'extras' }, 'סידור שבועי מצב רוח'],
