@@ -1,0 +1,206 @@
+import { createServer } from 'node:http'
+import { DatabaseSync } from 'node:sqlite'
+import { createHash, randomBytes, randomUUID, scrypt, timingSafeEqual } from 'node:crypto'
+import { promisify } from 'node:util'
+import { mkdirSync, readFileSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { dirname, extname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { fresh, keyOf } from '../model.ts'
+import { check, mutate, value } from './actions.mjs'
+
+const dist = fileURLToPath(new URL('../dist/', import.meta.url))
+const dbPath = join(process.env.LOCALAPPDATA || join(homedir(), '.local', 'share'), 'Ketzev', 'life.sqlite')
+const mime = {
+  '.txt': 'text/plain',
+  '.js': 'text/javascript',
+  '.html': 'text/html',
+  '.css': 'text/css',
+  '.woff2': 'font/woff2',
+  '.svg': 'image/svg+xml',
+}
+const derive = promisify(scrypt)
+const digest = (text) => createHash('sha256').update(text).digest('hex')
+const hash = (password, salt) =>
+  derive(password, salt, 64, { N: 32768, r: 8, p: 3, maxmem: 64 * 1024 * 1024 })
+const ttl = 30 * 86400000
+const origin = process.env.KETZEV_ORIGIN
+const cookieOptions = (origin ? 'Path=/life/; Secure' : 'Path=/') + '; HttpOnly; SameSite=Strict'
+
+function passwordOf(p) {
+  check(typeof p === 'string' && p.trim().length >= 8 && p.length <= 128, 'הסיסמה צריכה להכיל 8 עד 128 תווים')
+  return p
+}
+async function bodyOf(req) {
+  check(req.headers['content-type']?.split(';')[0] === 'application/json', 'בקשה לא תקינה', 415)
+  const chunks = []
+  let length = 0
+  for await (const chunk of req) {
+    length += chunk.length
+    check(length <= 32768, 'הבקשה גדולה מדי', 413)
+    chunks.push(chunk)
+  }
+  let body
+  try {
+    body = JSON.parse(Buffer.concat(chunks).toString())
+  } catch {
+    check(false)
+  }
+  check(body && typeof body === 'object' && !Array.isArray(body))
+  return body
+}
+export function createApp(file = process.env.KETZEV_DB || dbPath) {
+  if (file !== ':memory:') mkdirSync(dirname(file), { recursive: true })
+  const db = new DatabaseSync(file)
+  db.exec(`PRAGMA journal_mode=WAL;
+    PRAGMA foreign_keys=ON;
+    CREATE TABLE IF NOT EXISTS users(
+      id TEXT PRIMARY KEY, username TEXT UNIQUE, salt TEXT, password BLOB, data TEXT NOT NULL, rev INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE TABLE IF NOT EXISTS sessions(
+      token TEXT PRIMARY KEY, uid TEXT REFERENCES users(id) ON DELETE CASCADE, expires INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS by_user ON sessions(uid);`)
+  const get = (token) =>
+    db
+      .prepare('SELECT u.* FROM users u JOIN sessions s ON u.id=s.uid WHERE s.token=? AND s.expires>?')
+      .get(token, Date.now())
+  const byUsername = (name) => db.prepare('SELECT * FROM users WHERE username=?').get(name)
+  const attempts = new Map()
+  const server = createServer(async (req, res) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff')
+    res.setHeader(
+      'Content-Security-Policy',
+      "default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+    )
+    res.setHeader('Cache-Control', 'no-store')
+    const send = (payload, status = 200) => {
+      res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' })
+      res.end(JSON.stringify(payload))
+    }
+    try {
+      const path = req.url.split('?')[0]
+      check(/^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/.test(req.headers.host), 'כתובת לא מאושרת', 403)
+      if (!path.startsWith('/api/')) {
+        const name = path === '/' ? 'index.html' : path.slice(1)
+        const type = mime[extname(name)]
+        check(req.method === 'GET' && /^(assets\/)?[a-zA-Z0-9._-]+$/.test(name) && type, 'לא נמצא', 404)
+        let content
+        try {
+          content = readFileSync(join(dist, name))
+        } catch {
+          check(false, 'יש לבנות את היישום תחילה', 404)
+        }
+        res.writeHead(200, { 'Content-Type': type })
+        return res.end(content)
+      }
+      const allowed = origin || 'http://' + req.headers.host
+      check(!req.headers.origin || req.headers.origin === allowed, 'מקור לא מאושר', 403)
+      if (origin && req.method === 'POST') check(req.headers.origin === origin, 'מקור לא מאושר', 403)
+      check(req.headers['sec-fetch-site'] !== 'cross-site', 'מקור לא מאושר', 403)
+      let token = digest(req.headers.cookie?.match(/(?:^|;\s*)ketzev=([a-f0-9]{64})(?:;|$)/)?.[1] || '')
+      const reply = () => {
+        const u = get(token)
+        send({
+          now: Date.now(),
+          user: u ? { ...JSON.parse(u.data), username: u.username, uid: u.id, revision: u.rev } : null,
+        })
+      }
+      if (path === '/api/state' && req.method === 'GET') return reply()
+      check(req.method === 'POST', 'שיטה לא נתמכת', 405)
+      const body = await bodyOf(req)
+      const user = get(token)
+      function signIn(uid) {
+        const raw = randomBytes(32).toString('hex')
+        db.prepare('DELETE FROM sessions WHERE expires<=? OR token=?').run(Date.now(), token)
+        token = digest(raw)
+        db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(token, uid, Date.now() + ttl)
+        db.exec(
+          'DELETE FROM users WHERE username IS NULL AND NOT EXISTS(SELECT 1 FROM sessions WHERE sessions.uid=users.id)',
+        )
+        res.setHeader('Set-Cookie', `ketzev=${raw}; ${cookieOptions}; Max-Age=${ttl / 1000}`)
+        reply()
+      }
+      function limit() {
+        const key = (origin && req.headers['x-real-ip']) || req.socket.remoteAddress
+        if (attempts.size > 500)
+          for (const [ip, rate] of attempts) if (rate.until <= Date.now()) attempts.delete(ip)
+        let rate = attempts.get(key)
+        if (!rate || rate.until <= Date.now()) {
+          rate = { count: 0, until: Date.now() + 60000 }
+          attempts.set(key, rate)
+        }
+        check(++rate.count <= 25, 'בוצעו ניסיונות רבים מדי. אפשר לנסות שוב בעוד דקה', 429)
+      }
+      if (path === '/api/demo') {
+        if (user) return reply()
+        limit()
+        const uid = randomUUID()
+        const data = fresh('לירון', keyOf(new Date()), true)
+        db.prepare('INSERT INTO users(id,data) VALUES(?,?)').run(uid, JSON.stringify(data))
+        return signIn(uid)
+      }
+      if (path === '/api/login' || path === '/api/register') {
+        limit()
+        const name = value(body.name, 40, true).normalize('NFKC').replace(/\s+/g, ' ')
+        check(name.length >= 2 && name.length <= 40, 'יש לבחור שם משתמש באורך 2 עד 40 תווים')
+        const username = name.toLowerCase()
+        const password = passwordOf(body.password)
+        const old = byUsername(username)
+        const salt = old?.salt || randomBytes(16).toString('hex')
+        const key = await hash(password, salt)
+        if (path === '/api/login') {
+          check(old && timingSafeEqual(old.password, key), 'שם המשתמש או הסיסמה שגויים', 401)
+          check(byUsername(username)?.salt === old.salt, 'יש לנסות להיכנס שוב', 409)
+          return signIn(old.id)
+        }
+        check(!byUsername(username), 'שם המשתמש הזה תפוס. אפשר לבחור שם אחר או להיכנס לחשבון', 409)
+        const uid = randomUUID()
+        const data =
+          body.copy && user?.username === null ? JSON.parse(user.data) : fresh(name, keyOf(new Date()))
+        data.name = name
+        db.prepare('INSERT INTO users(id,username,salt,password,data) VALUES(?,?,?,?,?)').run(
+          uid,
+          username,
+          salt,
+          key,
+          JSON.stringify(data),
+        )
+        return signIn(uid)
+      }
+      if (path === '/api/logout') {
+        db.prepare('DELETE FROM sessions WHERE token=?').run(token)
+        res.setHeader('Set-Cookie', 'ketzev=; ' + cookieOptions + '; Max-Age=0')
+        return reply()
+      }
+      check(user, 'יש להיכנס מחדש לחשבון', 401)
+      check(
+        body.uid === user.id && body.revision === user.rev,
+        'הנתונים השתנו בחלון אחר. עדכנו את התצוגה, אפשר לנסות שוב',
+        409,
+      )
+      if (path === '/api/password') {
+        check(user.username)
+        limit()
+        const current = await hash(passwordOf(body.current), user.salt)
+        check(timingSafeEqual(current, user.password), 'הסיסמה הנוכחית שגויה')
+        const salt = randomBytes(16).toString('hex')
+        const next = await hash(passwordOf(body.password), salt)
+        check(get(token)?.rev === user.rev, 'יש לנסות שוב', 409)
+        db.prepare('UPDATE users SET salt=?,password=?,rev=rev+1 WHERE id=?').run(salt, next, user.id)
+        db.prepare('DELETE FROM sessions WHERE uid=? AND token<>?').run(user.id, token)
+      } else {
+        check(path === '/api/action', 'לא נמצא', 404)
+        const data = JSON.parse(user.data)
+        mutate(data, body, Date.now())
+        db.prepare('UPDATE users SET data=?,rev=rev+1 WHERE id=?').run(JSON.stringify(data), user.id)
+      }
+      reply()
+    } catch (error) {
+      if (!error.status) console.error(error)
+      send({ error: error.status ? error.message : 'לא הצלחנו לשמור. כדאי לנסות שוב' }, error.status || 500)
+    }
+  })
+  server.on('close', () => db.close())
+  return server
+}

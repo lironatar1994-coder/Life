@@ -1,0 +1,189 @@
+import { useState } from 'react'
+import { CheckCheck, ChevronLeft, Clock3, NotebookPen, Search, Timer } from 'lucide-react'
+import { clock, dateOf, hasNote, range, sum, weekdays } from '../model.ts'
+import { Badge, fullDate, PeriodBar, useLife } from './common'
+
+export function Reports() {
+  const { user, today, stats, period, anchor, setDate, open } = useLife()
+  const days = range(anchor, period)
+  const totals = days.map(stats.total)
+  const max = Math.max(...totals, 1)
+  const total = sum(totals)
+  const progress = days.filter((k) => k <= today).map(stats.progress)
+  const rows = user.activities
+    .map((a) => ({
+      a,
+      ms: sum(days.map((d) => stats.time(a.id, d))),
+      times: days.filter((d) => stats.entry(a.id, d).done).length,
+    }))
+    .filter((r) => !r.a.archived || r.ms || r.times)
+    .sort((a, b) => b.ms - a.ms)
+  const [focus, highlight] = useState('')
+  return (
+    <section className="panel reports">
+      <PeriodBar />
+      <div className="report-grid">
+        <div className="summary">
+          <h2>
+            <Clock3 /> זמן כולל
+          </h2>
+          <strong dir="ltr">{clock(total)}</strong>
+          <p>
+            <CheckCheck size={19} />
+            הושלמו {sum(progress.map((p) => p.done))} מתוך {sum(progress.map((p) => p.count))} פעילויות
+          </p>
+          {period === 'day' ? (
+            <div className="wheel" style={{ background: donut(rows, total) }}>
+              <div>
+                <Timer size={34} />
+              </div>
+            </div>
+          ) : (
+            <div className="history">
+              <span>
+                {days.includes(focus) ? fullDate(focus) : 'זמן לפי יום'}{' '}
+                {days.includes(focus) && <b dir="ltr">{clock(stats.total(focus))}</b>}
+              </span>
+              <div className="bars" onMouseLeave={() => highlight('')}>
+                {days.map((k, i) => (
+                  <button
+                    key={k}
+                    className={'bar-col ' + ((focus || today) === k ? 'focus' : '')}
+                    onClick={() => setDate(k, 'day')}
+                    onMouseEnter={() => highlight(k)}
+                    onFocus={() => highlight(k)}
+                    onBlur={() => highlight('')}
+                    aria-label={fullDate(k) + ' ' + clock(totals[i])}
+                  >
+                    <span className="plot">
+                      <i style={{ height: (totals[i] / max) * 100 + '%' }} />
+                    </span>
+                    <span>
+                      {period === 'week' ? weekdays[dateOf(k).getDay()][0] + '׳' : i % 5 === 0 ? i + 1 : ' '}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+        <div className="breakdown">
+          <h2>זמן לפי פעילות</h2>
+          {rows.map(({ a, ms, times }) => (
+            <button
+              className={'report-row ' + a.color}
+              key={a.id}
+              onClick={() =>
+                open(
+                  period === 'day' ? { kind: 'entry', id: a.id, day: anchor } : { kind: 'history', id: a.id },
+                )
+              }
+              disabled={days[0] > today}
+            >
+              <Badge item={a} />
+              <span className="report-name">
+                <b>{a.name}</b>
+                <small>{period === 'day' ? (times ? 'הושלמה' : 'טרם הושלמה') : times + ' ימי פעילות'}</small>
+              </span>
+              <span className="line">
+                <i style={{ width: (ms / (total || 1)) * 100 + '%' }} />
+              </span>
+              <strong dir="ltr">{clock(ms)}</strong>
+              <ChevronLeft size={16} />
+            </button>
+          ))}
+          {!rows.length && <div className="empty">עדיין אין פעילויות בטווח הזה</div>}
+        </div>
+      </div>
+    </section>
+  )
+}
+function donut(rows: { a: { color: string }; ms: number }[], total: number) {
+  let degree = 0
+  if (!total) return 'var(--line)'
+  return (
+    'conic-gradient(' +
+    rows
+      .filter((row) => row.ms)
+      .map(({ a, ms }) => {
+        const start = degree
+        degree += (ms / total) * 360
+        return `var(--${a.color}) ${start}deg ${degree}deg`
+      })
+      .join(',') +
+    ')'
+  )
+}
+
+export function Journal() {
+  const { user, open } = useLife()
+  const [filter, setFilter] = useState('')
+  const [search, setSearch] = useState('')
+  const notes = Object.keys(user.log)
+    .sort()
+    .reverse()
+    .flatMap((day) =>
+      user.activities.flatMap((a) => {
+        const e = user.log[day][a.id]
+        if (
+          !hasNote(e) ||
+          (filter && a.id !== filter) ||
+          ![e.book, e.page, e.note, a.name, day, fullDate(day)]
+            .join(' ')
+            .toLowerCase()
+            .includes(search.trim().toLowerCase())
+        )
+          return []
+        return [{ a, day, e }]
+      }),
+    )
+  return (
+    <section className="panel journal">
+      <div className="filters">
+        <label>
+          <Search />
+          <input
+            type="search"
+            aria-label="חיפוש ביומן"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="חיפוש בספרים, בעמודים ובהערות"
+          />
+        </label>
+        <select value={filter} aria-label="סינון לפי פעילות" onChange={(e) => setFilter(e.target.value)}>
+          <option value="">כל הפעילויות</option>
+          {user.activities.map((a) => (
+            <option key={a.id} value={a.id}>
+              {a.name}
+            </option>
+          ))}
+        </select>
+      </div>
+      {notes.map(({ a, day, e }) => (
+        <button
+          key={day + a.id}
+          className="journal-entry"
+          onClick={() => open({ kind: 'entry', id: a.id, day })}
+        >
+          <Badge item={a} />
+          <div>
+            <h3>
+              {a.name} <small>{fullDate(day)}</small>
+            </h3>
+            {(e.book || e.page) && <strong>{[e.book, e.page].filter(Boolean).join(' · ')}</strong>}
+            {e.note && <p>{e.note}</p>}
+          </div>
+          <span dir="ltr">{clock(e.ms)}</span>
+          <ChevronLeft />
+        </button>
+      ))}
+      {!notes.length && (
+        <div className="empty">
+          <NotebookPen />
+          {search || filter ? 'לא נמצאו הערות מתאימות' : 'כאן יופיעו ההערות שלך'}
+          {!search && !filter && <small>אפשר להוסיף הערה בלחיצה על שם הפעילות בטבלה.</small>}
+        </div>
+      )}
+    </section>
+  )
+}

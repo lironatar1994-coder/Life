@@ -1,0 +1,108 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { once } from 'node:events'
+import { createApp } from '../server/app.mjs'
+import { mutate } from '../server/actions.mjs'
+import { allDays, clock, due, fresh, keyOf, partsAt, range, shift, statsFor, sum } from '../model.ts'
+
+const time = new Date(2026, 11, 18, 23, 59, 50).getTime()
+const today = keyOf(new Date(time))
+const tomorrow = '2026-12-19'
+const apply = (u, op, sec, props = {}) => mutate(u, { op, ...props }, time + sec * 1000)
+test('Hebrew week starts on Sunday, month navigation respects boundaries', () => {
+  assert.equal(range(today, 'week')[0], '2026-12-13')
+  assert.equal(range('2028-02-28', 'month').length, 29)
+  assert.equal(shift('2028-01-31', 'month', 1), '2028-02-01')
+  assert.equal(shift('2027-01-31', 'month', -1), '2026-12-01')
+})
+test('Timers accumulate and split across midnight. Pauses, discarded runs and notes do not inflate totals', () => {
+  const u = fresh('user', today)
+  apply(u, 'start', 0, { id: 'study' })
+  apply(u, 'pause', 4)
+  assert.equal(sum(Object.values(partsAt(u.timer, time + 30000))), 4000)
+  apply(u, 'resume', 7)
+  const live = statsFor(u, partsAt(u.timer, time + 12000))
+  assert.equal(live.total(today), 7000)
+  assert.equal(live.total(tomorrow), 2000)
+  apply(u, 'stop', 12)
+  assert.equal(u.log[today].study.done, true)
+  apply(u, 'start', 15, { id: 'study' })
+  apply(u, 'start', 20, { id: 'dawn', replace: true })
+  apply(u, 'stop', 142)
+  apply(u, 'start', 143, { id: 'dawn' })
+  apply(u, 'discard', 150)
+  const stats = statsFor(u, {})
+  assert.equal(stats.time('study', tomorrow), 7000)
+  assert.equal(stats.time('dawn', tomorrow), 122000)
+  assert.equal(clock(stats.total(tomorrow)), '00:02:09')
+  assert.equal(stats.progress(tomorrow).done, 2)
+  const entry = { id: 'study', day: today, done: false, book: 'רמב״ם', page: 'י״ד', note: 'לימוד' }
+  apply(u, 'entry', 152, entry)
+  apply(u, 'tick', 153, { id: 'study', day: today, done: true })
+  assert.equal(u.log[today].study.page, 'י״ד')
+  assert.equal(u.log[today].study.ms, 7000)
+  assert.throws(() => apply(u, 'tick', 153, { ...entry, day: '2026-12-20' }))
+  assert.throws(() => apply(u, 'entry', 153, { ...entry, ms: -1 }))
+})
+test('Settings, custom schedules and archived activities preserve history', () => {
+  const u = fresh('user', today)
+  apply(u, 'profile', 0, { name: 'לירון', autoDone: false })
+  apply(u, 'start', 0, { id: 'weight' })
+  assert.throws(() => apply(u, 'archive', 1, { id: 'weight' }))
+  apply(u, 'stop', 8)
+  apply(u, 'archive', 9, { id: 'weight' })
+  assert.equal(u.log[today].weight.done, false)
+  assert.equal(statsFor(u, {}).total(today), 8000)
+  apply(u, 'activity', 10, { name: 'חזרה', icon: 'pen', color: 'plum', days: [0, 2], monthly: null })
+  assert.equal(due(u.activities.at(-1), '2026-12-21'), false)
+  assert.equal(due(u.activities.at(-1), '2026-12-22'), true)
+  apply(u, 'activity', 11, { name: 'סיכום', icon: 'target', color: 'orange', days: allDays, monthly: 31 })
+  assert.equal(due(u.activities.at(-1), '2027-02-28'), true)
+  assert.equal(due(u.activities.at(-1), '2027-03-28'), false)
+})
+test('Private accounts, password change, session isolation and conflicting edits', async (t) => {
+  const server = createApp(':memory:')
+  server.listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  t.after(() => server.close())
+  const origin = 'http://127.0.0.1:' + server.address().port
+  function session() {
+    let cookie = ''
+    return async (path, body, status = 200, from = origin) => {
+      const response = await fetch(origin + '/api/' + path, {
+        headers: { cookie, 'content-type': 'application/json', origin: from },
+        method: body ? 'POST' : 'GET',
+        body: body ? JSON.stringify(body) : undefined,
+      })
+      if (response.headers.has('set-cookie')) cookie = response.headers.get('set-cookie').split(';')[0]
+      assert.equal(response.status, status, path)
+      return (await response.json()).user
+    }
+  }
+  const one = session(),
+    two = session(),
+    three = session()
+  const creds = { name: 'לירון', password: 'test-password-only' }
+  const a = await one('demo', {})
+  const b = await two('demo', {})
+  assert.notEqual(a.uid, b.uid)
+  const u = await one('register', creds)
+  assert.deepEqual(u.log, {})
+  assert.equal(u.password, undefined)
+  await two('register', creds, 409)
+  await two('login', { ...creds, password: 'incorrect-password' }, 401)
+  await three('login', creds)
+  const action = { uid: u.uid, revision: 0, op: 'tick', id: 'dawn', day: keyOf(new Date()), done: true }
+  await two('action', action, 409)
+  await one('action', action, 403, 'https://example.org')
+  const next = await one('action', action)
+  assert.equal(next.log[action.day].dawn.done, true)
+  await three('action', action, 409)
+  await one('password', { uid: u.uid, revision: 1, current: creds.password, password: 'changed-password' })
+  assert.equal(await three('state'), null)
+  await one('logout', {})
+  await one('action', action, 401)
+  await one('login', creds, 401)
+  const saved = await one('login', { ...creds, password: 'changed-password' })
+  assert.equal(saved.log[action.day].dawn.done, true)
+})

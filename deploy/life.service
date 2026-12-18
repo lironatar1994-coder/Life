@@ -1,0 +1,23 @@
+[Unit]
+Description=Life - Ketzev
+After=network.target
+
+[Service]
+User=life
+WorkingDirectory=/opt/life/current
+Environment=TZ=Asia/Jerusalem
+Environment=PORT=4186
+Environment=KETZEV_ORIGIN=https://lawebs.co.il
+Environment=KETZEV_DB=/var/lib/life/life.sqlite
+ExecStart=/usr/bin/node --experimental-strip-types server/index.mjs
+Restart=on-failure
+StateDirectory=life
+StateDirectoryMode=0700
+UMask=0077
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

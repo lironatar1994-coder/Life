@@ -1,0 +1,170 @@
+export const icons = [
+  'dawn',
+  'sun',
+  'moon',
+  'study',
+  'weight',
+  'read',
+  'pen',
+  'walk',
+  'coffee',
+  'heart',
+  'music',
+  'target',
+  'work',
+  'water',
+  'star',
+  'rest',
+] as const
+export const colors = ['amber', 'orange', 'purple', 'blue', 'rose', 'sky', 'plum', 'slate'] as const
+export type Period = 'day' | 'week' | 'month'
+export type Activity = {
+  id: string
+  name: string
+  icon: (typeof icons)[number]
+  color: (typeof colors)[number]
+  days: number[]
+  monthly: number | null
+  since: string
+  archived?: string
+}
+export type Entry = { done: boolean; note: string; book: string; page: string; ms: number }
+export type Timer = { id: string; start: number | null; parts: Record<string, number> }
+export type Life = {
+  name: string
+  activities: Activity[]
+  log: Record<string, Record<string, Entry>>
+  timer: Timer | null
+  autoDone: boolean
+  selected: string
+}
+export type Account = Life & { username: string | null; revision: number; uid: string }
+export const blank: Entry = { done: false, note: '', book: '', page: '', ms: 0 }
+export const weekdays = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת']
+export const allDays = [0, 1, 2, 3, 4, 5, 6]
+export const pad = (n: number) => String(n).padStart(2, '0')
+export const keyOf = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+export const dateOf = (k: string) => new Date(k + 'T12:00:00')
+export function addDays(key: string, n: number) {
+  const d = dateOf(key)
+  d.setDate(d.getDate() + n)
+  return keyOf(d)
+}
+export function range(key: string, p: Period) {
+  const d = dateOf(key)
+  const start = p === 'month' ? key.slice(0, 8) + '01' : p === 'week' ? addDays(key, -d.getDay()) : key
+  const length =
+    p === 'month' ? new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate() : p === 'week' ? 7 : 1
+  return Array.from({ length }, (_, i) => addDays(start, i))
+}
+export function shift(key: string, p: Period, direction: number) {
+  if (p !== 'month') return addDays(key, (p === 'week' ? 7 : 1) * direction)
+  const d = dateOf(key)
+  d.setMonth(d.getMonth() + direction, 1)
+  return keyOf(d)
+}
+export function scheduled(a: Activity, k: string) {
+  const day = dateOf(k)
+  if (a.monthly) {
+    const last = new Date(day.getFullYear(), day.getMonth() + 1, 0).getDate()
+    return day.getDate() === Math.min(last, a.monthly)
+  }
+  return a.days.includes(day.getDay())
+}
+export function due(a: Activity, k: string) {
+  return a.since <= k && (!a.archived || k < a.archived) && scheduled(a, k)
+}
+export const hasNote = (e?: Entry) => !!(e?.book || e?.page || e?.note)
+export function saveEntry(data: Life, id: string, key: string, values: Partial<Entry>) {
+  const next = { ...(data.log[key]?.[id] || blank), ...values }
+  if (!next.done && !hasNote(next) && !next.ms) {
+    if (data.log[key]) {
+      delete data.log[key][id]
+      if (!Object.keys(data.log[key]).length) delete data.log[key]
+    }
+  } else {
+    data.log[key] ??= {}
+    data.log[key][id] = next
+  }
+}
+// Each run belongs to the local calendar days it touched, including on DST transitions.
+export function partsAt(t: Timer, now: number) {
+  const parts = { ...t.parts }
+  if (t.start === null) return parts
+  let cursor = t.start
+  while (cursor < now) {
+    const d = new Date(cursor)
+    const k = keyOf(d)
+    d.setHours(24, 0, 0, 0)
+    const end = Math.min(now, d.getTime())
+    parts[k] = (parts[k] || 0) + end - cursor
+    cursor = end
+  }
+  return parts
+}
+export const sum = (ns: number[]) => ns.reduce((s, n) => s + n, 0)
+export function clock(ms: number) {
+  const s = Math.floor(ms / 1000)
+  return [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map(pad).join(':')
+}
+export function statsFor(data: Life, live: Record<string, number>) {
+  const entry = (id: string, k: string) => data.log[k]?.[id] || blank
+  const time = (id: string, k: string) => entry(id, k).ms + (data.timer?.id === id ? live[k] || 0 : 0)
+  const total = (k: string) => sum(data.activities.map((a) => time(a.id, k)))
+  const progress = (k: string) => {
+    const list = data.activities.filter((a) => due(a, k) || entry(a.id, k).done)
+    return { count: list.length, done: list.filter((a) => entry(a.id, k).done).length }
+  }
+  return { entry, time, total, progress }
+}
+export type Stats = ReturnType<typeof statsFor>
+export function fresh(name: string, today: string, demo = false): Life {
+  const since = demo ? addDays(today, -27) : today
+  const names = ['שחרית', 'מנחה', 'ערבית', 'לימוד תורה', 'אימון', 'קריאת ספר']
+  const activities = names.map((name, i) => ({
+    id: icons[i],
+    name,
+    icon: icons[i],
+    color: colors[i],
+    days: [...allDays],
+    monthly: null,
+    since,
+  }))
+  const data: Life = { name, activities, log: {}, timer: null, autoDone: true, selected: 'study' }
+  if (!demo) return data
+  const durations = [32, 15, 18, 48, 45, 25]
+  const completed = [
+    [0, 1, 3, 4],
+    [0, 1, 2, 3, 5],
+    [0, 2, 3, 4],
+    [0, 1, 2, 4, 5],
+    [0, 1, 2, 3, 4, 5],
+    [0, 1, 2, 3],
+    [0, 1, 3, 5],
+  ]
+  for (let i = 0; i < 28; i++) {
+    const day = addDays(today, -i)
+    for (const j of completed[i % 7]) {
+      const minutes = i
+        ? Math.round(
+            durations[j] *
+              [1, 0.68, 1.15, 0.9, 1.28, 0.67, 1.04][i % 7] *
+              (0.8 + ((i * 7 + j * 3) % 13) / 30),
+          )
+        : durations[j]
+      saveEntry(data, activities[j].id, day, { done: true, ms: minutes * 60000 })
+    }
+  }
+  saveEntry(data, 'study', today, {
+    book: 'פרקי אבות',
+    page: 'פרק ב׳, משנה ד׳',
+    note: '״אל תאמר לכשאפנה אשנה, שמא לא תפנה״. לקבוע זמן קבוע ללימוד בכל בוקר.',
+  })
+  saveEntry(data, 'read', addDays(today, -1), {
+    book: 'הרגלים אטומיים',
+    page: '42–55',
+    note: 'איך להפוך הרגל קטן לחלק מהשגרה.',
+  })
+  saveEntry(data, 'weight', today, { note: 'ריצה קלה ומתיחות.' })
+  return data
+}

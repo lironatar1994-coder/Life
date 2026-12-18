@@ -1,0 +1,638 @@
+import { useState, type FormEvent, type ReactNode } from 'react'
+import {
+  Archive,
+  BadgeCheck,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  CircleUserRound,
+  Clock3,
+  Eye,
+  EyeOff,
+  ListChecks,
+  LockKeyhole,
+  LogOut,
+  Pencil,
+  Plus,
+  RotateCcw,
+  Settings2,
+} from 'lucide-react'
+import { allDays, clock, colors, icons, range, sum, weekdays, hasNote, type Activity } from '../model.ts'
+import { Badge, Dialog, pictures, shortDate, useLife, type Modal, type Request } from './common'
+
+type Close = () => void
+function Save({ children }: { children: ReactNode }) {
+  const { busy } = useLife()
+  return (
+    <button type="submit" className="primary save" disabled={busy}>
+      {children}
+    </button>
+  )
+}
+function Password({ current = false, label = 'סיסמה' }: { current?: boolean; label?: string }) {
+  const [show, setShow] = useState(false)
+  return (
+    <label>
+      {label}
+      <span className="password">
+        <input
+          type={show ? 'text' : 'password'}
+          name={current ? 'current' : 'password'}
+          minLength={8}
+          maxLength={128}
+          required
+          autoComplete={current ? 'current-password' : 'new-password'}
+          placeholder="לפחות 8 תווים"
+        />
+        <button
+          type="button"
+          className="icon"
+          aria-label={show ? 'הסתרת סיסמה' : 'הצגת סיסמה'}
+          onClick={() => setShow(!show)}
+        >
+          {show ? <EyeOff /> : <Eye />}
+        </button>
+      </span>
+    </label>
+  )
+}
+
+export function Auth({
+  mode,
+  act,
+  close,
+  busy,
+  guest,
+}: {
+  mode: 'register' | 'login'
+  act: Request
+  close?: Close
+  busy: boolean
+  guest: boolean
+}) {
+  const [reg, register] = useState(mode === 'register')
+  const [copy, setCopy] = useState(false)
+  const [name, setName] = useState('')
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    const form = new FormData(e.currentTarget)
+    if (
+      await act(
+        { name, password: form.get(reg ? 'password' : 'current'), copy: copy && reg },
+        reg ? 'החשבון נוצר בהצלחה' : 'טוב שחזרת',
+        reg ? 'register' : 'login',
+      )
+    )
+      close?.()
+  }
+  const form = (
+    <form className="form" onSubmit={submit}>
+      <label>
+        שם משתמש
+        <input
+          name="username"
+          autoComplete="username"
+          placeholder="למשל לירון"
+          required
+          maxLength={40}
+          minLength={2}
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+        />
+      </label>
+      <Password key={String(reg)} current={!reg} />
+      {reg && guest && (
+        <label className="tick">
+          <input type="checkbox" checked={copy} onChange={(e) => setCopy(e.target.checked)} />
+          העתקת הנתונים ממצב ההדגמה לחשבון שלי
+        </label>
+      )}
+      <button type="submit" disabled={busy} className="primary">
+        {reg ? 'יצירת חשבון' : 'כניסה לחשבון'}
+      </button>
+      <button type="button" className="text-btn center" onClick={() => register(!reg)}>
+        {reg ? 'כבר יש לך חשבון? כניסה' : 'עוד אין לך חשבון? הרשמה'}
+      </button>
+      {!guest && (
+        <button type="button" className="secondary" onClick={() => act({}, '', 'demo')}>
+          התנסות במצב הדגמה
+        </button>
+      )}
+    </form>
+  )
+  const title = reg ? 'הרשמה לקצב' : 'כניסה לקצב'
+  return close ? (
+    <Dialog close={close} title={title}>
+      {form}
+    </Dialog>
+  ) : (
+    <div className="panel signin">
+      <h2>{title}</h2>
+      {form}
+    </div>
+  )
+}
+
+function Detail({ id, day, close }: { id: string; day: string; close: Close }) {
+  const { user, stats, today, open, act } = useLife()
+  const a = user.activities.find((x) => x.id === id)!
+  const e = stats.entry(id, day)
+  const [done, setDone] = useState(e.done)
+  const [editTime, setEditTime] = useState(false)
+  const [duration, setDuration] = useState(clock(e.ms))
+  const [error, setError] = useState('')
+  const isBook = a.icon === 'study' || a.icon === 'read' || !!(e.book || e.page)
+  const [book, setBook] = useState(isBook)
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const fields = Object.fromEntries(new FormData(event.currentTarget))
+    if (editTime && !/^([01]?\d|2[0-3]):[0-5]\d:[0-5]\d$|^24:00:00$/.test(duration)) {
+      setError('יש להזין זמן בשעות, דקות ושניות, למשל 00:25:00')
+      return
+    }
+    const [h, m, s] = duration.split(':').map(Number)
+    const ms = editTime && duration !== clock(e.ms) ? ((h * 60 + m) * 60 + s) * 1000 : undefined
+    if (
+      await act(
+        {
+          op: 'entry',
+          id,
+          day,
+          done,
+          ms,
+          note: fields.note,
+          book: fields.book || '',
+          page: fields.page || '',
+        },
+        'הפרטים נשמרו',
+      )
+    )
+      close()
+  }
+  return (
+    <Dialog
+      title={
+        <>
+          <Badge item={a} />
+          {a.name}
+        </>
+      }
+      close={close}
+    >
+      <form className="form" onSubmit={submit}>
+        <label>
+          תאריך
+          <input
+            required
+            type="date"
+            value={day}
+            min="1900-01-01"
+            max={today}
+            onChange={(e) => {
+              if (e.target.validity.valid && e.target.value) open({ kind: 'entry', id, day: e.target.value })
+            }}
+          />
+        </label>
+        <div className="record-top">
+          <label className="tick">
+            <input type="checkbox" checked={done} onChange={(e) => setDone(e.target.checked)} />
+            הושלם
+          </label>
+          <button
+            type="button"
+            className="text-btn"
+            onClick={() => setEditTime(!editTime)}
+            disabled={user.timer?.id === id}
+            aria-label="עריכת זמן"
+          >
+            <Clock3 size={17} />
+            <b dir="ltr">{clock(stats.time(id, day))}</b>
+            {user.timer?.id !== id && <Pencil size={14} />}
+          </button>
+        </div>
+        {editTime && (
+          <label>
+            זמן כולל ליום הזה (שעות, דקות, שניות)
+            <input
+              dir="ltr"
+              value={duration}
+              onChange={(e) => {
+                setError('')
+                setDuration(e.target.value)
+              }}
+              maxLength={8}
+            />
+            {error && <span className="error">{error}</span>}
+          </label>
+        )}
+        {book ? (
+          <div className="pair">
+            <label>
+              ספר או נושא
+              <input name="book" defaultValue={e.book} maxLength={160} placeholder="שם הספר" />
+            </label>
+            <label>
+              עמוד או פרק
+              <input name="page" defaultValue={e.page} maxLength={100} placeholder="למשל 32–40" />
+            </label>
+          </div>
+        ) : (
+          <button className="text-btn" type="button" onClick={() => setBook(true)}>
+            <Plus size={16} />
+            הוספת ספר ועמוד
+          </button>
+        )}
+        <label>
+          {book ? 'מה למדתי?' : 'הערות'}
+          <textarea
+            name="note"
+            rows={4}
+            defaultValue={e.note}
+            maxLength={4000}
+            placeholder={book ? 'נקודות שחשוב לי לזכור…' : 'מה עשיתי היום?'}
+          />
+        </label>
+        <Save>שמירה</Save>
+        {!a.archived && (
+          <button type="button" className="text-btn center" onClick={() => open({ kind: 'activity', id })}>
+            <Settings2 size={17} />
+            עריכת הפעילות
+          </button>
+        )}
+      </form>
+    </Dialog>
+  )
+}
+
+const iconNames = [
+  'זריחה',
+  'שמש',
+  'ירח',
+  'לימוד',
+  'משקולות',
+  'ספר',
+  'כתיבה',
+  'הליכה',
+  'קפה',
+  'לב',
+  'מוזיקה',
+  'מטרה',
+  'עבודה',
+  'מים',
+  'כוכב',
+  'שינה',
+]
+const colorNames = ['צהוב', 'כתום', 'סגול', 'כחול', 'ורוד', 'תכלת', 'שזיף', 'אפור']
+function EditActivity({ id, close }: { id?: string; close: Close }) {
+  const { user, act, open } = useLife()
+  const a = user.activities.find((x) => x.id === id)
+  const [icon, setIcon] = useState<Activity['icon']>(a?.icon || 'target')
+  const [color, setColor] = useState<Activity['color']>(a?.color || 'blue')
+  const [days, setDays] = useState(a?.days || allDays)
+  const [monthly, setMonthly] = useState(a?.monthly || 1)
+  const [schedule, setSchedule] = useState(a?.monthly ? 'month' : days.length === 7 ? 'daily' : 'week')
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const name = new FormData(event.currentTarget).get('name')
+    if (
+      await act(
+        {
+          op: 'activity',
+          id,
+          name,
+          icon,
+          color,
+          days: schedule === 'week' ? days : allDays,
+          monthly: schedule === 'month' ? monthly : null,
+        },
+        id ? 'הפעילות עודכנה' : 'הפעילות נוספה',
+      )
+    )
+      close()
+  }
+  return (
+    <Dialog title={a ? 'עריכת פעילות' : 'הוספת פעילות'} close={close}>
+      <form className="form" onSubmit={submit}>
+        <label>
+          שם הפעילות
+          <span className="input-icon">
+            <Badge item={{ icon, color }} />
+            <input name="name" required defaultValue={a?.name} maxLength={48} placeholder="למשל הליכה" />
+          </span>
+        </label>
+        <div className="choices">
+          {icons.map((i, n) => {
+            const Icon = pictures[i]
+            return (
+              <button
+                type="button"
+                key={i}
+                className="icon"
+                aria-label={iconNames[n]}
+                aria-pressed={icon === i}
+                onClick={() => setIcon(i)}
+              >
+                <Icon />
+              </button>
+            )
+          })}
+        </div>
+        <div className="choices">
+          {colors.map((c, n) => (
+            <button
+              type="button"
+              key={c}
+              className={'swatch ' + c}
+              aria-label={colorNames[n]}
+              aria-pressed={color === c}
+              onClick={() => setColor(c)}
+            >
+              {color === c && <Check />}
+            </button>
+          ))}
+        </div>
+        <label>
+          מתי לעקוב?
+          <select value={schedule} onChange={(e) => setSchedule(e.target.value)}>
+            <option value="daily">כל יום</option>
+            <option value="week">בימים קבועים בשבוע</option>
+            <option value="month">פעם בחודש</option>
+          </select>
+        </label>
+        {schedule === 'week' && (
+          <div className="days">
+            {allDays.map((n) => (
+              <button
+                type="button"
+                key={n}
+                aria-pressed={days.includes(n)}
+                onClick={() =>
+                  setDays(
+                    days.includes(n) ? (days.length > 1 ? days.filter((x) => x !== n) : days) : [...days, n],
+                  )
+                }
+              >
+                {weekdays[n][0]}׳
+              </button>
+            ))}
+          </div>
+        )}
+        {schedule === 'month' && (
+          <label>
+            יום בחודש
+            <select value={monthly} onChange={(e) => setMonthly(+e.target.value)}>
+              {Array.from({ length: 31 }, (_, i) => (
+                <option key={i}>{i + 1}</option>
+              ))}
+            </select>
+            {monthly > 28 && <small>בחודש קצר הפעילות תופיע ביום האחרון.</small>}
+          </label>
+        )}
+        <Save>{a ? 'שמירת שינויים' : 'הוספת פעילות'}</Save>
+        {a && (
+          <button
+            className="text-btn center"
+            type="button"
+            onClick={async () => {
+              if (await act({ op: 'archive', id }, 'הפעילות עברה לארכיון')) open({ kind: 'manage' })
+            }}
+          >
+            <Archive size={17} />
+            העברה לארכיון
+          </button>
+        )}
+      </form>
+    </Dialog>
+  )
+}
+
+function Settings({ kind, close }: { kind: string; close: Close }) {
+  const { user, act, open } = useLife()
+  const back = () => open({ kind: 'settings' })
+  if (kind === 'profile')
+    return (
+      <Dialog title="הפרופיל שלי" close={back}>
+        <form
+          className="form"
+          onSubmit={async (e) => {
+            e.preventDefault()
+            const form = new FormData(e.currentTarget)
+            if (
+              await act(
+                { op: 'profile', name: form.get('display'), autoDone: !!form.get('auto') },
+                'ההגדרות נשמרו',
+              )
+            )
+              close()
+          }}
+        >
+          {user.username && <p>שם משתמש לכניסה · {user.username}</p>}
+          <label>
+            שם לתצוגה
+            <input name="display" maxLength={40} defaultValue={user.name} required />
+          </label>
+          <label className="tick">
+            <input type="checkbox" name="auto" defaultChecked={user.autoDone} />
+            סימון וי אוטומטי בסיום מדידה
+          </label>
+          <Save>שמירת שינויים</Save>
+        </form>
+      </Dialog>
+    )
+  if (kind === 'password')
+    return (
+      <Dialog title="שינוי סיסמה" close={back}>
+        <form
+          className="form"
+          onSubmit={async (e) => {
+            e.preventDefault()
+            if (await act(Object.fromEntries(new FormData(e.currentTarget)), 'הסיסמה שונתה', 'password'))
+              close()
+          }}
+        >
+          <Password current label="סיסמה נוכחית" />
+          <Password label="סיסמה חדשה" />
+          <Save>שמירת הסיסמה</Save>
+        </form>
+      </Dialog>
+    )
+  if (kind === 'manage')
+    return (
+      <Dialog title="ניהול פעילויות" close={close}>
+        <div className="menu">
+          {user.activities
+            .filter((a) => !a.archived)
+            .map((a) => (
+              <button key={a.id} onClick={() => open({ kind: 'activity', id: a.id })}>
+                <Badge item={a} />
+                {a.name}
+                <Pencil />
+              </button>
+            ))}
+          <button className="text-btn" onClick={() => open({ kind: 'activity' })}>
+            <Plus />
+            הוספת פעילות
+          </button>
+          {user.activities.some((a) => a.archived) && <h3>ארכיון</h3>}
+          {user.activities
+            .filter((a) => a.archived)
+            .map((a) => (
+              <button key={a.id} onClick={() => act({ op: 'archive', id: a.id }, 'הפעילות חזרה למעקב')}>
+                <Badge item={a} />
+                {a.name}
+                <RotateCcw aria-label="שחזור" />
+              </button>
+            ))}
+        </div>
+      </Dialog>
+    )
+  return (
+    <Dialog title="הגדרות" close={close}>
+      <div className="menu">
+        <button onClick={() => open({ kind: 'profile' })}>
+          <CircleUserRound />
+          פרופיל והעדפות סטופר
+          <ChevronLeft />
+        </button>
+        <button onClick={() => open({ kind: 'manage' })}>
+          <ListChecks />
+          ניהול פעילויות
+          <ChevronLeft />
+        </button>
+        {user.username ? (
+          <button onClick={() => open({ kind: 'password' })}>
+            <LockKeyhole />
+            שינוי סיסמה
+            <ChevronLeft />
+          </button>
+        ) : (
+          <button onClick={() => open({ kind: 'auth', mode: 'register' })}>
+            <BadgeCheck />
+            הרשמה לחשבון אישי
+            <ChevronLeft />
+          </button>
+        )}
+        <button onClick={() => act({}, '', 'logout')}>
+          <LogOut />
+          {user.username ? 'יציאה מהחשבון' : 'יציאה ממצב הדגמה'}
+          <ChevronLeft />
+        </button>
+      </div>
+    </Dialog>
+  )
+}
+function History({ id, close }: { id: string; close: Close }) {
+  const { user, stats, period, anchor, today, open } = useLife()
+  const a = user.activities.find((x) => x.id === id)!
+  const days = range(anchor, period)
+    .filter((k) => k <= today)
+    .reverse()
+  const total = sum(days.map((k) => stats.time(id, k)))
+  return (
+    <Dialog
+      title={
+        <>
+          <Badge item={a} />
+          {a.name}
+        </>
+      }
+      close={close}
+    >
+      <div className="record-top">
+        <b>{period === 'week' ? 'סך הכול בשבוע' : 'סך הכול בחודש'}</b>
+        <b dir="ltr">{clock(total)}</b>
+      </div>
+      <div className="menu activity-days">
+        {days.map((k) => {
+          const record = stats.entry(id, k)
+          const text = hasNote(record)
+            ? [record.book, record.page, record.note].filter(Boolean).join(' · ')
+            : ''
+          return (
+            <button key={k} onClick={() => open({ kind: 'entry', id, day: k })}>
+              <span className="day-check">{record.done && <Check size={17} aria-label="הושלם" />}</span>
+              <span>
+                {shortDate(k)}
+                {text && <small>{text}</small>}
+              </span>
+              <b dir="ltr">{clock(stats.time(id, k))}</b>
+              <ChevronLeft />
+            </button>
+          )
+        })}
+      </div>
+    </Dialog>
+  )
+}
+export function Dialogs({ modal: m }: { modal: Modal }) {
+  const { user, act, open, busy, play } = useLife()
+  const close = () => open(null)
+  if (m.kind === 'history') return <History id={m.id} close={close} />
+  if (m.kind === 'entry') return <Detail day={m.day} id={m.id} close={close} />
+  if (m.kind === 'activity') return <EditActivity id={m.id} close={close} />
+  if (m.kind === 'auth')
+    return <Auth mode={m.mode} act={act} close={close} busy={busy} guest={!user.username} />
+  if (m.kind === 'select')
+    return (
+      <Dialog title="בחירת פעילות לסטופר" close={close}>
+        <div className="menu">
+          {user.activities
+            .filter((a) => !a.archived)
+            .map((a) => (
+              <button
+                key={a.id}
+                onClick={async () => {
+                  if (user.selected === a.id) return close()
+                  if (user.timer) return play(a.id)
+                  if (await act({ op: 'select', id: a.id })) close()
+                }}
+              >
+                <Badge item={a} />
+                {a.name}
+                {user.selected === a.id && <Check />}
+              </button>
+            ))}
+          <button className="text-btn" onClick={() => open({ kind: 'activity' })}>
+            <Plus />
+            הוספת פעילות
+          </button>
+        </div>
+      </Dialog>
+    )
+  if (m.kind === 'switch' || m.kind === 'discard') {
+    const discard = m.kind === 'discard'
+    return (
+      <Dialog title={discard ? 'ביטול המדידה' : 'מעבר לפעילות אחרת'} close={close}>
+        <div className="form">
+          <p>
+            {discard
+              ? 'הזמן של המדידה הנוכחית לא יישמר. לבטל את המדידה?'
+              : 'לשמור את הזמן שנמדד ולהתחיל למדוד את הפעילות ' +
+                user.activities.find((a) => a.id === m.id)?.name +
+                '?'}
+          </p>
+          <button
+            className="primary"
+            disabled={busy}
+            onClick={async () => {
+              if (
+                await act(
+                  discard ? { op: 'discard' } : { op: 'start', id: m.id, replace: true },
+                  discard ? 'המדידה בוטלה' : 'הזמן נשמר והמדידה החדשה התחילה',
+                )
+              )
+                close()
+            }}
+          >
+            {discard ? 'ביטול המדידה' : 'שמירה והתחלה'}
+          </button>
+          <button className="text-btn center" onClick={close}>
+            <ChevronRight size={16} />
+            חזרה
+          </button>
+        </div>
+      </Dialog>
+    )
+  }
+  return <Settings kind={m.kind} close={close} />
+}
