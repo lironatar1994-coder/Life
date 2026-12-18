@@ -66,6 +66,7 @@ async function excel(user: Account, today: string, period: string) {
                 e.book,
                 e.page,
                 e.note,
+                e.km ?? null,
               ],
             ]
           : []
@@ -89,8 +90,20 @@ async function excel(user: Account, today: string, period: string) {
   await write([
     sheet(
       'יומן',
-      ['תאריך', 'פעילות', 'הושלם', 'כמות', 'יחידה', 'זמן', 'דקות', 'ספר או נושא', 'עמוד או פרק', 'הערה'],
-      [16, 26, 12, 12, 16, 15, 12, 32, 22, 65],
+      [
+        'תאריך',
+        'פעילות',
+        'הושלם',
+        'כמות',
+        'יחידה',
+        'זמן',
+        'דקות',
+        'ספר או נושא',
+        'עמוד או פרק',
+        'הערה',
+        'מרחק בק״מ',
+      ],
+      [16, 26, 12, 12, 16, 15, 12, 32, 22, 65, 16],
       records,
     ),
     sheet(

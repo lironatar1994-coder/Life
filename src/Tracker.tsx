@@ -18,6 +18,7 @@ import {
   CirclePause,
 } from 'lucide-react'
 import { TodayTool } from './Today'
+import { runTap, Shortcuts } from './Shortcuts'
 import { DailyTool } from './Daily'
 import { Focus } from 'lucide-react'
 import { useState, useRef, useEffect } from 'react'
@@ -56,7 +57,22 @@ export function Stopwatch({ compact = false }: { compact?: boolean }) {
   const limit = t?.limit ?? (user.countdown?.minutes || 25) * 60000
   const ended = !!t && countdown && elapsed >= limit
   const running = !!t && t.start !== null && !ended
-  const finish = () => act({ op: 'stop' }, t?.rest ? 'ההפסקה הסתיימה' : 'הזמן נשמר ביומן')
+  const ref = useRef<HTMLElement>(null)
+  const [floating, float] = useState(false)
+  const dock = !!user.prefs?.floatTimer && !!t
+  useEffect(() => {
+    if (!dock || !ref.current || !('IntersectionObserver' in window)) {
+      float(false)
+      return
+    }
+    const observer = new IntersectionObserver(([entry]) => float(!entry.isIntersecting), { threshold: 0 })
+    observer.observe(ref.current)
+    return () => observer.disconnect()
+  }, [dock, compact])
+  const finish = () =>
+    user.prefs?.finishChoice && !t?.rest
+      ? open({ kind: 'finishTimer' })
+      : act({ op: 'stop' }, t?.rest ? 'ההפסקה הסתיימה' : 'הזמן נשמר ביומן')
   const toggle = () => {
     if (!item) return open({ kind: 'activity' })
     if (ended) return t.pomodoro ? act({ op: 'nextRound' }) : finish()
@@ -78,61 +94,100 @@ export function Stopwatch({ compact = false }: { compact?: boolean }) {
           : 'התחלה'
   if (compact && !t) return null
   return (
-    <section className={'stopwatch' + (compact ? ' compact' : '')} aria-label={countdown ? 'טיימר' : 'סטופר'}>
-      <div className="watch-top">
-        {!compact && <ToolTitle tool={countdown ? 'countdown' : 'timer'} />}
-        <button
-          className="choose"
-          aria-label={'בחירת פעילות לסטופר, ' + (item?.name || '')}
-          onClick={() => open({ kind: 'select' })}
-        >
-          <Icon size={17} />
-          <span>{t?.rest ? 'הפסקה' : item?.name || 'בחירת פעילות'}</span>
-          <ChevronDown size={16} />
-        </button>
-      </div>
-      <div className="digits" dir="ltr" role="timer" aria-label="זמן במדידה הנוכחית">
-        {countdown && !t ? (
+    <>
+      <section
+        ref={ref}
+        className={'stopwatch' + (compact ? ' compact' : '')}
+        aria-label={countdown ? 'טיימר' : 'סטופר'}
+      >
+        <div className="watch-top">
+          {!compact && <ToolTitle tool={countdown ? 'countdown' : 'timer'} />}
+          {t?.limit && user.prefs?.extendTimer && !compact ? (
+            <button
+              aria-label="הוספת חמש דקות"
+              className="five-more"
+              dir="ltr"
+              disabled={busy}
+              onClick={() => act({ op: 'extendTimer' })}
+            >
+              +5
+            </button>
+          ) : null}
           <button
-            className="edit-countdown"
-            aria-label="הגדרת ספירה לאחור"
-            onClick={() => open({ kind: 'timeSettings' })}
+            className="choose"
+            aria-label={'בחירת פעילות לסטופר, ' + (item?.name || '')}
+            onClick={() => open({ kind: 'select' })}
           >
-            {clock(limit)}
+            <Icon size={17} />
+            <span>{t?.rest ? 'הפסקה' : item?.name || 'בחירת פעילות'}</span>
+            <ChevronDown size={16} />
           </button>
-        ) : (
-          clock(countdown ? Math.max(0, Math.ceil((limit - elapsed) / 1000) * 1000) : elapsed)
-        )}
-      </div>
-      <div className="watch-buttons">
-        {t && !ended && (
-          <button
-            className="reset"
-            title="ביטול המדידה"
-            aria-label="ביטול המדידה"
-            onClick={() => open({ kind: 'discard' })}
-          >
-            <RotateCcw size={17} />
+        </div>
+        <div className="digits" dir="ltr" role="timer" aria-label="זמן במדידה הנוכחית">
+          {countdown && !t ? (
+            <button
+              className="edit-countdown"
+              aria-label="הגדרת ספירה לאחור"
+              onClick={() => open({ kind: 'timeSettings' })}
+            >
+              {clock(limit)}
+            </button>
+          ) : user.prefs?.timerEdit && t && !t.rest ? (
+            <button
+              className="edit-countdown"
+              aria-label="תיקון מדידה"
+              onClick={() => open({ kind: 'finishTimer' })}
+            >
+              {clock(countdown ? Math.max(0, Math.ceil((limit - elapsed) / 1000) * 1000) : elapsed)}
+            </button>
+          ) : (
+            clock(countdown ? Math.max(0, Math.ceil((limit - elapsed) / 1000) * 1000) : elapsed)
+          )}
+        </div>
+        <div className="watch-buttons">
+          {t && !ended && (
+            <button
+              className="reset"
+              title="ביטול המדידה"
+              aria-label="ביטול המדידה"
+              onClick={() => open({ kind: 'discard' })}
+            >
+              <RotateCcw size={17} />
+            </button>
+          )}
+          <button className="start" onClick={toggle} disabled={busy} aria-label={label}>
+            {running ? <Pause size={16} fill="currentColor" /> : <Play size={16} fill="currentColor" />}
+            <span>{label}</span>
           </button>
-        )}
-        <button className="start" onClick={toggle} disabled={busy} aria-label={label}>
-          {running ? <Pause size={16} fill="currentColor" /> : <Play size={16} fill="currentColor" />}
-          <span>{label}</span>
-        </button>
-        {t && (!ended || t.pomodoro) && (
-          <button
-            className="stop"
-            disabled={busy}
-            onClick={finish}
-            aria-label="סיום ושמירה"
-            title="סיום ושמירה"
-          >
-            <Square size={13} fill="currentColor" />
-            <span>סיום</span>
+          {t && (!ended || t.pomodoro) && (
+            <button
+              className="stop"
+              disabled={busy}
+              onClick={finish}
+              aria-label="סיום ושמירה"
+              title="סיום ושמירה"
+            >
+              <Square size={13} fill="currentColor" />
+              <span>סיום</span>
+            </button>
+          )}
+        </div>
+      </section>
+      {dock && floating && (
+        <div className="floating-watch" aria-label="מדידה מוקטנת">
+          <button onClick={() => ref.current?.scrollIntoView({ block: 'center' })}>
+            <span>{t?.rest ? 'הפסקה' : item?.name}</span>
+            <bdi>{clock(countdown ? Math.ceil((limit - elapsed) / 1000) * 1000 : elapsed)}</bdi>
           </button>
-        )}
-      </div>
-    </section>
+          <button disabled={busy} className="icon" aria-label={label + ' במדידה המוקטנת'} onClick={toggle}>
+            {running ? <Pause /> : <Play />}
+          </button>
+          <button disabled={busy} className="icon" aria-label="סיום מדידה מוקטנת" onClick={finish}>
+            <Square />
+          </button>
+        </div>
+      )}
+    </>
   )
 }
 
@@ -190,7 +245,8 @@ function Chart() {
   )
 }
 function Toggle({ a, k }: { a: Activity; k: string }) {
-  const { stats, act, today, open, user } = useLife()
+  const ctx = useLife()
+  const { stats, today, open, user } = ctx
   const e = stats.entry(a.id, k)
   const press = useRef(0)
   const suppress = useRef(false)
@@ -240,21 +296,9 @@ function Toggle({ a, k }: { a: Activity; k: string }) {
           quick()
         }
       }}
-      onClick={(ev) =>
-        suppress.current && ev.detail
-          ? undefined
-          : counted(a)
-            ? reps >= goal
-              ? open({ kind: 'entry', id: a.id, day: k })
-              : act(
-                  { op: 'tick', id: a.id, day: k, reps: reps + 1, done: reps + 1 >= goal },
-                  a.name + ' · ' + (reps + 1) + ' מתוך ' + goal,
-                )
-            : act(
-                { op: 'tick', id: a.id, day: k, done: !e.done },
-                e.done ? 'הסימון הוסר' : 'הושלם · ' + a.name,
-              )
-      }
+      onClick={(ev) => {
+        if (!suppress.current || !ev.detail) runTap(ctx, a, k)
+      }}
     >
       <span className="box">
         {counted(a) && !future && (!off || reps > 0) ? (
@@ -335,7 +379,7 @@ function ActivityName({
   const { open, stats, today, user } = useLife()
   const score = weeklyTarget(user, a, k) ? weekScore(user, a, k, today) : null
   const e = stats.entry(a.id, k)
-  const text = [e.book, e.page, e.note].filter(Boolean).join(' · ')
+  const text = [e.km ? e.km + ' ק״מ' : '', e.book, e.page, e.note].filter(Boolean).join(' · ')
   return (
     <button
       className="activity"
@@ -407,7 +451,9 @@ function Grid() {
   const getClass = (key: string) => (key === today ? 'current-day' : key > today ? 'future-day' : '')
   return (
     <div className={'sheet ' + (week ? 'weekly' : 'daily')}>
-      <table className={layout.streak ? 'has-streak' : ''}>
+      <table
+        className={(layout.streak ? 'has-streak' : '') + (user.prefs?.hideActions ? ' hide-actions' : '')}
+      >
         <thead>
           <tr>
             <th scope="col" className="task-head">
@@ -454,7 +500,7 @@ function Grid() {
               key={a.id}
               className={[
                 k === today && stats.entry(a.id, k).done && 'completed-row',
-                user.timer?.id === a.id && 'live-row',
+                user.prefs?.highlightRun && user.timer?.id === a.id && 'live-row',
               ]
                 .filter(Boolean)
                 .join(' ')}
@@ -631,7 +677,9 @@ export function Tracker() {
         {period === 'month' ? <Month /> : <Grid />}
       </section>
       <aside>
-        {tool === 'suggest' || tool === 'recap' || tool === 'insight' || tool === 'targets' ? (
+        {tool === 'shortcuts' ? (
+          <Shortcuts />
+        ) : tool === 'suggest' || tool === 'recap' || tool === 'insight' || tool === 'targets' ? (
           <TodayTool tool={tool} />
         ) : tool === 'none' ? null : tool === 'resume' || tool === 'pending' ? (
           <DailyTool tool={tool} />

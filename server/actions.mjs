@@ -1,4 +1,5 @@
 import {
+  actionList,
   optionValues,
   switches,
   toolNames,
@@ -39,8 +40,17 @@ export function mutate(data, body, now, operationId) {
     check(Number.isInteger(reps) && reps >= 0 && reps <= 999999)
     return { reps, done: reps >= goal }
   }
-  function finish(corrected) {
+  function finish(corrected, mode) {
+    check(mode === undefined || (data.prefs?.finishChoice && ['done', 'time', 'both'].includes(mode)))
     if (t.rest) {
+      data.timer = null
+      return
+    }
+    if (mode === 'done') {
+      const item = data.activities.find((x) => x.id === t.id)
+      const before = data.log[today]?.[t.id]
+      const reps = Math.min(999999, (before?.reps ?? Number(!!before?.done)) + 1)
+      saveEntry(data, t.id, today, counted(item, reps))
       data.timer = null
       return
     }
@@ -61,7 +71,7 @@ export function mutate(data, body, now, operationId) {
       if (ms > 0)
         saveEntry(data, t.id, k, {
           ms: (data.log[k]?.[t.id]?.ms || 0) + ms,
-          ...(data.autoDone
+          ...((mode ? mode === 'both' : data.autoDone)
             ? item.goal > 1
               ? counted(
                   item,
@@ -271,6 +281,29 @@ export function mutate(data, body, now, operationId) {
       data.layout = { tool, summary, streak, graph, hebrew }
       return
     }
+    case 'tap': {
+      check(a && !a.archived)
+      if (body.action !== undefined) {
+        check(actionList(a).includes(body.action))
+        a.tap = body.action
+      }
+      if (body.distance !== undefined) {
+        check(typeof body.distance === 'boolean')
+        a.distance = body.distance
+      }
+      return
+    }
+    case 'shortcuts': {
+      const list = body.items
+      check(Array.isArray(list) && list.length <= 3 && new Set(list.map((x) => x?.id)).size === list.length)
+      data.shortcuts = list.map((row) => {
+        const a = data.activities.find((x) => x.id === row?.id && !x.archived)
+        check(a && actionList(a).includes(row.action))
+        return { id: a.id, action: row.action }
+      })
+      if (body.show && list.length) data.layout = { ...(data.layout ?? defaultLayout), tool: 'shortcuts' }
+      return
+    }
     case 'counter':
       check(a && !a.archived && tracksCount(a))
       data.counterId = id
@@ -286,8 +319,18 @@ export function mutate(data, body, now, operationId) {
         check(index >= 0)
         if (body.remove === true) data.tasks.splice(index, 1)
         else {
-          if (body.text !== undefined) data.tasks[index].text = value(body.text, 120, true)
-          else {
+          if (body.text !== undefined) {
+            data.tasks[index].text = value(body.text, 120, true)
+            if (body.postponed !== undefined) {
+              check(
+                data.prefs?.taskEditing &&
+                  typeof body.postponed === 'string' &&
+                  (!body.postponed ||
+                    (body.postponed >= today && keyOf(dateOf(body.postponed)) === body.postponed)),
+              )
+              data.tasks[index].postponed = body.postponed
+            }
+          } else {
             check(typeof body.done === 'boolean')
             data.tasks[index].done = body.done
           }
@@ -311,6 +354,10 @@ export function mutate(data, body, now, operationId) {
         ? counted(a, body.reps)
         : { done: body.done, reps: body.done ? data.log[day]?.[id]?.reps || 1 : 0 }
       if (op === 'entry') {
+        if (body.km !== undefined) {
+          check(Number.isFinite(body.km) && body.km >= 0 && body.km <= 99999, 'יש להזין מרחק תקין')
+          changes.km = body.km
+        }
         changes.note = value(body.note, 4000)
         changes.book = value(body.book, 160)
         changes.page = value(body.page, 100)
@@ -355,7 +402,7 @@ export function mutate(data, body, now, operationId) {
         if (body.copyFrom) {
           const source = data.activities.find((x) => x.id === body.copyFrom)
           check(data.features?.duplicate && source)
-          for (const prop of ['weeklyTargets', 'reminder', 'reminderDays', 'timeGoal']) {
+          for (const prop of ['weeklyTargets', 'reminder', 'reminderDays', 'timeGoal', 'tap', 'distance']) {
             if (source[prop] !== undefined) item[prop] = structuredClone(source[prop])
           }
           item.reminderSince = now
@@ -422,9 +469,19 @@ export function mutate(data, body, now, operationId) {
       }
       return
     }
+    case 'extendTimer': {
+      check(data.prefs?.extendTimer && t?.limit && t.limit < 24 * 3600000)
+      const parts = partsAt(t, now)
+      if (sum(Object.values(parts)) >= t.limit) {
+        t.parts = parts
+        if (t.start !== null) t.start = now
+      }
+      t.limit += 300000
+      return
+    }
     case 'stop':
       check(t)
-      finish(body.ms)
+      finish(body.ms, body.mode)
       return
     case 'discard':
       check(t)

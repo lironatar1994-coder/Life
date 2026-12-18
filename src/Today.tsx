@@ -67,7 +67,9 @@ export function recommendation(data: Life, today: string, stats: Stats) {
         'הפעילות הבאה לפי הסדר שלך. ' +
         (list.length > 1 ? 'עוד ' + (list.length - 1) + ' אחריה.' : 'האחרונה להיום.'),
     }
-  const task = data.tasks?.find((t) => !t.done)
+  const task = data.tasks?.find(
+    (t) => !t.done && (!data.prefs?.taskEditing || !t.postponed || t.postponed <= today),
+  )
   return task
     ? { title: 'משימה פתוחה', text: task.text }
     : { title: 'הכול בוצע להיום', text: 'אפשר לסיים את היום או לעבור לסיכום.' }
@@ -200,7 +202,10 @@ export function TodayTool({ tool }: { tool: 'recap' | 'insight' | 'targets' | 's
               {timed(tip.a) ? 'התחלת מדידה' : 'לפעילות'}
               <ArrowLeft size={15} />
             </button>
-          ) : tool === 'suggest' && user.tasks?.some((t) => !t.done) ? (
+          ) : tool === 'suggest' &&
+            user.tasks?.some(
+              (t) => !t.done && (!user.prefs?.taskEditing || !t.postponed || t.postponed <= today),
+            ) ? (
             <button className="text-btn" onClick={() => act({ op: 'layout', ...user.layout, tool: 'tasks' })}>
               למשימות
               <ArrowLeft size={16} />

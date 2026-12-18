@@ -31,6 +31,7 @@ export type Tool =
   | 'insight'
   | 'recap'
   | 'suggest'
+  | 'shortcuts'
 export const toolNames: Tool[] = [
   'timer',
   'count',
@@ -44,6 +45,7 @@ export const toolNames: Tool[] = [
   'insight',
   'recap',
   'suggest',
+  'shortcuts',
 ]
 export const optionValues = {
   start: ['week', 'day', 'month', 'last'],
@@ -64,8 +66,15 @@ export const switches = [
   'sticky',
   'swipe',
   'spacious',
+  'hideActions',
+  'taskEditing',
   'vibrate',
   'tones',
+  'floatTimer',
+  'timerEdit',
+  'extendTimer',
+  'highlightRun',
+  'finishChoice',
 ] as const
 export type Preferences = Partial<
   Record<(typeof switches)[number], boolean> & {
@@ -100,7 +109,10 @@ export const defaultLayout: Layout = {
   hebrew: true,
 }
 export type Tracking = 'timer' | 'count' | 'check'
+export type Tap = 'toggle' | 'add' | 'start' | 'entry'
 export type Activity = {
+  tap?: Tap
+  distance?: boolean
   tracking?: Tracking
   unit?: string
   id: string
@@ -119,7 +131,15 @@ export type Activity = {
   since: string
   archived?: string
 }
-export type Entry = { reps?: number; done: boolean; note: string; book: string; page: string; ms: number }
+export type Entry = {
+  km?: number
+  reps?: number
+  done: boolean
+  note: string
+  book: string
+  page: string
+  ms: number
+}
 export type Timer = {
   boundary?: number
   limit?: number
@@ -156,7 +176,8 @@ export type Life = {
   features?: Partial<Record<Feature, boolean>>
   layout?: Layout
   counterId?: string
-  tasks?: { id: string; text: string; done: boolean }[]
+  shortcuts?: { id: string; action: Tap }[]
+  tasks?: { id: string; text: string; done: boolean; postponed?: string }[]
   name: string
   activities: Activity[]
   log: Record<string, Record<string, Entry>>
@@ -250,7 +271,7 @@ export function planned(data: Life, a: Activity, k: string) {
 export const hasNote = (e?: Entry) => !!(e?.book || e?.page || e?.note)
 export function saveEntry(data: Life, id: string, key: string, values: Partial<Entry>) {
   const next = { ...(data.log[key]?.[id] || blank), ...values }
-  if (!next.reps && !next.done && !hasNote(next) && !next.ms) {
+  if (!next.km && !next.reps && !next.done && !hasNote(next) && !next.ms) {
     if (data.log[key]) {
       delete data.log[key][id]
       if (!Object.keys(data.log[key]).length) delete data.log[key]
@@ -339,6 +360,16 @@ export function timed(a: Activity) {
 }
 export function counted(a: Activity) {
   return a.tracking === 'count' || (a.goal || 1) > 1
+}
+export function actionList(a: Activity): Tap[] {
+  const choices: Tap[] = [counted(a) ? 'add' : 'toggle']
+  if (timed(a)) choices.push('start')
+  choices.push('entry')
+  return choices
+}
+export function tapFor(a: Activity, choice = a.tap): Tap {
+  const valid = actionList(a)
+  return choice && valid.includes(choice) ? choice : valid[0]
 }
 export function streakAt(data: Life, a: Activity, day: string, today: string) {
   if (day > today) return 0

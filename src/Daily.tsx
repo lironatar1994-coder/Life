@@ -229,7 +229,7 @@ export function Quick({ a, day }: { a: Activity; day: string }) {
         <div className="menu">
           <button onClick={() => open({ kind: 'entry', id: a.id, day })}>
             <NotebookPen />
-            הערה ופרטים
+            {a.distance ? 'מרחק, הערה ופרטים' : 'הערה ופרטים'}
             <ChevronLeft />
           </button>
           {!counted(a) && (

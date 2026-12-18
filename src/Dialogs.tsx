@@ -1,6 +1,7 @@
+import { TapSettings, TaskEdit } from './Shortcuts'
 import { DeviceSettings } from './Device'
 import { PreferencesDialog, SettingsHome } from './Preferences'
-import { TimeSettings, TimeGoals, GoalProgress } from './Time'
+import { FinishTimer, TimeSettings, TimeGoals, GoalProgress } from './Time'
 import { DailySettings, Rest, Quick, Previous } from './Daily'
 import { Copy } from 'lucide-react'
 import { Reminders } from './Reminders'
@@ -194,6 +195,7 @@ function Detail({ id, day, close }: { id: string; day: string; close: Close }) {
           done,
           reps,
           ms,
+          km: fields.km === undefined ? undefined : Number(fields.km),
           note: fields.note,
           book: fields.book || '',
           page: fields.page || '',
@@ -228,7 +230,9 @@ function Detail({ id, day, close }: { id: string; day: string; close: Close }) {
           />
         </label>
         <GoalProgress a={a} day={day} />
-        {user.features?.continue && <Previous id={id} day={day} />}
+        {(user.features?.continue || user.shortcuts?.some((x) => x.id === id && x.action === 'entry')) && (
+          <Previous id={id} day={day} />
+        )}
         <div className="record-top">
           {counted(a) ? (
             <label>
@@ -275,6 +279,21 @@ function Detail({ id, day, close }: { id: string; day: string; close: Close }) {
               maxLength={8}
             />
             {error && <span className="error">{error}</span>}
+          </label>
+        )}
+        {(a.distance || !!e.km) && (
+          <label>
+            מרחק בק״מ
+            <input
+              type="number"
+              inputMode="decimal"
+              min="0"
+              max="99999"
+              step="0.001"
+              name="km"
+              placeholder="0"
+              defaultValue={e.km || ''}
+            />
           </label>
         )}
         {book ? (
@@ -610,6 +629,7 @@ function History({ id, close }: { id: string; close: Close }) {
     .filter((k) => k <= today)
     .reverse()
   const total = sum(days.map((k) => stats.time(id, k)))
+  const distance = sum(days.map((k) => stats.entry(id, k).km || 0))
   return (
     <Dialog
       title={
@@ -630,6 +650,7 @@ function History({ id, close }: { id: string; close: Close }) {
           </b>
         )}
       </div>
+      {!!distance && <p>מרחק כולל · {+distance.toFixed(3)} ק״מ</p>}
       <div className="menu activity-days">
         {days.map((k) => {
           const record = stats.entry(id, k)
@@ -663,6 +684,9 @@ export function Dialogs({ modal: m }: { modal: Modal }) {
   const close = () => open(null)
   if (m.kind === 'home' || m.kind === 'appearance' || m.kind === 'feedback' || m.kind === 'tablePrefs')
     return <PreferencesDialog kind={m.kind} />
+  if (m.kind === 'finishTimer') return <FinishTimer />
+  if (m.kind === 'taps') return <TapSettings />
+  if (m.kind === 'taskEdit') return <TaskEdit id={m.id} />
   if (m.kind === 'device') return <DeviceSettings />
   if (m.kind === 'timeSettings') return <TimeSettings />
   if (m.kind === 'timeGoals') return <TimeGoals />

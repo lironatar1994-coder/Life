@@ -579,3 +579,250 @@
     }
   }
 }
+.hide-actions :is(.tools, .tools-head),
+.wide-touch .weekly table.hide-actions tr > .tools {
+  display: none;
+}
+.tap-row,
+.pinned > div + div button,
+.pin-options button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.tap-row {
+  min-height: 56px;
+  border-bottom: 1px solid var(--line);
+}
+.tap-row > span:nth-child(2),
+.pinned > div + div span:nth-child(2),
+.pin-options button > span:nth-child(2) {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: start;
+}
+.tap-row select {
+  width: 46%;
+  font-size: 14px;
+  min-height: 40px;
+  padding: 6px;
+}
+.tap-config select {
+  padding: 6px;
+}
+.tap-config summary {
+  color: var(--brand);
+  font-weight: 520;
+  cursor: pointer;
+}
+.pin-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.pin-options button {
+  background: var(--bg);
+  border: 1px solid transparent;
+  padding: 7px;
+  border-radius: 12px;
+  gap: 5px;
+  font-size: 14px;
+}
+.pin-options .badge,
+.tap-row .badge {
+  width: 31px;
+  height: 31px;
+}
+.pin-options button[aria-pressed='true'] {
+  background: var(--wash);
+  color: var(--brand);
+  border-color: var(--brand);
+}
+.pin-options button:disabled:not([aria-pressed='true']) {
+  opacity: 0.57;
+}
+.pinned > div + div {
+  overflow: auto;
+}
+.pinned > div + div button {
+  width: 100%;
+  min-height: 49px;
+  font-weight: 560;
+  color: var(--ink);
+}
+.pinned > div + div button + button {
+  border-top: 1px solid var(--line);
+}
+.pinned button > svg {
+  color: var(--brand);
+}
+.pinned > div + div button:hover {
+  background: var(--wash);
+}
+.pinned small {
+  display: block;
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 420;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.pinned .badge {
+  width: 32px;
+  height: 32px;
+}
+.pinned .watch-top .icon {
+  height: 29px;
+}
+.layout-settings .tool-choices button:first-child {
+  grid-column: span 2;
+  flex-direction: row;
+}
+.layout-settings .tool-choices button:nth-child(2),
+.layout-settings .tool-choices button:nth-child(3) {
+  grid-column: span 1;
+}
+.layout-settings .tool-choices button:last-child {
+  grid-column: span 3;
+  flex-direction: row;
+}
+.short-list .tick {
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.live-row .activity .badge {
+  box-shadow: 0 0 0 2px var(--brand);
+}
+.live-row .activity strong {
+  color: var(--brand);
+}
+@media (max-width: 700px) {
+  .tasks-tool.pinned {
+    padding-top: 11px;
+    gap: 6px;
+    height: 206px;
+  }
+  .pinned > div + div button {
+    min-height: 48px;
+  }
+}
+
+.clock-controls summary {
+  color: var(--brand);
+  cursor: pointer;
+  font-weight: 540;
+}
+.clock-controls[open] summary {
+  margin-bottom: 10px;
+}
+.minute-choices {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px;
+  margin: 9px 0;
+}
+.minute-choices button {
+  min-height: 38px;
+  border-radius: 10px;
+  font: 600 15px var(--numbers);
+  background: var(--bg);
+}
+.minute-choices button[aria-pressed='true'] {
+  color: var(--brand);
+  box-shadow: inset 0 0 0 1px var(--brand);
+  background: var(--wash);
+}
+.five-more {
+  background: #ffffff24;
+  border: 1px solid #ffffff30;
+  border-radius: 14px;
+  min-width: 36px;
+  height: 32px;
+  font: 600 14px var(--numbers);
+}
+.floating-watch {
+  position: fixed;
+  z-index: 5;
+  bottom: calc(14px + var(--nav-gap, 0px) + env(safe-area-inset-bottom));
+  inset-inline: 0;
+  margin: auto;
+  width: min(344px, 92vw);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 20px;
+  background: #182756;
+  color: white;
+  box-shadow: 0 7px 38px #17224440;
+}
+.floating-watch button:first-child {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  padding: 8px 0;
+}
+.floating-watch span {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.floating-watch bdi {
+  font: 600 18px var(--numbers);
+  direction: ltr;
+  font-variant-numeric: tabular-nums;
+}
+.appearance .floating-watch button.icon {
+  color: white;
+  background: #ffffff19;
+  width: 41px;
+  height: 41px;
+}
+.appearance:has(.floating-watch) main {
+  padding-bottom: 78px;
+}
+.appearance:has(.floating-watch) :is(.toast, .reminder-banner) {
+  bottom: calc(86px + var(--nav-gap, 0px) + env(safe-area-inset-bottom));
+}
+.timer-save .record-top b {
+  white-space: normal;
+  word-break: break-word;
+}
+@media (max-width: 700px) {
+  .stopwatch:not(.compact):has(.five-more) {
+    grid-template-columns: auto 1fr auto;
+  }
+  .stopwatch:has(.five-more) .five-more {
+    grid-row: 1;
+    grid-column: 2;
+    justify-self: center;
+  }
+  .stopwatch:has(.five-more) .digits {
+    grid-column: 3;
+    grid-row: 1;
+    font-size: 28px;
+  }
+  .stopwatch:has(.five-more) .watch-buttons {
+    grid-column: 2/4;
+  }
+  .stopwatch:has(.five-more) .choose {
+    max-width: 32vw;
+  }
+}
+@media (max-width: 360px) {
+  .stopwatch:has(.five-more) .digits {
+    font-size: 25px;
+  }
+  .stopwatch:has(.five-more) .tool-title {
+    gap: 3px;
+    font-size: 14px;
+  }
+}

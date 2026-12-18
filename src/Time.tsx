@@ -1,9 +1,11 @@
+import { PrefSwitch } from './Preferences'
 import { useState } from 'react'
 import { Clock3, Target, Check, Coffee } from 'lucide-react'
 import { Badge, Dialog, useLife } from './common'
 import { timed, clock, pad, sum, range, type Activity, type Stats } from '../model.ts'
 export function TimeSettings() {
   const { user, open, busy, act } = useLife()
+  const [duration, setDuration] = useState(String(user.countdown?.minutes || 25))
   const [pomo, setPomo] = useState(!!user.countdown?.pomodoro)
   const boundary = user.boundary || 0
   const [alert, setAlert] = useState(!!user.checkAfter)
@@ -37,6 +39,16 @@ export function TimeSettings() {
             הגדרת יעדי זמן לפעילויות
           </button>
           <small>אפשר לבחור דקות ליום או לשבוע לכל פעילות עם סטופר.</small>
+        </section>
+        <section>
+          <details className="clock-controls">
+            <summary>אפשרויות הסטופר והטיימר</summary>
+            <PrefSwitch name="floatTimer" />
+            <PrefSwitch name="timerEdit" />
+            <PrefSwitch name="extendTimer" />
+            <PrefSwitch name="highlightRun" />
+            <PrefSwitch name="finishChoice" />
+          </details>
         </section>
         <section>
           <label>
@@ -82,9 +94,23 @@ export function TimeSettings() {
               name="duration"
               min="1"
               max="720"
-              defaultValue={user.countdown?.minutes || 25}
+              value={duration}
+              onChange={(e) => setDuration(e.target.value)}
             />
           </label>
+          <div className="minute-choices">
+            {[5, 10, 15, 25, 30, 60].map((n) => (
+              <button
+                type="button"
+                key={n}
+                aria-label={n + ' דקות'}
+                aria-pressed={duration === String(n)}
+                onClick={() => setDuration(String(n))}
+              >
+                {n}
+              </button>
+            ))}
+          </div>
           <label className="tick">
             מצב פומודורו
             <input type="checkbox" checked={pomo} onChange={(e) => setPomo(e.target.checked)} />
@@ -190,7 +216,7 @@ export function GoalProgress({ a, day }: { a: Activity; day: string }) {
   )
 }
 export function TimerPrompt({ close }: { close: () => void }) {
-  const { user, act, elapsed, busy } = useLife()
+  const { user, act, elapsed, busy, open } = useLife()
   const t = user.timer
   const [duration, setDuration] = useState(clock(elapsed))
   const [error, setError] = useState('')
@@ -204,6 +230,17 @@ export function TimerPrompt({ close }: { close: () => void }) {
               ? 'אפשר לחזור לסבב נוסף. זמן ההפסקה לא נספר ביומן.'
               : 'המדידה נעצרה בדיוק בזמן שנקבע · ' + clock(t.limit)}
           </p>
+          {user.prefs?.extendTimer && (
+            <button
+              className="secondary"
+              disabled={busy}
+              onClick={async () => {
+                if (await act({ op: 'extendTimer' })) close()
+              }}
+            >
+              הוספת חמש דקות
+            </button>
+          )}
           {t.pomodoro && (
             <button
               className="primary"
@@ -221,6 +258,11 @@ export function TimerPrompt({ close }: { close: () => void }) {
             className={t.pomodoro ? 'secondary' : 'primary'}
             disabled={busy}
             onClick={async () => {
+              if (user.prefs?.finishChoice && !t.rest) {
+                close()
+                open({ kind: 'finishTimer' })
+                return
+              }
               if (await act({ op: 'stop' }, t.rest ? 'ההפסקה הסתיימה' : 'הזמן נשמר ביומן')) close()
             }}
           >
@@ -258,6 +300,81 @@ export function TimerPrompt({ close }: { close: () => void }) {
           להמשיך למדוד
         </button>
       </form>
+    </Dialog>
+  )
+}
+export function FinishTimer() {
+  const { user, elapsed, act, open, busy } = useLife()
+  const [change, setChange] = useState(false)
+  const [duration, setDuration] = useState(clock(elapsed))
+  const [error, setError] = useState('')
+  const close = () => open(null)
+  const t = user.timer
+  const a = user.activities.find((a) => a.id === t?.id)
+  if (!t || !a)
+    return (
+      <Dialog title="סיום מדידה" close={close}>
+        <p>המדידה כבר הסתיימה</p>
+      </Dialog>
+    )
+  async function save(mode?: string) {
+    const [h, m, s] = duration.split(':').map(Number)
+    const ms = ((h * 60 + m) * 60 + s) * 1000
+    if (change && mode !== 'done' && (!/^\d+:[0-5]\d:[0-5]\d$/.test(duration) || ms <= 0 || ms > elapsed))
+      return setError('יש לבחור משך חיובי עד הזמן שנמדד')
+    if (
+      await act(
+        { op: 'stop', mode, ms: change && mode !== 'done' ? ms : undefined },
+        mode === 'done' ? 'הביצוע סומן ללא הוספת זמן' : 'המדידה נשמרה',
+      )
+    )
+      close()
+  }
+  return (
+    <Dialog title="סיום מדידה" close={close}>
+      <div className="form timer-save">
+        <div className="record-top">
+          <Badge item={a} />
+          <b>{a.name}</b>
+          <bdi>{clock(elapsed)}</bdi>
+        </div>
+        {user.prefs?.timerEdit && (
+          <label>
+            זמן לשמירה (שעות, דקות, שניות)
+            <input
+              aria-label="משך מתוקן"
+              dir="ltr"
+              value={change ? duration : clock(elapsed)}
+              onChange={(e) => {
+                setDuration(e.target.value)
+                setChange(true)
+              }}
+            />
+          </label>
+        )}
+        {error && (
+          <span role="alert" className="error">
+            {error}
+          </span>
+        )}
+        {user.prefs?.finishChoice ? (
+          <>
+            <button className="primary" disabled={busy} onClick={() => save('both')}>
+              שמירת זמן וסימון ביצוע
+            </button>
+            <button className="secondary" disabled={busy} onClick={() => save('time')}>
+              שמירת זמן בלבד
+            </button>
+            <button className="text-btn center" disabled={busy} onClick={() => save('done')}>
+              סימון ביצוע בלבד ללא שמירת הזמן
+            </button>
+          </>
+        ) : (
+          <button className="primary" disabled={busy} onClick={() => save()}>
+            שמירה וסיום
+          </button>
+        )}
+      </div>
     </Dialog>
   )
 }

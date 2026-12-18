@@ -45,8 +45,15 @@ const names: Record<SwitchKey, string> = {
   sticky: 'כותרות ימים קבועות בגלילה',
   swipe: 'מעבר בין שבועות בהחלקה',
   spacious: 'שטח לחיצה מוגדל בטבלה',
+  hideActions: 'הסתרת כפתורי הפעולה בשורות',
+  taskEditing: 'עריכה ודחייה של משימות',
   vibrate: 'רטט עדין בסימון',
   tones: 'צליל קצר בביצוע',
+  floatTimer: 'סטופר מוקטן בגלילה',
+  timerEdit: 'תיקון בלחיצה על הזמן',
+  extendTimer: 'כפתור להוספת חמש דקות',
+  highlightRun: 'הדגשת הפעילות הנמדדת',
+  finishChoice: 'בחירה מה לשמור בסיום',
 }
 const values = {
   start: ['שבועי', 'יומי', 'חודשי', 'כמו בפעם האחרונה'],
@@ -239,6 +246,7 @@ export function PreferencesDialog({ kind }: { kind: Page }) {
             <section>
               <Picker name="density" />
               <PrefSwitch name="spacious" />
+              <PrefSwitch name="hideActions" />
               <small>במסך צר שם הפעילות מוצג מעל ימי השבוע, כך שכל משבצת מקבלת יותר מקום.</small>
             </section>
             <section>
@@ -310,6 +318,7 @@ export function SettingsHome() {
       'הפעילויות שלי',
       ListChecks,
       [
+        ['לחיצות וקיצורים', { kind: 'taps' }, 'קיצורי דרך פעולה מרחק הליכה דחיית משימות'],
         ['ניהול פעילויות', { kind: 'manage' }, 'תדירות ארכיון עריכה'],
         ['שגרת היום', { kind: 'daily' }, 'לחיצה דילוג חופשה'],
         ['תוספות אישיות', { kind: 'extras' }, 'סידור שבועי מצב רוח'],

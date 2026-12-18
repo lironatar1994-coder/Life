@@ -34,6 +34,7 @@ export function Reports() {
         (period === 'week' && pastDays.length ? adjustedTarget(user, a, days[6]) : 0) ||
         pastDays.filter((k) => planned(user, a, k)).length,
       ms: sum(days.map((d) => stats.time(a.id, d))),
+      km: sum(days.map((d) => stats.entry(a.id, d).km || 0)),
       reps: sum(days.map((d) => stats.entry(a.id, d).reps ?? Number(stats.entry(a.id, d).done))),
       times: days.filter((d) => stats.entry(a.id, d).done).length,
     }))
@@ -108,7 +109,7 @@ export function Reports() {
             </button>
           )}
           <h2>{progressMode ? 'עמידה ביעדים' : 'סיכום לפי פעילות'}</h2>
-          {rows.map(({ a, ms, times, reps, expected }) => (
+          {rows.map(({ a, ms, times, reps, expected, km }) => (
             <button
               className={'report-row ' + a.color}
               key={a.id}
@@ -132,6 +133,7 @@ export function Reports() {
                           ? 'הושלמה'
                           : 'טרם הושלמה'
                         : times + ' ימי פעילות'}
+                  {km > 0 && ' · ' + +km.toFixed(3) + ' ק״מ'}
                 </small>
               </span>
               <span className="line">

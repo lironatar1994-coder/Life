@@ -1,4 +1,4 @@
-import { Hourglass, Target, Lightbulb, ClipboardCheck, Compass } from 'lucide-react'
+import { Pencil, Zap, Hourglass, Target, Lightbulb, ClipboardCheck, Compass } from 'lucide-react'
 import { ListTodo, BookOpen, PanelRightClose } from 'lucide-react'
 import { useRef, useState } from 'react'
 import {
@@ -16,9 +16,10 @@ import {
   Trash2,
 } from 'lucide-react'
 import { counted, defaultLayout, repetitions, type Tool } from '../model.ts'
-import { Dialog, pictures, useLife } from './common'
+import { shortDate, Dialog, pictures, useLife } from './common'
 
 export const tools = {
+  shortcuts: { label: 'קיצורים', Icon: Zap, description: 'עד שלוש פעולות לבחירה אישית במסך הבית' },
   timer: { label: 'סטופר', Icon: Timer, description: 'מדידת זמן לכל פעילות' },
   count: { label: 'מונה', Icon: Tally5, description: 'הוספה והפחתה של כוסות, עמודים או חזרות' },
   tasks: { label: 'משימות', Icon: ListChecks, description: 'רשימה קצרה של דברים לעשות פעם אחת' },
@@ -275,22 +276,42 @@ export function Progress() {
   )
 }
 export function Tasks() {
-  const { user, act, busy } = useLife()
-  const tasks = user.tasks ?? []
+  const { user, act, busy, open, today } = useLife()
+  const editing = user.prefs?.taskEditing
+  const [later, showLater] = useState(false)
+  const deferred = (t: { postponed?: string }) => !!(editing && t.postponed && t.postponed > today)
+  const queued = (user.tasks || []).filter(deferred)
+  const show = !!queued.length && later
+  const tasks = (user.tasks || []).filter((t) => deferred(t) === show)
+  const hold = useRef(0)
+  const clear = () => clearTimeout(hold.current)
+  const held = useRef(false)
+  const edit = (id: string) => {
+    clear()
+    held.current = true
+    open({ kind: 'taskEdit', id })
+  }
   const list = useRef<HTMLDivElement>(null)
   const [text, setText] = useState('')
   return (
     <section className="panel tasks-tool">
       <div className="watch-top">
         <ToolTitle tool="tasks" />
-        <span>
-          {tasks.filter((t) => t.done).length} מתוך {tasks.length}
-        </span>
+        {queued.length ? (
+          <button className="text-btn" onClick={() => showLater(!show)}>
+            {show ? 'להיום' : 'נדחו · ' + queued.length}
+          </button>
+        ) : (
+          <span>
+            {tasks.filter((t) => t.done).length} מתוך {tasks.length}
+          </span>
+        )}
       </div>
       <form
         onSubmit={async (e) => {
           e.preventDefault()
           if (text.trim() && (await act({ op: 'task', text }))) {
+            showLater(false)
             setText('')
             list.current?.scrollTo(0, 0)
           }
@@ -313,15 +334,44 @@ export function Tasks() {
         {!tasks.length && <small>כאן אפשר להוסיף משימות חד־פעמיות.</small>}
         {tasks.map((t) => (
           <div key={t.id}>
-            <label className="tick">
+            <label
+              className="tick"
+              onPointerDown={(ev) => {
+                held.current = false
+                if (editing && ev.button === 0) {
+                  clear()
+                  hold.current = window.setTimeout(() => edit(t.id), 520)
+                }
+              }}
+              onPointerUp={clear}
+              onPointerCancel={clear}
+              onPointerLeave={clear}
+              onContextMenu={(ev) => {
+                if (editing) {
+                  ev.preventDefault()
+                  edit(t.id)
+                }
+              }}
+              onClick={(ev) => {
+                if (held.current && ev.detail) ev.preventDefault()
+              }}
+            >
               <input
                 type="checkbox"
                 disabled={busy}
                 checked={t.done}
                 onChange={() => act({ op: 'task', id: t.id, done: !t.done })}
               />
-              <span>{t.text}</span>
+              <span>
+                {t.text}
+                {show && t.postponed && <small> · {shortDate(t.postponed)}</small>}
+              </span>
             </label>
+            {editing && (
+              <button className="icon" aria-label={'עריכת משימה · ' + t.text} onClick={() => edit(t.id)}>
+                <Pencil />
+              </button>
+            )}
             <button
               className="icon"
               disabled={busy}
