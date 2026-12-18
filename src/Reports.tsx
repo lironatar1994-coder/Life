@@ -1,3 +1,4 @@
+import { Insights } from './Measurements'
 import { useState } from 'react'
 import { CheckCheck, ChevronLeft, Clock3, NotebookPen, Search, Timer } from 'lucide-react'
 import {
@@ -46,6 +47,7 @@ export function Reports() {
   return (
     <section className="panel reports">
       <PeriodBar />
+      {user.prefs?.insights && <Insights key={period + anchor} />}
       <div className="report-grid">
         <div className="summary">
           <div className="segments report-metric">

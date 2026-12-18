@@ -70,7 +70,7 @@ export function Stopwatch({ compact = false }: { compact?: boolean }) {
     return () => observer.disconnect()
   }, [dock, compact])
   const finish = () =>
-    user.prefs?.finishChoice && !t?.rest
+    (user.prefs?.finishChoice || user.prefs?.runNotes) && !t?.rest
       ? open({ kind: 'finishTimer' })
       : act({ op: 'stop' }, t?.rest ? 'ההפסקה הסתיימה' : 'הזמן נשמר ביומן')
   const toggle = () => {
@@ -120,6 +120,7 @@ export function Stopwatch({ compact = false }: { compact?: boolean }) {
           >
             <Icon size={17} />
             <span>{t?.rest ? 'הפסקה' : item?.name || 'בחירת פעילות'}</span>
+            {!!user.others?.length && <bdi>+{user.others.length}</bdi>}
             <ChevronDown size={16} />
           </button>
         </div>
@@ -327,13 +328,14 @@ function Actions({ a, k }: { a: Activity; k: string }) {
   const { open, stats, user, play, today, act } = useLife()
   const note = hasNote(stats.entry(a.id, k))
   const live = user.timer?.id === a.id && user.timer.start !== null
-  const label = live ? 'השהיה' : user.timer?.id === a.id ? 'המשך מדידה' : 'הפעלת סטופר'
+  const other = user.others?.find((x) => x.id === a.id)
+  const label = other ? 'הצגת סטופר' : live ? 'השהיה' : user.timer?.id === a.id ? 'המשך מדידה' : 'הפעלת סטופר'
   const details = (note ? 'עריכת הערה' : 'הוספת הערה') + ' · ' + a.name
   return (
     <div className="row-actions">
       {timed(a) ? (
         <button
-          className={'icon row-play' + (live ? ' active' : '')}
+          className={'icon row-play' + (live || other ? ' active' : '')}
           aria-label={label + ' · ' + a.name}
           title={label + ' היום · ' + a.name}
           onClick={() => play(a.id)}
@@ -501,7 +503,9 @@ function Grid() {
               key={a.id}
               className={[
                 k === today && stats.entry(a.id, k).done && 'completed-row',
-                user.prefs?.highlightRun && user.timer?.id === a.id && 'live-row',
+                user.prefs?.highlightRun &&
+                  (user.timer?.id === a.id || user.others?.some((x) => x.id === a.id)) &&
+                  'live-row',
               ]
                 .filter(Boolean)
                 .join(' ')}
@@ -518,7 +522,11 @@ function Grid() {
                 <td className={'duration' + (user.timer?.id === a.id ? ' measuring' : '')}>
                   <button
                     onClick={() =>
-                      weeklyTotal ? go('stats', 'week', k) : open({ kind: 'entry', id: a.id, day: k })
+                      weeklyTotal
+                        ? go('stats', 'week', k)
+                        : user.prefs?.runs && timed(a)
+                          ? open({ kind: 'runs', id: a.id, day: k })
+                          : open({ kind: 'entry', id: a.id, day: k })
                     }
                     disabled={k > today}
                     title={detail}

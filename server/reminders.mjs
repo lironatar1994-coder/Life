@@ -24,6 +24,7 @@ export function dueAlerts(data, now, windowMinutes = 15) {
       a.archived ||
       !available(data, a, day) ||
       data.timer?.id === a.id ||
+      data.others?.some((t) => t.id === a.id) ||
       data.log[day]?.[a.id]?.done
     )
       continue

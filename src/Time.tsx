@@ -258,7 +258,7 @@ export function TimerPrompt({ close }: { close: () => void }) {
             className={t.pomodoro ? 'secondary' : 'primary'}
             disabled={busy}
             onClick={async () => {
-              if (user.prefs?.finishChoice && !t.rest) {
+              if ((user.prefs?.finishChoice || user.prefs?.runNotes) && !t.rest) {
                 close()
                 open({ kind: 'finishTimer' })
                 return
@@ -304,6 +304,7 @@ export function TimerPrompt({ close }: { close: () => void }) {
   )
 }
 export function FinishTimer() {
+  const [runNote, setRunNote] = useState('')
   const { user, elapsed, act, open, busy } = useLife()
   const [change, setChange] = useState(false)
   const [duration, setDuration] = useState(clock(elapsed))
@@ -324,7 +325,7 @@ export function FinishTimer() {
       return setError('יש לבחור משך חיובי עד הזמן שנמדד')
     if (
       await act(
-        { op: 'stop', mode, ms: change && mode !== 'done' ? ms : undefined },
+        { op: 'stop', mode, runNote, ms: change && mode !== 'done' ? ms : undefined },
         mode === 'done' ? 'הביצוע סומן ללא הוספת זמן' : 'המדידה נשמרה',
       )
     )
@@ -338,6 +339,17 @@ export function FinishTimer() {
           <b>{a.name}</b>
           <bdi>{clock(elapsed)}</bdi>
         </div>
+        {user.prefs?.runNotes && (
+          <label>
+            הערה למדידה
+            <input
+              placeholder="לא חובה"
+              value={runNote}
+              maxLength={500}
+              onChange={(e) => setRunNote(e.target.value)}
+            />
+          </label>
+        )}
         {user.prefs?.timerEdit && (
           <label>
             זמן לשמירה (שעות, דקות, שניות)

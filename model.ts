@@ -82,6 +82,17 @@ export const switches = [
   'stickySave',
   'guardEdits',
   'keepScroll',
+  'runs',
+  'runNotes',
+  'parallel',
+  'autoSwitch',
+  'insights',
+  'averages',
+  'comparison',
+  'popularHours',
+  'records',
+  'heatmap',
+  'forecast',
 ] as const
 export type Preferences = Partial<
   Record<(typeof switches)[number], boolean> & {
@@ -138,7 +149,9 @@ export type Activity = {
   since: string
   archived?: string
 }
+export type Measurement = { key: string; ms: number; note: string; start?: number; end?: number }
 export type Entry = {
+  runs?: Measurement[]
   km?: number
   reps?: number
   done: boolean
@@ -148,6 +161,8 @@ export type Entry = {
   ms: number
 }
 export type Timer = {
+  began?: number
+  pausedAt?: number
   boundary?: number
   limit?: number
   pomodoro?: boolean
@@ -188,6 +203,7 @@ export type Life = {
   name: string
   activities: Activity[]
   log: Record<string, Record<string, Entry>>
+  others?: Timer[]
   timer: Timer | null
   autoDone: boolean
   selected: string
@@ -315,10 +331,14 @@ export function clock(ms: number) {
   const s = Math.floor(ms / 1000)
   return [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map(pad).join(':')
 }
-export function statsFor(data: Life, live: Record<string, number>) {
+export function activeTimer(data: Life, id: string) {
+  return data.timer?.id === id ? data.timer : data.others?.find((t) => t.id === id)
+}
+export function statsFor(data: Life, live: Record<string, number>, now = Date.now()) {
+  const extra = new Map(data.others?.map((t) => [t.id, partsAt(t, now)]))
   const entry = (id: string, k: string) => data.log[k]?.[id] || blank
   const time = (id: string, k: string) =>
-    entry(id, k).ms + (data.timer?.id === id && !data.timer.rest ? live[k] || 0 : 0)
+    entry(id, k).ms + (data.timer?.id === id && !data.timer.rest ? live[k] || 0 : extra.get(id)?.[k] || 0)
   const total = (k: string) => sum(data.activities.map((a) => time(a.id, k)))
   const progress = (k: string) => {
     const list = data.activities.filter((a) => planned(data, a, k))

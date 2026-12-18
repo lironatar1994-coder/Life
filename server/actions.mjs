@@ -1,4 +1,5 @@
 import {
+  activeTimer,
   actionList,
   optionValues,
   switches,
@@ -40,6 +41,10 @@ export function mutate(data, body, now, operationId) {
     check(Number.isInteger(reps) && reps >= 0 && reps <= 999999)
     return { reps, done: reps >= goal }
   }
+  function promote() {
+    data.timer = data.others?.pop() || null
+    if (data.timer) data.selected = data.timer.id
+  }
   function finish(corrected, mode) {
     check(mode === undefined || (data.prefs?.finishChoice && ['done', 'time', 'both'].includes(mode)))
     if (t.rest) {
@@ -68,8 +73,23 @@ export function mutate(data, body, now, operationId) {
     }
     const item = data.activities.find((x) => x.id === t.id)
     for (const [k, ms] of Object.entries(parts)) {
+      const measurement = {}
+      if (ms > 0 && data.prefs?.runs) {
+        const dayStart = dateOf(k),
+          dayEnd = dateOf(addDays(k, 1))
+        dayStart.setHours(0, t.boundary || 0, 0, 0)
+        dayEnd.setHours(0, t.boundary || 0, 0, 0)
+        const start = Math.max(t.began ?? t.start ?? now - ms, +dayStart)
+        const end = Math.min(t.pausedAt ?? now, +dayEnd)
+        const span = start < end ? { start, end: t.limit || corrected ? Math.min(end, start + ms) : end } : {}
+        measurement.runs = [
+          ...(data.log[k]?.[t.id]?.runs || []),
+          { key: randomUUID(), ...span, ms, note: value(body.runNote ?? '', 500) },
+        ]
+      }
       if (ms > 0)
         saveEntry(data, t.id, k, {
+          ...measurement,
           ms: (data.log[k]?.[t.id]?.ms || 0) + ms,
           ...((mode ? mode === 'both' : data.autoDone)
             ? item.goal > 1
@@ -84,6 +104,35 @@ export function mutate(data, body, now, operationId) {
     data.timer = null
   }
   switch (op) {
+    case 'measurement': {
+      check(
+        data.prefs?.runs &&
+          a &&
+          typeof day === 'string' &&
+          keyOf(dateOf(day)) === day &&
+          day <= today &&
+          day >= '1900-01-01',
+      )
+      const prev = data.log[day]?.[id]
+      const runs = [...(prev?.runs || [])]
+      const idx = runs.findIndex((x) => x.key === body.key)
+      check(!body.key || idx >= 0, 'המדידה השתנתה. יש לפתוח מחדש')
+      const old = idx >= 0 ? runs[idx] : null
+      let ms = (prev?.ms || 0) - (old?.ms || 0)
+      if (body.remove) {
+        check(old)
+        runs.splice(idx, 1)
+      } else {
+        check(Number.isSafeInteger(body.ms) && body.ms > 0 && body.ms <= 86400000, 'משך המדידה אינו תקין')
+        const next = { ...old, key: old?.key || randomUUID(), ms: body.ms, note: value(body.note ?? '', 500) }
+        if (old?.start && old.ms !== next.ms) next.end = old.start + next.ms
+        if (idx < 0) runs.push(next)
+        else runs[idx] = next
+        ms += body.ms
+      }
+      saveEntry(data, id, day, { runs, ms })
+      return
+    }
     case 'timeSettings': {
       const { boundary, checkAfter, minutes, breakMinutes, pomodoro } = body
       check([boundary, checkAfter, minutes, breakMinutes].every(Number.isInteger))
@@ -245,6 +294,8 @@ export function mutate(data, body, now, operationId) {
     case 'pref': {
       const { key, val } = body
       check(typeof key === 'string')
+      if (key === 'autoSwitch' && val) check(!data.others?.length, 'יש לסיים את המדידות הנוספות')
+      if (key === 'parallel' && !val) check(!data.others?.length, 'יש לסיים קודם את המדידות הנוספות')
       if (key === 'favorites')
         check(
           Array.isArray(val) &&
@@ -256,6 +307,12 @@ export function mutate(data, body, now, operationId) {
       else check(Object.hasOwn(optionValues, key) && optionValues[key].includes(val))
       data.prefs ??= {}
       data.prefs[key] = val
+      if (key === 'runNotes' && val) data.prefs.runs = true
+      if (key === 'runs' && !val) data.prefs.runNotes = false
+      if (key === 'autoSwitch' && val && data.prefs.parallel) data.prefs.parallel = false
+      if (key === 'parallel' && val) data.prefs.autoSwitch = false
+      if (val && ['averages', 'comparison', 'popularHours', 'records', 'heatmap', 'forecast'].includes(key))
+        data.prefs.insights = true
       return
     }
     case 'preset': {
@@ -363,7 +420,11 @@ export function mutate(data, body, now, operationId) {
         changes.page = value(body.page, 100)
         if (body.ms !== undefined) {
           check(Number.isSafeInteger(body.ms) && body.ms >= 0 && body.ms <= 86400000, 'זמן לא תקין')
-          check(t?.id !== id, 'יש לסיים את המדידה לפני עריכת הזמן')
+          check(!activeTimer(data, id), 'יש לסיים את המדידה לפני עריכת הזמן')
+          check(
+            body.ms >= sum((data.log[day]?.[id]?.runs || []).map((r) => r.ms)),
+            'כדי להפחית זמן יש לערוך את המדידות בנפרד',
+          )
           changes.ms = body.ms
         }
       }
@@ -384,7 +445,7 @@ export function mutate(data, body, now, operationId) {
       )
       const tracking = body.tracking ?? a?.tracking ?? 'timer'
       check(['timer', 'count', 'check'].includes(tracking))
-      check(!t || t.id !== id || tracking === 'timer', 'יש לסיים את המדידה לפני שינוי אופן המעקב')
+      check(!activeTimer(data, id) || tracking === 'timer', 'יש לסיים את המדידה לפני שינוי אופן המעקב')
       const goal = tracking === 'check' ? 1 : (body.goal ?? a?.goal ?? 1)
       check(Number.isInteger(goal) && goal >= 1 && goal <= 999999)
       const unit = tracking === 'count' ? value(body.unit ?? a?.unit ?? 'פעמים', 16, true) : undefined
@@ -415,7 +476,7 @@ export function mutate(data, body, now, operationId) {
       return
     }
     case 'archive': {
-      check(a && t?.id !== id, 'יש לסיים קודם את המדידה')
+      check(a && !activeTimer(data, id), 'יש לסיים קודם את המדידה')
       if (a.archived) {
         check(!data.activities.some((x) => !x.archived && x.name === a.name), 'כבר קיימת פעילות בשם הזה')
         delete a.archived
@@ -431,15 +492,30 @@ export function mutate(data, body, now, operationId) {
       check(a && !a.archived && timed(a) && !t)
       data.selected = id
       return
+    case 'foreground': {
+      const i = data.others?.findIndex((x) => x.id === id) ?? -1
+      check(i >= 0 && t)
+      data.timer = data.others[i]
+      data.others[i] = t
+      data.selected = id
+      return
+    }
     case 'start':
       check(a && !a.archived && timed(a))
       if (t) {
-        check(body.replace === true && t.id !== id, 'כבר יש מדידה פעילה')
-        finish()
+        check(!activeTimer(data, id), 'המדידה כבר פעילה')
+        if (body.parallel === true) {
+          check(data.prefs?.parallel && !t.limit && !body.countdown, 'יש לסיים את הספירה לאחור תחילה')
+          data.others ??= []
+          data.others.push(t)
+        } else {
+          check(body.replace === true && (!body.countdown || !data.others?.length), 'כבר יש מדידה פעילה')
+          finish()
+        }
       }
       data.selected = id
       data.lastActivity = id
-      data.timer = { id, start: now, parts: {}, boundary: data.boundary || 0 }
+      data.timer = { id, began: now, start: now, parts: {}, boundary: data.boundary || 0 }
       if (body.countdown === true) {
         data.timer.limit = (data.countdown?.minutes || 25) * 60000
         data.timer.pomodoro = !!data.countdown?.pomodoro
@@ -448,10 +524,12 @@ export function mutate(data, body, now, operationId) {
     case 'pause':
       check(t && t.start !== null)
       t.parts = partsAt(t, now)
+      t.pausedAt = now
       t.start = null
       return
     case 'resume':
       check(t && t.start === null)
+      delete t.pausedAt
       t.start = now
       return
     case 'nextRound': {
@@ -460,6 +538,7 @@ export function mutate(data, body, now, operationId) {
       const rest = !t.rest
       data.timer = {
         id: t.id,
+        began: now,
         start: now,
         parts: {},
         limit: 60000 * (rest ? data.countdown.breakMinutes : data.countdown.minutes),
@@ -482,10 +561,11 @@ export function mutate(data, body, now, operationId) {
     case 'stop':
       check(t)
       finish(body.ms, body.mode)
+      promote()
       return
     case 'discard':
       check(t)
-      data.timer = null
+      promote()
       return
     case 'profile':
       data.name = value(body.name, 40, true)

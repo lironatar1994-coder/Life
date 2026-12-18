@@ -1,3 +1,4 @@
+import { Measurements } from './Measurements'
 import { TapSettings, TaskEdit } from './Shortcuts'
 import { DeviceSettings } from './Device'
 import { PreferencesDialog, SettingsHome } from './Preferences'
@@ -250,6 +251,12 @@ function Detail({ id, day, close }: { id: string; day: string; close: Close }) {
       <form className="form" onSubmit={submit}>
         <EntryDate day={day} id={id} />
         <GoalProgress a={a} day={day} />
+        {user.prefs?.runs && (timed(a) || e.ms > 0) && (
+          <LeaveButton className="text-btn" onClick={() => open({ kind: 'runs', id, day })}>
+            פירוט מדידות · {e.runs?.length || 0}
+            <ChevronLeft size={17} />
+          </LeaveButton>
+        )}
         {(user.features?.continue || user.shortcuts?.some((x) => x.id === id && x.action === 'entry')) && (
           <Previous id={id} day={day} />
         )}
@@ -707,6 +714,7 @@ export function Dialogs({ modal: m }: { modal: Modal }) {
   const { user, act, open, busy, play } = useLife()
   const close = () => open(null)
   if (
+    m.kind === 'advanced' ||
     m.kind === 'home' ||
     m.kind === 'appearance' ||
     m.kind === 'feedback' ||
@@ -756,6 +764,7 @@ export function Dialogs({ modal: m }: { modal: Modal }) {
         </div>
       </Dialog>
     )
+  if (m.kind === 'runs') return <Measurements id={m.id} day={m.day} />
   if (m.kind === 'history') return <History id={m.id} close={close} />
   if (m.kind === 'entry') return <Detail day={m.day} id={m.id} close={close} />
   if (m.kind === 'activity')
@@ -773,12 +782,21 @@ export function Dialogs({ modal: m }: { modal: Modal }) {
                 key={a.id}
                 onClick={async () => {
                   if (user.selected === a.id) return close()
-                  if (user.timer) return play(a.id)
+                  if (user.timer) {
+                    if (
+                      user.others?.some((x) => x.id === a.id) ||
+                      (user.prefs?.parallel && !user.timer.limit) ||
+                      (user.prefs?.autoSwitch && !user.timer.rest)
+                    )
+                      close()
+                    return play(a.id)
+                  }
                   if (await act({ op: 'select', id: a.id })) close()
                 }}
               >
                 <Badge item={a} />
                 {a.name}
+                {user.others?.some((x) => x.id === a.id) && <small>במדידה</small>}
                 {user.selected === a.id && <Check />}
               </button>
             ))}

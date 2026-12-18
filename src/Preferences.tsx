@@ -27,9 +27,10 @@ import {
 import { Dialog, useLife, type Modal } from './common'
 import { tools } from './Tools'
 
-type Page = 'home' | 'appearance' | 'feedback' | 'tablePrefs' | 'mobile'
+type Page = 'advanced' | 'home' | 'appearance' | 'feedback' | 'tablePrefs' | 'mobile'
 type SwitchKey = (typeof switches)[number]
 const titles = {
+  advanced: 'אפשרויות מתקדמות',
   home: 'מסך הבית ומועדפים',
   appearance: 'צבעים וטקסט',
   feedback: 'משוב ותנועה',
@@ -37,6 +38,17 @@ const titles = {
   mobile: 'נייד ונגישות',
 }
 const names: Record<SwitchKey, string> = {
+  runs: 'פירוט מדידות נפרדות',
+  runNotes: 'הערה בסיום מדידה',
+  parallel: 'כמה סטופרים במקביל',
+  autoSwitch: 'שמירה ומעבר מיידי לסטופר אחר',
+  insights: 'דוחות מפורטים וסינון',
+  averages: 'ממוצעים לפי פעילות ומדידה',
+  comparison: 'השוואה לשבוע שעבר',
+  popularHours: 'שעות פעילות נפוצות',
+  records: 'שיאים אישיים',
+  heatmap: 'מפת חום שנתית',
+  forecast: 'תחזית ליעדים השבועיים',
   hideHello: 'הסתרת הברכה',
   hideDate: 'הסתרת התאריך',
   hideChart: 'הסתרת הגרף השבועי',
@@ -168,6 +180,33 @@ export function PreferencesDialog({ kind }: { kind: Page }) {
   return (
     <Dialog title={titles[kind]} close={() => open(null)}>
       <div className="customize preference-form">
+        {kind === 'advanced' && (
+          <>
+            <details className="adv">
+              <summary>מדידות וסטופרים</summary>
+              <PrefSwitch name="runs" />
+              <PrefSwitch name="runNotes" />
+              <small>הפירוט נשמר ממועד ההפעלה. אפשר להוסיף הערה גם מתוך הפירוט.</small>
+              <PrefSwitch name="autoSwitch" />
+              <PrefSwitch name="parallel" />
+              <small>
+                במצב מקביל, הפעלת סטופר נוסף משאירה את הקודם פעיל. הזמן הכולל הוא סכום המדידות, כולל חפיפות.
+                לחיצה על שם הסטופר מחליפה ביניהם.
+              </small>
+            </details>
+            <details className="adv">
+              <summary>דוחות ויעדים</summary>
+              <PrefSwitch name="insights" />
+              <small>בסטטיסטיקה יופיע דוח מתקפל עם סינון לפי פעילות ותאריכים. אפשר לבחור מה לכלול בו.</small>
+              <PrefSwitch name="averages" />
+              <PrefSwitch name="comparison" />
+              <PrefSwitch name="popularHours" />
+              <PrefSwitch name="records" />
+              <PrefSwitch name="heatmap" />
+              <PrefSwitch name="forecast" />
+            </details>
+          </>
+        )}
         {kind === 'home' && (
           <>
             <section>
@@ -372,6 +411,7 @@ export function SettingsHome() {
       'העדפות ונתונים',
       SlidersHorizontal,
       [
+        [titles.advanced, { kind: 'advanced' }, 'סטופרים דוחות שיאים'],
         [titles.feedback, { kind: 'feedback' }, 'הודעות אנימציה צליל רטט'],
         ['המכשיר והנתונים', { kind: 'device' }, 'סנכרון אקסל excel ייצוא אינטרנט מצב כהה התקנה אוטומטי'],
       ],

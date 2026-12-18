@@ -25,6 +25,7 @@ import './daily.css'
 import './device.css'
 import './looks.css'
 import './mobile.css'
+import './more.css'
 import { initialPeriod, visualClasses } from './Preferences'
 import { prepareFeedback, feedback } from './feedback'
 import { request, cacheShell, type ResponseData, type Connection } from './connection'
@@ -159,6 +160,7 @@ function App() {
         [
           'tick',
           'entry',
+          'measurement',
           'rating',
           'activity',
           'task',
@@ -245,7 +247,7 @@ function App() {
     setDate(day, p)
   }
   const live = user.timer ? partsAt(user.timer, now) : {}
-  const stats = statsFor(user, live)
+  const stats = statsFor(user, live, now)
   const timer = user.timer
   const prompt =
     timer &&
@@ -256,7 +258,13 @@ function App() {
   const alertKey = prompt ? timer.id + '-' + timer.start : ''
   function play(id: string) {
     const t = user?.timer
-    if (t && t.id !== id) return open({ kind: 'switch', id })
+    if (t && t.id !== id) {
+      if (user?.others?.some((item) => item.id === id)) return act({ op: 'foreground', id })
+      if (user?.prefs?.parallel && !t.limit) return act({ op: 'start', id, parallel: true })
+      if (user?.prefs?.autoSwitch && !t.rest)
+        return act({ op: 'start', id, replace: true }, 'הזמן נשמר והמדידה החדשה התחילה')
+      return open({ kind: 'switch', id })
+    }
     act({ op: t ? (t.start === null ? 'resume' : 'pause') : 'start', id })
   }
   const guest = !user.username

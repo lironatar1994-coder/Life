@@ -99,6 +99,8 @@ function safeRetry(old: Account, current: Account, ops: Operation[]) {
     if (['start', 'stop', 'resume', 'pause', 'discard', 'nextRound'].includes(String(body.op)))
       return (
         same(old.timer, current.timer) &&
+        same(old.others, current.others) &&
+        same(old.log, current.log) &&
         same(old.activities, current.activities) &&
         old.boundary === current.boundary
       )

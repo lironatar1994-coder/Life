@@ -60,3 +60,33 @@ test('time only, completion only, adjusted duration and countdown extensions res
   assert.equal(u.log[day].weight.ms, 50000)
   assert.equal(u.log[day].weight.done, true)
 })
+test('measurement notes, parallel timers and changes keep earlier unattributed time', () => {
+  const day = '2026-12-18',
+    u = fresh('user', day),
+    now = +new Date(day + 'T12:00')
+  const apply = (op, minutes, body = {}) => mutate(u, { op, ...body }, now + minutes * 60000)
+  apply('entry', 0, { id: 'read', day, done: false, ms: 45000, book: '', note: '', page: '' })
+  apply('pref', 0, { key: 'parallel', val: true })
+  apply('pref', 0, { key: 'runNotes', val: true })
+  apply('start', 0, { id: 'read' })
+  apply('start', 2, { id: 'weight', parallel: true })
+  assert.throws(() => apply('start', 2, { id: 'read', parallel: true }))
+  assert.throws(() => apply('archive', 2, { id: 'read' }))
+  assert.throws(() => apply('pref', 2, { key: 'parallel', val: false }))
+  apply('foreground', 4, { id: 'read' })
+  apply('pause', 6)
+  apply('resume', 7)
+  apply('stop', 9, { runNote: 'pages' })
+  assert.equal(u.timer.id, 'weight')
+  apply('stop', 10)
+  const e = u.log[day].read
+  assert.equal(e.runs[0].ms, 480000)
+  assert.equal(e.runs[0].note, 'pages')
+  assert.equal(u.log[day].weight.ms, 480000)
+  const edit = { id: 'read', day, key: e.runs[0].key }
+  apply('measurement', 11, { ...edit, ms: 3000, note: 'change' })
+  assert.equal(u.log[day].read.ms, 48000)
+  apply('measurement', 12, { ...edit, remove: true })
+  assert.equal(u.log[day].read.ms, 45000)
+  assert.throws(() => apply('measurement', 13, { ...edit, remove: true }))
+})

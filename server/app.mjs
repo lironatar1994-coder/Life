@@ -294,6 +294,7 @@ export function createApp(file = process.env.KETZEV_DB || dbPath) {
           [
             'tick',
             'entry',
+            'measurement',
             'rating',
             'activity',
             'task',
