@@ -1,8 +1,8 @@
 import { DeviceSettings } from './Device'
-import { MonitorSmartphone } from 'lucide-react'
+import { PreferencesDialog, SettingsHome } from './Preferences'
 import { TimeSettings, TimeGoals, GoalProgress } from './Time'
 import { DailySettings, Rest, Quick, Previous } from './Daily'
-import { Copy, Sunrise } from 'lucide-react'
+import { Copy } from 'lucide-react'
 import { Reminders } from './Reminders'
 import { Review } from './Review'
 import { Mood } from './Mood'
@@ -10,22 +10,16 @@ import { Extras, Order, WeeklyGoals } from './Extras'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import {
   Archive,
-  BadgeCheck,
   Check,
   ChevronLeft,
   ChevronRight,
-  CircleUserRound,
   Clock3,
   Eye,
   EyeOff,
-  ListChecks,
-  LockKeyhole,
-  LogOut,
   Pencil,
   Plus,
   RotateCcw,
   Settings2,
-  Blocks,
 } from 'lucide-react'
 import { Customize, ToolsMenu } from './Tools'
 import {
@@ -607,65 +601,7 @@ function Settings({ kind, close }: { kind: string; close: Close }) {
         </div>
       </Dialog>
     )
-  return (
-    <Dialog title="הגדרות" close={close}>
-      <div className="menu">
-        <button onClick={() => open({ kind: 'profile' })}>
-          <CircleUserRound />
-          פרופיל והעדפות סטופר
-          <ChevronLeft />
-        </button>
-        <button onClick={() => open({ kind: 'layout' })}>
-          <Settings2 />
-          התאמת המסך
-          <ChevronLeft />
-        </button>
-        <button onClick={() => open({ kind: 'timeSettings' })}>
-          <Clock3 />
-          זמן ומדידה
-          <ChevronLeft />
-        </button>
-        <button onClick={() => open({ kind: 'daily' })}>
-          <Sunrise />
-          שגרת היום
-          <ChevronLeft />
-        </button>
-        <button onClick={() => open({ kind: 'extras' })}>
-          <Blocks />
-          תוספות אישיות
-          <ChevronLeft />
-        </button>
-        <button onClick={() => open({ kind: 'manage' })}>
-          <ListChecks />
-          ניהול פעילויות
-          <ChevronLeft />
-        </button>
-        <button onClick={() => open({ kind: 'device' })}>
-          <MonitorSmartphone />
-          המכשיר והנתונים
-          <ChevronLeft />
-        </button>
-        {user.username ? (
-          <button onClick={() => open({ kind: 'password' })}>
-            <LockKeyhole />
-            שינוי סיסמה
-            <ChevronLeft />
-          </button>
-        ) : (
-          <button onClick={() => open({ kind: 'auth', mode: 'register' })}>
-            <BadgeCheck />
-            הרשמה לחשבון אישי
-            <ChevronLeft />
-          </button>
-        )}
-        <button onClick={() => act({}, '', 'logout')}>
-          <LogOut />
-          {user.username ? 'יציאה מהחשבון' : 'יציאה ממצב הדגמה'}
-          <ChevronLeft />
-        </button>
-      </div>
-    </Dialog>
-  )
+  return <SettingsHome />
 }
 function History({ id, close }: { id: string; close: Close }) {
   const { user, stats, period, anchor, today, open } = useLife()
@@ -725,6 +661,8 @@ function History({ id, close }: { id: string; close: Close }) {
 export function Dialogs({ modal: m }: { modal: Modal }) {
   const { user, act, open, busy, play } = useLife()
   const close = () => open(null)
+  if (m.kind === 'home' || m.kind === 'appearance' || m.kind === 'feedback' || m.kind === 'tablePrefs')
+    return <PreferencesDialog kind={m.kind} />
   if (m.kind === 'device') return <DeviceSettings />
   if (m.kind === 'timeSettings') return <TimeSettings />
   if (m.kind === 'timeGoals') return <TimeGoals />

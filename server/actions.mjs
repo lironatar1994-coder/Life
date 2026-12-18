@@ -1,4 +1,8 @@
 import {
+  optionValues,
+  switches,
+  toolNames,
+  presetsUI,
   dayAt,
   addDays,
   sum,
@@ -228,24 +232,41 @@ export function mutate(data, body, now, operationId) {
       data.activities = data.activities.map((x) => (x.archived ? x : active.get(ids[i++])))
       return
     }
+    case 'pref': {
+      const { key, val } = body
+      check(typeof key === 'string')
+      if (key === 'favorites')
+        check(
+          Array.isArray(val) &&
+            val.length <= 4 &&
+            new Set(val).size === val.length &&
+            val.every((x) => toolNames.includes(x) && x !== 'none'),
+        )
+      else if (switches.includes(key)) check(typeof val === 'boolean')
+      else check(Object.hasOwn(optionValues, key) && optionValues[key].includes(val))
+      data.prefs ??= {}
+      data.prefs[key] = val
+      return
+    }
+    case 'preset': {
+      check(typeof body.key === 'string' && Object.hasOwn(presetsUI, body.key))
+      const { tool, start, summary, hideChart, hideHello, hideDate } = presetsUI[body.key]
+      const full = body.key === 'full'
+      const minimal = body.key === 'minimal'
+      const layout = data.layout ?? defaultLayout
+      data.prefs = { ...data.prefs, start, hideChart, hideHello, hideDate, order: 'default' }
+      data.layout = {
+        ...layout,
+        tool: full && layout.tool !== 'none' ? layout.tool : tool,
+        summary,
+        streak: full || (!minimal && layout.streak),
+        graph: body.key === 'daily' ? 'progress' : body.key === 'measure' ? 'time' : layout.graph,
+      }
+      return
+    }
     case 'layout': {
       const { tool, summary, streak, graph, hebrew } = body
-      check(
-        [
-          'timer',
-          'tasks',
-          'progress',
-          'count',
-          'pending',
-          'resume',
-          'none',
-          'targets',
-          'countdown',
-          'suggest',
-          'insight',
-          'recap',
-        ].includes(tool) && ['time', 'progress'].includes(graph),
-      )
+      check(toolNames.includes(tool) && ['time', 'progress'].includes(graph))
       check([summary, streak, hebrew].every((v) => typeof v === 'boolean'))
       data.layout = { tool, summary, streak, graph, hebrew }
       return

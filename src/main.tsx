@@ -23,6 +23,9 @@ import './personal.css'
 import './optional.css'
 import './daily.css'
 import './device.css'
+import './looks.css'
+import { initialPeriod, visualClasses } from './Preferences'
+import { prepareFeedback, feedback } from './feedback'
 import { request, cacheShell, type ResponseData, type Connection } from './connection'
 import { TimerPrompt } from './Time'
 import { ReminderBanner } from './Reminders'
@@ -64,7 +67,8 @@ function App() {
     if (next?.uid !== state.current?.uid) {
       open(null)
       setView('track')
-      setPeriod('week')
+      setPeriod(initialPeriod(next))
+      toast(null)
       setAnchor('')
       setError('')
     }
@@ -129,6 +133,8 @@ function App() {
   useEffect(() => setError(''), [modal])
   const act: Request = async (body, message, endpoint = 'action') => {
     if (pending.current) return false
+    const signal = endpoint === 'action' && ((body.op === 'tick' && body.done) || body.op === 'stop')
+    if (signal && user?.prefs?.tones) prepareFeedback()
     pending.current = true
     generation.current++
     setBusy(true)
@@ -139,6 +145,8 @@ function App() {
         revision: state.current?.revision,
         uid: state.current?.uid,
       })
+      if (body.op === 'pref' && body.key === 'start' && body.val === 'last' && payload.user)
+        localStorage.setItem('life-view-' + payload.user.uid, period)
       sync(payload)
       const detail: Modal | undefined =
         body.op === 'tick' && body.done
@@ -164,7 +172,20 @@ function App() {
           ? payload.user.revision
           : undefined
       if (payload.connection?.conflict) message = 'יש שינויים שממתינים לבחירה בהגדרות המכשיר'
-      if (message || undo) toast({ message: message || 'השינוי נשמר', error: false, detail, undo })
+      if (signal) feedback(payload.user?.prefs)
+      const level = payload.user?.prefs?.messages
+      const quiet =
+        !payload.connection?.conflict &&
+        (level === 'quiet' ||
+          (level === 'useful' &&
+            ['tick', 'counter', 'pause', 'start', 'resume', 'layout', 'pref'].includes(String(body.op))))
+      if ((!quiet && message) || undo)
+        toast({
+          message: quiet ? '' : message || 'השינוי נשמר',
+          error: false,
+          detail: quiet ? undefined : detail,
+          undo,
+        })
       else toast(null)
       return true
     } catch (e) {
@@ -213,9 +234,12 @@ function App() {
     )
   function setDate(k: string, p?: Period) {
     setAnchor(k === today ? '' : k)
-    if (p) setPeriod(p)
+    if (p) {
+      setPeriod(p)
+      if (user?.prefs?.start === 'last') localStorage.setItem('life-view-' + user.uid, p)
+    }
   }
-  function go(v: View, p: Period = 'week', day: string = today) {
+  function go(v: View, p: Period = v === 'track' ? initialPeriod(user) : 'week', day: string = today) {
     setView(v)
     setDate(day, p)
   }
@@ -254,124 +278,132 @@ function App() {
         formError,
       }}
     >
-      <header className="top">
-        <div className="wrap top-inner">
-          <button onClick={() => go('track')} aria-label="קצב, חזרה למעקב">
-            {brand}
-          </button>
-          <nav aria-label="ניווט ראשי">
-            {links.map(({ key, label, Icon }) => (
-              <button key={key} aria-current={view === key ? 'page' : undefined} onClick={() => go(key)}>
-                <Icon size={19} />
-                {label}
-              </button>
-            ))}
-          </nav>
-          <div className="account">
-            {connection.offline || connection.pending ? (
-              <button className="network" onClick={() => open({ kind: 'device' })}>
-                {connection.conflict
-                  ? 'נדרש סנכרון'
-                  : connection.pending
-                    ? 'לסנכרון · ' + connection.pending
-                    : 'ללא רשת'}
-              </button>
-            ) : (
-              guest && <span className="demo">מצב הדגמה</span>
-            )}
-            <button className="icon gear" aria-label="הגדרות" onClick={() => open({ kind: 'settings' })}>
-              <Settings />
+      <div className={'appearance ' + visualClasses(user.prefs)}>
+        <header className="top">
+          <div className="wrap top-inner">
+            <button onClick={() => go('track')} aria-label="קצב, חזרה למעקב">
+              {brand}
             </button>
-            <span className="rule" />
-            {guest ? (
-              <button className="login" onClick={() => open({ kind: 'auth', mode: 'register' })}>
-                <span className="avatar">
-                  <UserRound size={18} />
-                </span>
-                כניסה / הרשמה
-              </button>
-            ) : (
-              <button className="login" onClick={() => open({ kind: 'settings' })}>
-                <span className="avatar">{user.name.charAt(0)}</span>
-                <strong>{user.name}</strong>
-                <ChevronDown size={16} />
-              </button>
-            )}
-          </div>
-        </div>
-      </header>
-      <main className="wrap">
-        <div className="intro">
-          <div>
-            <h1>
-              {view === 'track' ? (
-                <>
-                  <span>{guest ? 'היום שלי' : 'שלום ' + user.name}</span>
-                  {user.features?.mood ? (
-                    <MoodButton />
-                  ) : (
-                    <img src={import.meta.env.BASE_URL + 'sun.svg'} alt="" />
-                  )}
-                </>
-              ) : view === 'stats' ? (
-                'סטטיסטיקה'
+            <nav aria-label="ניווט ראשי">
+              {links.map(({ key, label, Icon }) => (
+                <button key={key} aria-current={view === key ? 'page' : undefined} onClick={() => go(key)}>
+                  <Icon size={19} />
+                  {label}
+                </button>
+              ))}
+            </nav>
+            <div className="account">
+              {connection.offline || connection.pending ? (
+                <button className="network" onClick={() => open({ kind: 'device' })}>
+                  {connection.conflict
+                    ? 'נדרש סנכרון'
+                    : connection.pending
+                      ? 'לסנכרון · ' + connection.pending
+                      : 'ללא רשת'}
+                </button>
               ) : (
-                'יומן הפעילויות'
+                guest && <span className="demo">מצב הדגמה</span>
               )}
-            </h1>
-            <p>
-              <CalendarDays size={16} />
-              {fullDate(today)}{' '}
-              {(user.layout ?? defaultLayout).hebrew && (
-                <>
-                  <i /> {hebrewDate(today)}
-                </>
+              <button className="icon gear" aria-label="הגדרות" onClick={() => open({ kind: 'settings' })}>
+                <Settings />
+              </button>
+              <span className="rule" />
+              {guest ? (
+                <button className="login" onClick={() => open({ kind: 'auth', mode: 'register' })}>
+                  <span className="avatar">
+                    <UserRound size={18} />
+                  </span>
+                  כניסה / הרשמה
+                </button>
+              ) : (
+                <button className="login" onClick={() => open({ kind: 'settings' })}>
+                  <span className="avatar">{user.name.charAt(0)}</span>
+                  <strong>{user.name}</strong>
+                  <ChevronDown size={16} />
+                </button>
               )}
-            </p>
-          </div>
-          {view === 'track' && (
-            <div className="main-actions">
-              <button
-                className="layout-btn"
-                title="התאמת המסך"
-                aria-label="התאמת המסך"
-                onClick={() => open({ kind: 'layout' })}
-              >
-                <SlidersHorizontal size={18} />
-                <span>התאמת המסך</span>
-              </button>
-              <button className="primary add" onClick={() => open({ kind: 'activity' })}>
-                <Plus size={19} />
-                הוספת פעילות
-              </button>
             </div>
-          )}
-          {view !== 'track' && <Stopwatch compact />}
-        </div>
-        {view === 'track' ? <Tracker /> : view === 'stats' ? <Reports /> : <Journal />}
-      </main>
-      {!modal && alertKey && ack !== alertKey && <TimerPrompt close={() => setAck(alertKey)} />}
-      {modal && <Dialogs modal={modal} key={JSON.stringify(modal)} />}
-      {!modal && !notice && user.features?.reminders && <ReminderBanner key={user.uid} />}
-      {notice && (
-        <div className={'toast' + (notice.error ? ' danger' : '')} role="status">
-          {notice.error ? <CircleAlert /> : <Check />}
-          <span>{notice.message}</span>
-          {notice.undo && notice.undo === user.revision && (
-            <button onClick={() => act({ op: 'undo', expected: notice.undo }, 'הפעולה בוטלה')}>ביטול</button>
-          )}
-          {notice.detail && (
-            <button
-              onClick={() => {
-                open(notice.detail!)
-                toast(null)
-              }}
-            >
-              הוספת הערה
-            </button>
-          )}
-        </div>
-      )}
+          </div>
+        </header>
+        <main className="wrap">
+          <div className="intro">
+            <div>
+              {(view !== 'track' || !user.prefs?.hideHello) && (
+                <h1>
+                  {view === 'track' ? (
+                    <>
+                      <span>{guest ? 'היום שלי' : 'שלום ' + user.name}</span>
+                      {user.features?.mood ? (
+                        <MoodButton />
+                      ) : (
+                        <img src={import.meta.env.BASE_URL + 'sun.svg'} alt="" />
+                      )}
+                    </>
+                  ) : view === 'stats' ? (
+                    'סטטיסטיקה'
+                  ) : (
+                    'יומן הפעילויות'
+                  )}
+                </h1>
+              )}
+              {(view !== 'track' || !user.prefs?.hideDate) && (
+                <p>
+                  <CalendarDays size={16} />
+                  {fullDate(today)}{' '}
+                  {(user.layout ?? defaultLayout).hebrew && (
+                    <>
+                      <i /> {hebrewDate(today)}
+                    </>
+                  )}
+                </p>
+              )}
+            </div>
+            {view === 'track' && (
+              <div className="main-actions">
+                <button
+                  className="layout-btn"
+                  title="התאמת המסך"
+                  aria-label="התאמת המסך"
+                  onClick={() => open({ kind: 'layout' })}
+                >
+                  <SlidersHorizontal size={18} />
+                  <span>התאמת המסך</span>
+                </button>
+                <button className="primary add" onClick={() => open({ kind: 'activity' })}>
+                  <Plus size={19} />
+                  הוספת פעילות
+                </button>
+              </div>
+            )}
+            {view !== 'track' && <Stopwatch compact />}
+          </div>
+          {view === 'track' ? <Tracker /> : view === 'stats' ? <Reports /> : <Journal />}
+        </main>
+        {!modal && alertKey && ack !== alertKey && <TimerPrompt close={() => setAck(alertKey)} />}
+        {modal && <Dialogs modal={modal} key={JSON.stringify(modal)} />}
+        {!modal && !notice && user.features?.reminders && <ReminderBanner key={user.uid} />}
+        {notice && (
+          <div className={'toast' + (notice.error ? ' danger' : '')} role="status">
+            {notice.error ? <CircleAlert /> : <Check />}
+            {notice.message && <span>{notice.message}</span>}
+            {notice.undo && notice.undo === user.revision && (
+              <button onClick={() => act({ op: 'undo', expected: notice.undo }, 'הפעולה בוטלה')}>
+                ביטול
+              </button>
+            )}
+            {notice.detail && (
+              <button
+                onClick={() => {
+                  open(notice.detail!)
+                  toast(null)
+                }}
+              >
+                הוספת הערה
+              </button>
+            )}
+          </div>
+        )}
+      </div>
     </Context.Provider>
   )
 }

@@ -64,6 +64,7 @@ export type Modal =
   | { kind: 'entry'; id: string; day: string }
   | { kind: 'activity'; id?: string; copyFrom?: string; tracking?: Tracking }
   | { kind: 'quick'; id: string; day: string }
+  | { kind: 'appearance' | 'home' | 'feedback' | 'tablePrefs' }
   | { kind: 'device' | 'daily' | 'rest' | 'timeSettings' | 'timeGoals' }
   | { kind: 'extras' | 'order' | 'weekly' | 'reminders' }
   | { kind: 'layout' | 'selectCounter' | 'tools' }

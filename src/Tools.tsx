@@ -15,10 +15,10 @@ import {
   Tally5,
   Trash2,
 } from 'lucide-react'
-import { counted, defaultLayout, repetitions, type Layout, type Tool } from '../model.ts'
+import { counted, defaultLayout, repetitions, type Tool } from '../model.ts'
 import { Dialog, pictures, useLife } from './common'
 
-const tools = {
+export const tools = {
   timer: { label: 'סטופר', Icon: Timer, description: 'מדידת זמן לכל פעילות' },
   count: { label: 'מונה', Icon: Tally5, description: 'הוספה והפחתה של כוסות, עמודים או חזרות' },
   tasks: { label: 'משימות', Icon: ListChecks, description: 'רשימה קצרה של דברים לעשות פעם אחת' },
@@ -36,7 +36,7 @@ const tools = {
   none: {
     label: 'ללא כלי',
     Icon: PanelRightClose,
-    description: 'הסתרת הכלי הראשי. הגרף יישאר, ומדידה תופיע רק בזמן פעילות.',
+    description: 'הסתרת הכלי הראשי. מדידה תופיע רק בזמן פעילות.',
   },
   progress: { label: 'התקדמות', Icon: Gauge, description: 'כמה מהפעילויות של היום כבר הושלמו' },
 }
@@ -63,10 +63,12 @@ export function ToolTitle({ tool }: { tool: Tool }) {
 export function ToolsMenu({ close }: Close) {
   const { user, act, open } = useLife()
   const layout = user.layout ?? defaultLayout
+  const favorites = user.prefs?.favorites || []
+  const list = [...favorites, ...choices.filter((id) => !favorites.includes(id))]
   return (
     <Dialog title="בחירת כלי" close={close}>
       <div className="menu tool-menu">
-        {choices.map((id) => {
+        {list.map((id) => {
           const { label, Icon, description } = tools[id]
           return (
             <button
@@ -89,7 +91,11 @@ export function ToolsMenu({ close }: Close) {
                 {label}
                 <small>{description}</small>
               </span>
-              {layout.tool === id && <Check />}
+              {layout.tool === id ? (
+                <Check />
+              ) : favorites.includes(id) ? (
+                <span aria-label="מועדף">★</span>
+              ) : null}
             </button>
           )
         })}
@@ -104,18 +110,17 @@ export function ToolsMenu({ close }: Close) {
 }
 
 export function Customize({ close }: Close) {
-  const { user, busy, act } = useLife()
-  const [layout, setLayout] = useState<Layout>(user.layout ?? defaultLayout)
+  const { user, busy, act, open } = useLife()
+  const layout = user.layout ?? defaultLayout
+  const setLayout = (next: typeof layout) => act({ op: 'layout', ...next })
   const toggles = { summary: 'סיכום לכל פעילות', streak: 'רצף ביצועים', hebrew: 'תאריך עברי' }
   return (
     <Dialog title="התאמת המסך" close={close}>
-      <form
-        className="form customize"
-        onSubmit={async (e) => {
-          e.preventDefault()
-          if (await act({ op: 'layout', ...layout }, 'העדפות התצוגה נשמרו')) close()
-        }}
-      >
+      <div className="form customize layout-settings">
+        <button className="text-btn" onClick={() => open({ kind: 'home' })}>
+          <Settings2 size={16} />
+          מסך הבית ומועדפים
+        </button>
         <section>
           <h3>הכלי הראשי</h3>
           <div className="tool-choices">
@@ -125,6 +130,7 @@ export function Customize({ close }: Close) {
                 <button
                   type="button"
                   key={id}
+                  disabled={busy}
                   aria-pressed={id === layout.tool}
                   onClick={() => setLayout({ ...layout, tool: id })}
                 >
@@ -143,6 +149,7 @@ export function Customize({ close }: Close) {
               <button
                 type="button"
                 key={key}
+                disabled={busy}
                 aria-pressed={layout.graph === key}
                 onClick={() => setLayout({ ...layout, graph: key })}
               >
@@ -157,6 +164,7 @@ export function Customize({ close }: Close) {
             <label key={k} className="tick">
               <span>{toggles[k]}</span>
               <input
+                disabled={busy}
                 type="checkbox"
                 checked={layout[k]}
                 onChange={(e) => setLayout({ ...layout, [k]: e.target.checked })}
@@ -165,10 +173,10 @@ export function Customize({ close }: Close) {
           ))}
           <small>רצף נספר רק בימים שתוכננו לפעילות. יום מנוחה לא קוטע אותו.</small>
         </section>
-        <button className="primary" disabled={busy}>
-          שמירת שינויים
+        <button className="primary" disabled={busy} onClick={close}>
+          סיום
         </button>
-      </form>
+      </div>
     </Dialog>
   )
 }
@@ -208,7 +216,7 @@ export function Counter() {
             aria-label="עריכת כמות"
             onClick={() => open({ kind: 'entry', id: item.id, day: today })}
           >
-            <span dir="ltr">
+            <span dir="ltr" key={n}>
               {n}
               <em> / {goal}</em>
             </span>

@@ -31,6 +31,60 @@ export type Tool =
   | 'insight'
   | 'recap'
   | 'suggest'
+export const toolNames: Tool[] = [
+  'timer',
+  'count',
+  'tasks',
+  'progress',
+  'pending',
+  'resume',
+  'none',
+  'countdown',
+  'targets',
+  'insight',
+  'recap',
+  'suggest',
+]
+export const optionValues = {
+  start: ['week', 'day', 'month', 'last'],
+  order: ['default', 'board', 'chart', 'mirror'],
+  density: ['normal', 'compact', 'roomy'],
+  palette: ['classic', 'blue', 'violet', 'peach', 'sky', 'graphite'],
+  font: ['normal', 'large', 'larger'],
+  motion: ['system', 'soft', 'reduce'],
+  messages: ['all', 'useful', 'quiet'],
+} as const
+export const switches = [
+  'hideChart',
+  'hideHello',
+  'hideDate',
+  'today',
+  'future',
+  'soften',
+  'sticky',
+  'swipe',
+  'spacious',
+  'vibrate',
+  'tones',
+] as const
+export type Preferences = Partial<
+  Record<(typeof switches)[number], boolean> & {
+    [K in keyof typeof optionValues]: (typeof optionValues)[K][number]
+  } & { favorites: Tool[] }
+>
+export const presetsUI = {
+  minimal: { tool: 'none', start: 'week', hideChart: true, hideHello: true, hideDate: true, summary: false },
+  daily: { tool: 'tasks', start: 'day', hideChart: false, hideHello: false, hideDate: false, summary: true },
+  measure: {
+    tool: 'timer',
+    start: 'week',
+    hideChart: false,
+    hideHello: false,
+    hideDate: false,
+    summary: true,
+  },
+  full: { tool: 'timer', start: 'week', hideChart: false, hideHello: false, hideDate: false, summary: true },
+} as const
 export type Layout = {
   tool: Tool
   summary: boolean
@@ -92,6 +146,7 @@ export const featureNames = [
 export type Feature = (typeof featureNames)[number]
 export type Rest = { key: string; id: string; from: string; to: string }
 export type Life = {
+  prefs?: Preferences
   boundary?: number
   checkAfter?: number
   countdown?: { minutes: number; breakMinutes: number; pomodoro: boolean }

@@ -23,6 +23,7 @@ import { Focus } from 'lucide-react'
 import { useState, useRef, useEffect } from 'react'
 import {
   defaultLayout,
+  shift,
   remaining,
   resting,
   streakAt,
@@ -257,7 +258,7 @@ function Toggle({ a, k }: { a: Activity; k: string }) {
     >
       <span className="box">
         {counted(a) && !future && (!off || reps > 0) ? (
-          <b dir="ltr" className={'quantity' + (goal >= 10 || reps >= 10 ? ' large' : '')}>
+          <b dir="ltr" key={reps} className={'quantity' + (goal >= 10 || reps >= 10 ? ' large' : '')}>
             {reps > 999
               ? e.done
                 ? '✓'
@@ -403,7 +404,7 @@ function Grid() {
     detail: summary(a),
     streak: layout.streak && k <= today ? streakAt(user, a, k, today) : null,
   }))
-  const getClass = (key: string) => (key === today ? 'current-day' : '')
+  const getClass = (key: string) => (key === today ? 'current-day' : key > today ? 'future-day' : '')
   return (
     <div className={'sheet ' + (week ? 'weekly' : 'daily')}>
       <table className={layout.streak ? 'has-streak' : ''}>
@@ -449,7 +450,15 @@ function Grid() {
         </thead>
         <tbody>
           {rows.map(({ a, detail, streak }) => (
-            <tr key={a.id}>
+            <tr
+              key={a.id}
+              className={[
+                k === today && stats.entry(a.id, k).done && 'completed-row',
+                user.timer?.id === a.id && 'live-row',
+              ]
+                .filter(Boolean)
+                .join(' ')}
+            >
               <th scope="row">
                 <ActivityName a={a} k={k} dayView={!week} summary={detail} streak={streak} />
               </th>
@@ -584,11 +593,40 @@ function Month() {
   )
 }
 export function Tracker() {
-  const { period, user } = useLife()
+  const { period, user, anchor, setDate } = useLife()
+  const finger = useRef<{ x: number; y: number } | null>(null)
+  const swiping = !!user.prefs?.swipe && period === 'week'
+  const chart = !user.prefs?.hideChart
   const tool = user.timer ? 'timer' : (user.layout ?? defaultLayout).tool
   return (
-    <div className={'dashboard' + (tool === 'none' ? ' no-tool' : '')}>
-      <section className="panel board" aria-label="טבלת מעקב">
+    <div
+      className={[
+        'dashboard',
+        tool === 'none' && 'no-tool',
+        !chart && 'no-chart',
+        'order-' + (user.prefs?.order || 'default'),
+      ]
+        .filter(Boolean)
+        .join(' ')}
+    >
+      <section
+        className={'panel board' + (swiping ? ' can-swipe' : '')}
+        aria-label="טבלת מעקב"
+        onTouchStart={(ev) => {
+          const t = ev.touches[0]
+          finger.current = swiping && ev.touches.length === 1 ? { x: t.clientX, y: t.clientY } : null
+        }}
+        onTouchCancel={() => (finger.current = null)}
+        onTouchEnd={(ev) => {
+          const start = finger.current
+          finger.current = null
+          if (!start || !swiping || ev.touches.length) return
+          const dx = ev.changedTouches[0].clientX - start.x
+          const dy = ev.changedTouches[0].clientY - start.y
+          if (Math.abs(dx) > 55 && Math.abs(dx) > 2.2 * Math.abs(dy))
+            setDate(shift(anchor, 'week', dx > 0 ? 1 : -1))
+        }}
+      >
         <PeriodBar />
         {period === 'month' ? <Month /> : <Grid />}
       </section>
@@ -606,7 +644,7 @@ export function Tracker() {
         ) : (
           <Stopwatch />
         )}
-        <Chart />
+        {chart && <Chart />}
       </aside>
     </div>
   )
