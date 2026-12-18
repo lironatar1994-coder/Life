@@ -9,6 +9,8 @@ site=/etc/nginx/sites-available/lawebs.co.il.conf
 snippet=/etc/nginx/snippets/life.conf
 unit=/etc/systemd/system/life.service
 id life >/dev/null 2>&1 || useradd --system --home-dir /var/lib/life --shell /usr/sbin/nologin life
+# Locked, script-free runtime dependencies for Web Push. Install before switching releases.
+npm ci --omit=dev --ignore-scripts --no-audit --no-fund --fetch-retries=2
 runuser -u life -- env TZ=Asia/Jerusalem node --experimental-strip-types --test tests/*.test.mjs
 prev=$(readlink -f "$base/current" || true)
 if [[ ! -d "$prev" ]]; then

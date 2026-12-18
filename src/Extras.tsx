@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import {
+  Bell,
   ChartNoAxesCombined,
   Smile,
   CalendarRange,
@@ -13,6 +14,7 @@ import { Badge, Dialog, useLife } from './common'
 import { weeklyTarget, type Feature } from '../model.ts'
 
 const features = {
+  reminders: { icon: Bell, name: 'תזכורות אישיות', hint: 'שעה לכל פעילות והתראות לבחירה במכשיר' },
   review: { icon: ChartNoAxesCombined, name: 'סיכום שבועי חכם', hint: 'השוואה לשבוע הקודם במסך הסטטיסטיקה' },
   weekly: {
     icon: CalendarRange,
@@ -46,6 +48,12 @@ export function Extras() {
                   onChange={(e) => act({ op: 'feature', key, enabled: e.target.checked })}
                 />
               </label>
+              {enabled[key] && key === 'reminders' && (
+                <button className="text-btn" onClick={() => open({ kind: 'reminders' })}>
+                  הגדרת תזכורות
+                  <ArrowLeft size={15} />
+                </button>
+              )}
               {enabled[key] && key === 'review' && (
                 <button className="text-btn" onClick={() => open({ kind: 'review', day: today })}>
                   הסיכום שלי

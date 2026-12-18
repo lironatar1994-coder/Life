@@ -21,6 +21,7 @@ import './extras.css'
 import './responsive.css'
 import './personal.css'
 import './optional.css'
+import { ReminderBanner } from './Reminders'
 import { MoodButton } from './Mood'
 import { defaultLayout, keyOf, partsAt, statsFor, sum, type Account, type Period } from '../model.ts'
 import {
@@ -311,6 +312,7 @@ function App() {
         {view === 'track' ? <Tracker /> : view === 'stats' ? <Reports /> : <Journal />}
       </main>
       {modal && <Dialogs modal={modal} key={JSON.stringify(modal)} />}
+      {!modal && !notice && user.features?.reminders && <ReminderBanner key={user.uid} />}
       {notice && (
         <div className={'toast' + (notice.error ? ' danger' : '')} role="status">
           {notice.error ? <CircleAlert /> : <Check />}

@@ -56,6 +56,23 @@ export function mutate(data, body, now) {
       data.features[body.key] = body.enabled
       return
     }
+    case 'reminders': {
+      check(data.features?.reminders && Array.isArray(body.times))
+      const active = new Map(data.activities.filter((x) => !x.archived).map((x) => [x.id, x]))
+      check(body.times.length === active.size && new Set(body.times.map((x) => x?.id)).size === active.size)
+      for (const row of body.times) {
+        const item = active.get(row?.id)
+        check(
+          item && typeof row.time === 'string' && (!row.time || /^([01]\d|2[0-3]):[0-5]\d$/.test(row.time)),
+          'יש לבחור שעה תקינה',
+        )
+        if (item.reminder !== row.time) {
+          item.reminder = row.time
+          item.reminderSince = now
+        }
+      }
+      return
+    }
     case 'rating': {
       check(
         data.features?.mood &&

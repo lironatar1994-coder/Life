@@ -63,7 +63,7 @@ export type Modal =
   | { kind: 'mood'; day: string }
   | { kind: 'entry'; id: string; day: string }
   | { kind: 'activity'; id?: string; tracking?: Tracking }
-  | { kind: 'extras' | 'order' | 'weekly' }
+  | { kind: 'extras' | 'order' | 'weekly' | 'reminders' }
   | { kind: 'layout' | 'selectCounter' | 'tools' }
   | { kind: 'history'; id: string }
   | { kind: 'settings' | 'manage' | 'password' | 'select' | 'profile' }

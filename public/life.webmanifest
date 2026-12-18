@@ -1,0 +1,12 @@
+{
+ "name":"קצב · מעקב פעילויות",
+ "short_name":"קצב",
+ "lang":"he",
+ "dir":"rtl",
+ "start_url":"./",
+ "scope":"./",
+ "display":"standalone",
+ "theme_color":"#f5f7fc",
+ "background_color":"#f5f7fc",
+ "icons":[{"src":"mark.svg","type":"image/svg+xml","sizes":"any"}]
+}

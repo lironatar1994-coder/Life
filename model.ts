@@ -42,6 +42,8 @@ export type Activity = {
   icon: (typeof icons)[number]
   color: (typeof colors)[number]
   days: number[]
+  reminder?: string
+  reminderSince?: number
   weeklyTargets?: Record<string, number>
   goal?: number
   monthly: number | null
@@ -50,7 +52,7 @@ export type Activity = {
 }
 export type Entry = { reps?: number; done: boolean; note: string; book: string; page: string; ms: number }
 export type Timer = { id: string; start: number | null; parts: Record<string, number> }
-export const featureNames = ['order', 'weekly', 'mood', 'review'] as const
+export const featureNames = ['order', 'weekly', 'mood', 'review', 'reminders'] as const
 export type Feature = (typeof featureNames)[number]
 export type Life = {
   ratings?: Record<string, { mood: number; energy: number }>
@@ -65,7 +67,14 @@ export type Life = {
   autoDone: boolean
   selected: string
 }
-export type Account = Life & { username: string | null; revision: number; uid: string }
+export type AlertItem = { day: string; time: string; id: string; name: string }
+export type Account = Life & {
+  alerts?: AlertItem[]
+  push?: { publicKey: string; active: boolean }
+  username: string | null
+  revision: number
+  uid: string
+}
 export const blank: Entry = { done: false, note: '', book: '', page: '', ms: 0 }
 export const weekdays = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת']
 export const shortDays = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳']

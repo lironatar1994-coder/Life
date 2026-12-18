@@ -7,11 +7,13 @@ import { homedir } from 'node:os'
 import { dirname, extname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { fresh, keyOf, templates } from '../model.ts'
+import { dueAlerts, reminderService } from './reminders.mjs'
 import { check, mutate, value } from './actions.mjs'
 
 const dist = fileURLToPath(new URL('../dist/', import.meta.url))
 const dbPath = join(process.env.LOCALAPPDATA || join(homedir(), '.local', 'share'), 'Ketzev', 'life.sqlite')
 const mime = {
+  '.webmanifest': 'application/manifest+json',
   '.txt': 'text/plain',
   '.js': 'text/javascript',
   '.html': 'text/html',
@@ -61,6 +63,7 @@ export function createApp(file = process.env.KETZEV_DB || dbPath) {
       token TEXT PRIMARY KEY, uid TEXT REFERENCES users(id) ON DELETE CASCADE, expires INTEGER NOT NULL
     );
     CREATE INDEX IF NOT EXISTS by_user ON sessions(uid);`)
+  const reminders = reminderService(db)
   const get = (token) =>
     db
       .prepare('SELECT u.* FROM users u JOIN sessions s ON u.id=s.uid WHERE s.token=? AND s.expires>?')
@@ -101,10 +104,12 @@ export function createApp(file = process.env.KETZEV_DB || dbPath) {
       let token = digest(req.headers.cookie?.match(/(?:^|;\s*)ketzev=([a-f0-9]{64})(?:;|$)/)?.[1] || '')
       const reply = () => {
         const u = get(token)
-        send({
-          now: Date.now(),
-          user: u ? { ...JSON.parse(u.data), username: u.username, uid: u.id, revision: u.rev } : null,
-        })
+        const now = Date.now()
+        if (!u) return send({ now, user: null })
+        const data = JSON.parse(u.data)
+        const push = u.username && data.features?.reminders ? reminders.status(token) : undefined
+        const alerts = data.features?.reminders && !push?.active ? dueAlerts(data, now) : []
+        send({ now, user: { ...data, push, alerts, username: u.username, uid: u.id, revision: u.rev } })
       }
       if (path === '/api/state' && req.method === 'GET') {
         const current = get(token)
@@ -196,6 +201,12 @@ export function createApp(file = process.env.KETZEV_DB || dbPath) {
         'הנתונים השתנו בחלון אחר. עדכנו את התצוגה, אפשר לנסות שוב',
         409,
       )
+      if (path === '/api/device') {
+        check(user.username && JSON.parse(user.data).features?.reminders)
+        limit()
+        reminders.update(token, body.subscription)
+        return reply()
+      }
       if (path === '/api/password') {
         check(user.username)
         limit()
@@ -210,6 +221,7 @@ export function createApp(file = process.env.KETZEV_DB || dbPath) {
         check(path === '/api/action', 'לא נמצא', 404)
         const data = JSON.parse(user.data)
         mutate(data, body, Date.now())
+        if (body.op === 'feature' && body.key === 'reminders' && !body.enabled) reminders.disable(user.id)
         db.prepare('UPDATE users SET data=?,rev=rev+1 WHERE id=?').run(JSON.stringify(data), user.id)
       }
       reply()
@@ -218,6 +230,14 @@ export function createApp(file = process.env.KETZEV_DB || dbPath) {
       send({ error: error.status ? error.message : 'לא הצלחנו לשמור. כדאי לנסות שוב' }, error.status || 500)
     }
   })
-  server.on('close', () => db.close())
+  let timer
+  server.on('listening', () => {
+    timer = setInterval(() => reminders.tick().catch(() => console.error('Reminder scheduler failed')), 20000)
+    timer.unref()
+  })
+  server.on('close', () => {
+    clearInterval(timer)
+    db.close()
+  })
   return server
 }
