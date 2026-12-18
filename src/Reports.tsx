@@ -14,6 +14,7 @@ export function Reports() {
     .map((a) => ({
       a,
       ms: sum(days.map((d) => stats.time(a.id, d))),
+      reps: sum(days.map((d) => stats.entry(a.id, d).reps ?? Number(stats.entry(a.id, d).done))),
       times: days.filter((d) => stats.entry(a.id, d).done).length,
     }))
     .filter((r) => !r.a.archived || r.ms || r.times)
@@ -69,7 +70,7 @@ export function Reports() {
         </div>
         <div className="breakdown">
           <h2>זמן לפי פעילות</h2>
-          {rows.map(({ a, ms, times }) => (
+          {rows.map(({ a, ms, times, reps }) => (
             <button
               className={'report-row ' + a.color}
               key={a.id}
@@ -83,7 +84,15 @@ export function Reports() {
               <Badge item={a} />
               <span className="report-name">
                 <b>{a.name}</b>
-                <small>{period === 'day' ? (times ? 'הושלמה' : 'טרם הושלמה') : times + ' ימי פעילות'}</small>
+                <small>
+                  {(a.goal || 1) > 1 || reps > times
+                    ? 'ביצועים · ' + reps
+                    : period === 'day'
+                      ? times
+                        ? 'הושלמה'
+                        : 'טרם הושלמה'
+                      : times + ' ימי פעילות'}
+                </small>
               </span>
               <span className="line">
                 <i style={{ width: (ms / (total || 1)) * 100 + '%' }} />

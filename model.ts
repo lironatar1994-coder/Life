@@ -24,11 +24,12 @@ export type Activity = {
   icon: (typeof icons)[number]
   color: (typeof colors)[number]
   days: number[]
+  goal?: number
   monthly: number | null
   since: string
   archived?: string
 }
-export type Entry = { done: boolean; note: string; book: string; page: string; ms: number }
+export type Entry = { reps?: number; done: boolean; note: string; book: string; page: string; ms: number }
 export type Timer = { id: string; start: number | null; parts: Record<string, number> }
 export type Life = {
   name: string
@@ -78,7 +79,7 @@ export function due(a: Activity, k: string) {
 export const hasNote = (e?: Entry) => !!(e?.book || e?.page || e?.note)
 export function saveEntry(data: Life, id: string, key: string, values: Partial<Entry>) {
   const next = { ...(data.log[key]?.[id] || blank), ...values }
-  if (!next.done && !hasNote(next) && !next.ms) {
+  if (!next.reps && !next.done && !hasNote(next) && !next.ms) {
     if (data.log[key]) {
       delete data.log[key][id]
       if (!Object.keys(data.log[key]).length) delete data.log[key]

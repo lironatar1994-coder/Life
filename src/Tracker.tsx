@@ -141,10 +141,12 @@ function Chart() {
   )
 }
 function Toggle({ a, k }: { a: Activity; k: string }) {
-  const { stats, act, today } = useLife()
+  const { stats, act, today, open } = useLife()
   const e = stats.entry(a.id, k)
   const title = `${a.name}, ${fullDate(k)}`
   const future = k > today
+  const goal = a.goal || 1
+  const reps = e.reps ?? Number(e.done)
   const off = !due(a, k) && !e.done && !e.ms && !hasNote(e)
   return (
     <button
@@ -152,13 +154,33 @@ function Toggle({ a, k }: { a: Activity; k: string }) {
       type="button"
       disabled={future}
       aria-pressed={e.done}
-      aria-label={title}
+      aria-label={goal > 1 ? title + ' · ' + reps + ' מתוך ' + goal : title}
       title={title + (off ? ' · מחוץ לתכנון' : '')}
       onClick={() =>
-        act({ op: 'tick', id: a.id, day: k, done: !e.done }, e.done ? 'הסימון הוסר' : 'הושלם · ' + a.name)
+        goal > 1
+          ? reps >= goal
+            ? open({ kind: 'entry', id: a.id, day: k })
+            : act(
+                { op: 'tick', id: a.id, day: k, reps: reps + 1, done: reps + 1 >= goal },
+                a.name + ' · ' + (reps + 1) + ' מתוך ' + goal,
+              )
+          : act({ op: 'tick', id: a.id, day: k, done: !e.done }, e.done ? 'הסימון הוסר' : 'הושלם · ' + a.name)
       }
     >
-      <span className="box">{e.done ? <Check size={17} strokeWidth={3.2} /> : off ? '–' : null}</span>
+      <span className="box">
+        {goal > 1 && !future && (!off || reps > 0) ? (
+          <b
+            dir="ltr"
+            style={{ fontSize: goal >= 10 ? '10px' : '12px', color: reps >= goal ? 'white' : 'var(--brand)' }}
+          >
+            {reps >= goal ? '✓' + reps : reps + '/' + goal}
+          </b>
+        ) : e.done ? (
+          <Check size={17} strokeWidth={3.2} />
+        ) : off ? (
+          '–'
+        ) : null}
+      </span>
       {hasNote(e) && <i className="note-dot" />}
     </button>
   )

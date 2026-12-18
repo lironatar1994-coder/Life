@@ -13,12 +13,26 @@ export function mutate(data, body, now) {
   const today = keyOf(new Date(now))
   const a = data.activities.find((item) => item.id === id)
   const t = data.timer
+  function counted(item, k, reps) {
+    const goal = item.goal || 1
+    check(Number.isInteger(reps) && reps >= 0 && reps <= 999)
+    return { reps, done: reps >= goal }
+  }
   function finish() {
+    const item = data.activities.find((x) => x.id === t.id)
     for (const [k, ms] of Object.entries(partsAt(t, now))) {
       if (ms > 0)
         saveEntry(data, t.id, k, {
           ms: (data.log[k]?.[t.id]?.ms || 0) + ms,
-          ...(data.autoDone ? { done: true } : {}),
+          ...(data.autoDone
+            ? item.goal > 1
+              ? counted(
+                  item,
+                  k,
+                  Math.min(999, (data.log[k]?.[t.id]?.reps ?? Number(!!data.log[k]?.[t.id]?.done)) + 1),
+                )
+              : { done: true, reps: data.log[k]?.[t.id]?.reps || 1 }
+            : {}),
         })
     }
     data.timer = null
@@ -36,7 +50,10 @@ export function mutate(data, body, now) {
         'התאריך אינו זמין למעקב',
       )
       check(typeof body.done === 'boolean')
-      const changes = { done: body.done }
+      const changes =
+        a.goal > 1
+          ? counted(a, day, body.reps)
+          : { done: body.done, reps: body.done ? data.log[day]?.[id]?.reps || 1 : 0 }
       if (op === 'entry') {
         changes.note = value(body.note, 4000)
         changes.book = value(body.book, 160)
@@ -61,7 +78,16 @@ export function mutate(data, body, now) {
         !data.activities.some((x) => !x.archived && x.id !== id && x.name === name),
         'כבר קיימת פעילות בשם הזה',
       )
-      const props = { name, icon, color, days: [...new Set(days)], monthly }
+      const goal = body.goal ?? a?.goal ?? 1
+      check(Number.isInteger(goal) && goal >= 1 && goal <= 99)
+      if (a && goal !== (a.goal || 1)) {
+        const record = data.log[today]?.[id]
+        if (record) {
+          const reps = record.reps ?? Number(record.done)
+          saveEntry(data, id, today, { reps, done: reps >= goal })
+        }
+      }
+      const props = { goal, name, icon, color, days: [...new Set(days)], monthly }
       if (a) Object.assign(a, props)
       else {
         const item = { ...props, id: randomUUID(), since: today }

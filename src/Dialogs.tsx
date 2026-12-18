@@ -137,6 +137,7 @@ function Detail({ id, day, close }: { id: string; day: string; close: Close }) {
   const { user, stats, today, open, act } = useLife()
   const a = user.activities.find((x) => x.id === id)!
   const e = stats.entry(id, day)
+  const [reps, setReps] = useState(e.reps ?? Number(e.done))
   const [done, setDone] = useState(e.done)
   const [editTime, setEditTime] = useState(false)
   const [duration, setDuration] = useState(clock(e.ms))
@@ -159,6 +160,7 @@ function Detail({ id, day, close }: { id: string; day: string; close: Close }) {
           id,
           day,
           done,
+          reps,
           ms,
           note: fields.note,
           book: fields.book || '',
@@ -194,10 +196,24 @@ function Detail({ id, day, close }: { id: string; day: string; close: Close }) {
           />
         </label>
         <div className="record-top">
-          <label className="tick">
-            <input type="checkbox" checked={done} onChange={(e) => setDone(e.target.checked)} />
-            הושלם
-          </label>
+          {(a.goal || 1) > 1 ? (
+            <label>
+              פעמים מתוך {a.goal}
+              <input
+                type="number"
+                required
+                min={0}
+                max={999}
+                value={reps}
+                onChange={(e) => setReps(+e.target.value)}
+              />
+            </label>
+          ) : (
+            <label className="tick">
+              <input type="checkbox" checked={done} onChange={(e) => setDone(e.target.checked)} />
+              הושלם
+            </label>
+          )}
           <button
             type="button"
             className="text-btn"
@@ -303,6 +319,7 @@ function EditActivity({ id, close }: { id?: string; close: Close }) {
           icon,
           color,
           days: schedule === 'week' ? days : allDays,
+          goal: Number(new FormData(event.currentTarget).get('goal')),
           monthly: schedule === 'month' ? monthly : null,
         },
         id ? 'הפעילות עודכנה' : 'הפעילות נוספה',
@@ -388,6 +405,11 @@ function EditActivity({ id, close }: { id?: string; close: Close }) {
             {monthly > 28 && <small>בחודש קצר הפעילות תופיע ביום האחרון.</small>}
           </label>
         )}
+        <label>
+          מספר פעמים ביום
+          <input type="number" name="goal" min={1} max={99} required defaultValue={a?.goal || 1} />
+          <small>מעל פעם אחת, כל לחיצה בטבלה או סיום סטופר מוסיפים ביצוע.</small>
+        </label>
         <Save>{a ? 'שמירת שינויים' : 'הוספת פעילות'}</Save>
         {a && (
           <button
