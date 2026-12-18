@@ -64,7 +64,7 @@ export type Modal =
   | { kind: 'entry'; id: string; day: string }
   | { kind: 'activity'; id?: string; copyFrom?: string; tracking?: Tracking }
   | { kind: 'quick'; id: string; day: string }
-  | { kind: 'daily' | 'rest' | 'timeSettings' | 'timeGoals' }
+  | { kind: 'device' | 'daily' | 'rest' | 'timeSettings' | 'timeGoals' }
   | { kind: 'extras' | 'order' | 'weekly' | 'reminders' }
   | { kind: 'layout' | 'selectCounter' | 'tools' }
   | { kind: 'history'; id: string }
@@ -75,6 +75,7 @@ export type Modal =
 export type Command = Record<string, unknown>
 export type Request = (body: Command, message?: string, endpoint?: string) => Promise<boolean>
 type Session = {
+  connection: import('./connection').Connection
   formError: string
   user: Account
   today: string

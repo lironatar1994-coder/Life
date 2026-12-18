@@ -1,6 +1,6 @@
-import { randomUUID } from 'node:crypto'
 import {
   dayAt,
+  addDays,
   sum,
   weekStart,
   featureNames,
@@ -23,7 +23,9 @@ export function value(input, max, required = false) {
   check(typeof input === 'string' && input.length <= max && (!required || input.trim().length > 0))
   return input.trim()
 }
-export function mutate(data, body, now) {
+export function mutate(data, body, now, operationId) {
+  // Stable IDs let later edits reference a task or activity created while disconnected.
+  const randomUUID = () => operationId || globalThis.crypto.randomUUID()
   const { op, id, day } = body
   const today = dayAt(now, data.boundary)
   const a = data.activities.find((item) => item.id === id)
@@ -141,7 +143,7 @@ export function mutate(data, body, now) {
           a &&
           !a.archived &&
           [10, 60].includes(body.minutes) &&
-          day === today &&
+          (day === today || (day === addDays(today, -1) && a.snooze?.day === day)) &&
           !data.log[day]?.[id]?.done &&
           (a.reminder || a.reminderDays),
       )

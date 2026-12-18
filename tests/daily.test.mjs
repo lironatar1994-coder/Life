@@ -79,3 +79,13 @@ test('different time per day, snooze and completed suppress delivery', () => {
   assert.equal(dueAlerts(u, now + 600000).length, 0)
   assert.equal(dueAlerts(u, now + 86400000).length, 0)
 })
+test('a late snooze still belongs to the activity on the previous day', () => {
+  const u = fresh('Tester', day)
+  const late = new Date(day + 'T23:57').getTime()
+  u.features = { reminders: true, snooze: true }
+  u.activities[3].reminder = '23:55'
+  mutate(u, { op: 'snooze', id: 'read', day, minutes: 10 }, late)
+  assert.equal(dueAlerts(u, late + 600000)[0]?.day, day)
+  saveEntry(u, 'read', day, { done: true })
+  assert.equal(dueAlerts(u, late + 600000).length, 0)
+})

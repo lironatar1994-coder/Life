@@ -22,20 +22,13 @@ import './responsive.css'
 import './personal.css'
 import './optional.css'
 import './daily.css'
+import './device.css'
+import { request, cacheShell, type ResponseData, type Connection } from './connection'
 import { TimerPrompt } from './Time'
 import { ReminderBanner } from './Reminders'
 import { MoodButton } from './Mood'
 import { defaultLayout, dayAt, partsAt, statsFor, sum, type Account, type Period } from '../model.ts'
-import {
-  brand,
-  Context,
-  fullDate,
-  hebrewDate,
-  type Command,
-  type Modal,
-  type Request,
-  type View,
-} from './common'
+import { brand, Context, fullDate, hebrewDate, type Modal, type Request, type View } from './common'
 import { Auth, Dialogs } from './Dialogs'
 import { Tracker, Stopwatch } from './Tracker'
 import { Reports, Journal } from './Reports'
@@ -45,20 +38,8 @@ const links = [
   { key: 'stats', label: 'סטטיסטיקה', Icon: ChartNoAxesColumn },
   { key: 'journal', label: 'יומן', Icon: BookOpenText },
 ] as const
-type ResponseData = { user: Account | null; now: number }
-async function request(endpoint: string, body?: Command): Promise<ResponseData> {
-  const response = await fetch(
-    import.meta.env.BASE_URL + 'api/' + endpoint,
-    body
-      ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
-      : {},
-  )
-  const payload = await response.json()
-  if (!response.ok) throw Object.assign(new Error(payload.error), { status: response.status })
-  return payload
-}
-
 function App() {
+  const [connection, setConnection] = useState<Connection>({ enabled: false, pending: 0, offline: false })
   const [user, setUser] = useState<Account | null>()
   const [now, setNow] = useState(Date.now())
   const [view, setView] = useState<View>('track')
@@ -79,6 +60,7 @@ function App() {
   const [ack, setAck] = useState('')
   const sync = useCallback((payload: ResponseData) => {
     const next = payload.user
+    setConnection(payload.connection ?? { enabled: false, pending: 0, offline: false })
     if (next?.uid !== state.current?.uid) {
       open(null)
       setView('track')
@@ -86,7 +68,12 @@ function App() {
       setAnchor('')
       setError('')
     }
-    if (!next || next.uid !== state.current?.uid || next.revision >= state.current.revision) {
+    if (
+      payload.connection ||
+      !next ||
+      next.uid !== state.current?.uid ||
+      next.revision >= state.current.revision
+    ) {
       state.current = next
       setUser(next)
     }
@@ -103,6 +90,8 @@ function App() {
           payload = await request('demo', {})
         if (version !== generation.current) return
         sync(payload)
+        if (initial && payload.connection?.enabled && !payload.connection.offline)
+          void cacheShell().catch(() => {})
         localStorage.setItem('ketzev-visited', 'yes')
         setFailed(false)
       } catch {
@@ -116,10 +105,15 @@ function App() {
     const visibility = () => {
       if (!document.hidden) refresh()
     }
+    const online = () => refresh()
+    window.addEventListener('online', online)
+    window.addEventListener('offline', online)
     document.addEventListener('visibilitychange', visibility)
     const id = window.setInterval(visibility, 30000)
     return () => {
       clearInterval(id)
+      window.removeEventListener('online', online)
+      window.removeEventListener('offline', online)
       document.removeEventListener('visibilitychange', visibility)
     }
   }, [refresh])
@@ -169,6 +163,7 @@ function App() {
         ].includes(String(body.op))
           ? payload.user.revision
           : undefined
+      if (payload.connection?.conflict) message = 'יש שינויים שממתינים לבחירה בהגדרות המכשיר'
       if (message || undo) toast({ message: message || 'השינוי נשמר', error: false, detail, undo })
       else toast(null)
       return true
@@ -244,6 +239,7 @@ function App() {
     <Context.Provider
       value={{
         user,
+        connection,
         stats,
         elapsed: sum(Object.values(live)),
         busy,
@@ -272,7 +268,17 @@ function App() {
             ))}
           </nav>
           <div className="account">
-            {guest && <span className="demo">מצב הדגמה</span>}
+            {connection.offline || connection.pending ? (
+              <button className="network" onClick={() => open({ kind: 'device' })}>
+                {connection.conflict
+                  ? 'נדרש סנכרון'
+                  : connection.pending
+                    ? 'לסנכרון · ' + connection.pending
+                    : 'ללא רשת'}
+              </button>
+            ) : (
+              guest && <span className="demo">מצב הדגמה</span>
+            )}
             <button className="icon gear" aria-label="הגדרות" onClick={() => open({ kind: 'settings' })}>
               <Settings />
             </button>

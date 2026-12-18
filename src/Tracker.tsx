@@ -377,6 +377,7 @@ function Grid() {
   const duration = (id: string) => (weeklyTotal ? sum(days.map((d) => stats.time(id, d))) : stats.time(id, k))
   const [showAll, show] = useState(false)
   const focus = user.features?.focus && k === today
+  useEffect(() => show(false), [user.features?.focus, today])
   const activities =
     focus && !showAll
       ? remaining(user, today)

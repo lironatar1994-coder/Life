@@ -1,0 +1,223 @@
+.network {
+  font-size: 13px;
+  padding: 4px 8px;
+  color: #87540a;
+  border-radius: 9px;
+  background: #fff0ce;
+  white-space: nowrap;
+}
+.device-settings .segments button,
+.device-settings .tick {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.device-settings .tick input {
+  margin-inline-start: auto;
+}
+.device-settings .pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.device-settings .pair button {
+  white-space: nowrap;
+  font-size: 15px;
+  padding-inline: 6px;
+}
+.conflict {
+  display: grid;
+  gap: 9px;
+}
+.conflict p {
+  font-size: 14px;
+}
+@media (max-width: 400px) {
+  .device-settings .segments button {
+    font-size: 13px;
+    padding-inline: 4px;
+  }
+  .device-settings .segments button svg {
+    display: none;
+  }
+  .network {
+    font-size: 11px;
+    padding: 3px;
+  }
+}
+:root.night {
+  color-scheme: dark;
+  --bg: #101625;
+  --line: #303c54;
+  --ink: #edf1fc;
+  --muted: #acb9d4;
+  --soft: #93a4c2;
+  --brand: #9aafff;
+  --deep: #becbff;
+  --wash: #26365a;
+  --surface: #192237;
+  --action: #5168dd;
+  --amber: #ffbe54;
+  --orange: #ff9460;
+  --blue: #94adff;
+  --sky: #64c9f4;
+  --purple: #b699fb;
+  --rose: #ff8fb1;
+  --plum: #ed95f5;
+  --slate: #a9bbd5;
+}
+.night
+  :is(
+    .top,
+    .panel,
+    dialog,
+    .layout-btn,
+    .segments button[aria-pressed='true'],
+    input:not([type='checkbox']),
+    textarea,
+    select
+  ) {
+  background: var(--surface);
+  border-color: var(--line);
+  color: var(--ink);
+}
+.night
+  :is(
+    .brand,
+    .login,
+    .duration button,
+    .dates,
+    .streak,
+    .device small,
+    .tool-choices button,
+    .activity-text strong,
+    .rating-days button,
+    .ratings section button
+  ) {
+  color: var(--ink);
+}
+.night .segments button[aria-pressed='true'],
+.night .tool-choices button[aria-pressed='true'] {
+  color: var(--brand);
+  border-color: var(--brand);
+}
+.night
+  :is(
+    .segments,
+    .demo,
+    .summary,
+    .wheel div,
+    .line,
+    .complete > i,
+    .month .later,
+    .rating-days button,
+    .ratings section button,
+    .checkcell:disabled .box
+  ) {
+  background: var(--bg);
+}
+.night
+  :is(
+    .segments button[aria-pressed='false'],
+    .demo,
+    .top nav button:not([aria-current]),
+    thead,
+    .complete,
+    .gear,
+    .icon,
+    .row-actions .icon,
+    label.tick,
+    .journal-entry p
+  ) {
+  color: var(--muted);
+}
+.night
+  :is(
+    .row-actions .icon.active,
+    .complete b,
+    .complete b span,
+    .current-day,
+    .text-btn,
+    .gear:hover,
+    .menu button:hover
+  ) {
+  color: var(--brand);
+}
+.night .checkcell:not(.done):not(.off) .box {
+  background: var(--surface);
+  border-color: #566987;
+}
+.night .checkcell:not(.done):not(.off):not(:disabled):hover .box {
+  background: var(--wash);
+  border-color: var(--brand);
+}
+.night .checkcell:disabled .box {
+  opacity: 0.58;
+}
+.night .checkcell.done .box,
+.night .current-day .day-label b,
+.night .primary,
+.night .customize input[type='checkbox']:checked,
+.night .days button[aria-pressed='true'],
+.night .tasks-tool form button,
+.night .month .now strong {
+  background: var(--action);
+  border-color: var(--action);
+  color: white;
+}
+.night .current-day .checkcell:not(.done) .box {
+  border-color: #809af0;
+}
+.night .customize input[type='checkbox']:not(:checked) {
+  background: #4e607e;
+}
+.night .badge {
+  background: color-mix(in srgb, var(--accent) 16%, var(--surface));
+}
+.night
+  :is(
+    .layout-btn:hover,
+    tbody tr:hover,
+    .report-row:hover,
+    .journal-entry:hover,
+    .rating-days button[aria-pressed='true'],
+    .ratings section button[aria-pressed='true']
+  ) {
+  background: var(--wash);
+}
+.night :is(tbody td, tbody th, .tool-choices button, .secondary, .days button, .note-dot) {
+  border-color: var(--line);
+}
+.night tfoot th {
+  color: var(--muted);
+}
+.night .bars:before {
+  background: linear-gradient(180deg, var(--line) 1px, transparent 1px) 0 0/100% 33.33%;
+  border-color: var(--line);
+}
+.night .avatar {
+  background: var(--wash);
+  color: var(--brand);
+}
+.night .error {
+  color: #ff97ae;
+}
+.night .new-counter {
+  color: #344ea0;
+}
+.night .reminder-banner .icon {
+  color: white;
+}
+.night .plot i {
+  background: #475d93;
+}
+.night .focus .plot i {
+  background: var(--brand);
+}
+.night .primary:hover {
+  background: #435bd6;
+}
+.night .day-check {
+  color: var(--brand);
+}

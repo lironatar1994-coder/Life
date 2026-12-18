@@ -210,7 +210,11 @@ test('Private accounts, password change, session isolation and conflicting edits
   const action = { uid: u.uid, revision: 0, op: 'tick', id: 'dawn', day: keyOf(new Date()), done: true }
   await two('action', action, 409)
   await one('action', action, 403, 'https://example.org')
-  const next = await one('action', action)
+  const replay = { nonce: crypto.randomUUID(), at: Date.now() }
+  const next = await one('action', { ...action, replay })
+  const duplicate = await one('action', { ...action, replay })
+  assert.equal(duplicate.revision, next.revision)
+  await one('action', { ...action, revision: 1, replay: { ...replay, at: Date.now() + 120000 } }, 400)
   assert.equal(next.log[action.day].dawn.done, true)
   await three('action', action, 409)
   await one('password', { uid: u.uid, revision: 1, current: creds.password, password: 'changed-password' })

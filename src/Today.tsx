@@ -35,7 +35,11 @@ export function recommendation(data: Life, today: string, stats: Stats) {
     return {
       a,
       title: a.name,
-      text: 'להשלמת היעד השבועי נותרו ' + left + ' ימי פעילות מתוך ' + possible + ' ימים זמינים, כולל היום.',
+      text:
+        'נותרו ' +
+        (left === 1 ? 'יום פעילות אחד' : left + ' ימי פעילות') +
+        ' ליעד השבועי. ' +
+        (possible === 1 ? 'היום הוא היום האחרון השבוע.' : 'ימים זמינים כולל היום · ' + possible),
     }
   }
   for (const a of data.activities) {
@@ -112,7 +116,7 @@ export function insight(data: Life, today: string, stats: Stats) {
     return {
       title: high.a.name,
       text:
-        'הפעילות שבוצעה בהכי הרבה ימים בתקופה האחרונה · ' +
+        'הפעילות המובילה לפי מספר ימי ביצוע · ' +
         high.n +
         ' ימים' +
         (high.ms ? ' ובסך הכול ' + clock(high.ms) : '') +
@@ -148,7 +152,8 @@ export function TodayTool({ tool }: { tool: 'recap' | 'insight' | 'targets' | 's
         <div className="day-list">
           {recap && (
             <small>
-              הושלמו {progress.done} מתוך {progress.count} · נותרו {actions.length} כולל יעדים גמישים
+              הושלמו {progress.done} מתוך {progress.count} · להמשך היום {actions.length}
+              {actions.some((a) => weeklyTarget(user, a, today)) ? ' כולל יעדים גמישים' : ''}
             </small>
           )}
           {rows.map((a) => (

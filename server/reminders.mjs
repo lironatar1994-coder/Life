@@ -6,11 +6,18 @@ import { check } from './actions.mjs'
 export function dueAlerts(data, now, windowMinutes = 15) {
   if (!data.features?.reminders) return []
   const stamp = new Date(now)
-  const day = dayAt(now, data.boundary)
+  const current = dayAt(now, data.boundary)
   const minute = stamp.getHours() * 60 + stamp.getMinutes()
   const result = []
   for (const a of data.activities) {
-    const delay = data.features.snooze && a.snooze?.day === day ? a.snooze.at : 0
+    const snooze = data.features.snooze && a.snooze
+    const delay =
+      snooze &&
+      (snooze.day === current ||
+        (snooze.day === addDays(current, -1) && now - snooze.at < windowMinutes * 60000))
+        ? snooze.at
+        : 0
+    const day = delay ? snooze.day : current
     const slot = a.reminderDays?.[dateOf(day).getDay()] ?? a.reminder
     if (
       !slot ||

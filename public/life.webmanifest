@@ -1,12 +1,16 @@
 {
- "name":"קצב · מעקב פעילויות",
- "short_name":"קצב",
- "lang":"he",
- "dir":"rtl",
- "start_url":"./",
- "scope":"./",
- "display":"standalone",
- "theme_color":"#f5f7fc",
- "background_color":"#f5f7fc",
- "icons":[{"src":"mark.svg","type":"image/svg+xml","sizes":"any"}]
+  "name": "קצב · מעקב פעילויות",
+  "short_name": "קצב",
+  "lang": "he",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#f5f7fc",
+  "background_color": "#f5f7fc",
+  "icons": [
+    { "src": "icon-192.png", "type": "image/png", "sizes": "192x192" },
+    { "src": "icon-512.png", "type": "image/png", "sizes": "512x512" },
+    { "src": "mark.svg", "type": "image/svg+xml", "sizes": "any" }
+  ]
 }

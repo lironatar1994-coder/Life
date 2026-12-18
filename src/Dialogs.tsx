@@ -1,3 +1,5 @@
+import { DeviceSettings } from './Device'
+import { MonitorSmartphone } from 'lucide-react'
 import { TimeSettings, TimeGoals, GoalProgress } from './Time'
 import { DailySettings, Rest, Quick, Previous } from './Daily'
 import { Copy, Sunrise } from 'lucide-react'
@@ -638,6 +640,11 @@ function Settings({ kind, close }: { kind: string; close: Close }) {
           ניהול פעילויות
           <ChevronLeft />
         </button>
+        <button onClick={() => open({ kind: 'device' })}>
+          <MonitorSmartphone />
+          המכשיר והנתונים
+          <ChevronLeft />
+        </button>
         {user.username ? (
           <button onClick={() => open({ kind: 'password' })}>
             <LockKeyhole />
@@ -718,6 +725,7 @@ function History({ id, close }: { id: string; close: Close }) {
 export function Dialogs({ modal: m }: { modal: Modal }) {
   const { user, act, open, busy, play } = useLife()
   const close = () => open(null)
+  if (m.kind === 'device') return <DeviceSettings />
   if (m.kind === 'timeSettings') return <TimeSettings />
   if (m.kind === 'timeGoals') return <TimeGoals />
   if (m.kind === 'daily') return <DailySettings />

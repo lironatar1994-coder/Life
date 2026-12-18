@@ -2,7 +2,7 @@ import { createServer } from 'node:http'
 import { DatabaseSync } from 'node:sqlite'
 import { createHash, randomBytes, randomUUID, scrypt, timingSafeEqual } from 'node:crypto'
 import { promisify } from 'node:util'
-import { mkdirSync, readFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, readdirSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, extname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -13,6 +13,7 @@ import { check, mutate, value } from './actions.mjs'
 const dist = fileURLToPath(new URL('../dist/', import.meta.url))
 const dbPath = join(process.env.LOCALAPPDATA || join(homedir(), '.local', 'share'), 'Ketzev', 'life.sqlite')
 const mime = {
+  '.png': 'image/png',
   '.webmanifest': 'application/manifest+json',
   '.txt': 'text/plain',
   '.js': 'text/javascript',
@@ -62,7 +63,10 @@ export function createApp(file = process.env.KETZEV_DB || dbPath) {
     CREATE TABLE IF NOT EXISTS sessions(
       token TEXT PRIMARY KEY, uid TEXT REFERENCES users(id) ON DELETE CASCADE, expires INTEGER NOT NULL
     );
-    CREATE INDEX IF NOT EXISTS by_user ON sessions(uid);`)
+    CREATE INDEX IF NOT EXISTS by_user ON sessions(uid);
+    CREATE TABLE IF NOT EXISTS receipts(uid TEXT REFERENCES users(id) ON DELETE CASCADE,
+      nonce TEXT NOT NULL, created INTEGER NOT NULL, PRIMARY KEY(uid,nonce));
+    CREATE INDEX IF NOT EXISTS receipt_time ON receipts(created);`)
   const reminders = reminderService(db)
   const get = (token) =>
     db
@@ -86,6 +90,19 @@ export function createApp(file = process.env.KETZEV_DB || dbPath) {
     try {
       const path = req.url.split('?')[0]
       check(/^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/.test(req.headers.host), 'כתובת לא מאושרת', 403)
+      if (path === '/app-shell.json' && req.method === 'GET')
+        return send([
+          './',
+          'mark.svg',
+          'life.webmanifest',
+          'sun.svg',
+          'twilight.svg',
+          'icon-192.png',
+          'icon-512.png',
+          ...readdirSync(join(dist, 'assets'))
+            .filter((s) => /^[a-zA-Z0-9._-]+\.(woff2|css|js)$/.test(s))
+            .map((s) => 'assets/' + s),
+        ])
       if (!path.startsWith('/api/')) {
         const name = path === '/' ? 'index.html' : path.slice(1)
         const type = mime[extname(name)]
@@ -198,6 +215,20 @@ export function createApp(file = process.env.KETZEV_DB || dbPath) {
         return reply()
       }
       check(user, 'יש להיכנס מחדש לחשבון', 401)
+      const replay = path === '/api/action' ? body.replay : null
+      if (replay) {
+        check(
+          body.uid === user.id &&
+            typeof replay.nonce === 'string' &&
+            /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(replay.nonce),
+        )
+        check(
+          Number.isSafeInteger(replay.at) && replay.at >= Date.now() - ttl && replay.at <= Date.now() + 60000,
+          'יש לבדוק את שעת המכשיר או שהשינוי בן יותר מ־30 יום',
+        )
+        if (db.prepare('SELECT 1 FROM receipts WHERE uid=? AND nonce=?').get(user.id, replay.nonce))
+          return reply()
+      }
       check(
         body.uid === user.id && body.revision === user.rev,
         'הנתונים השתנו בחלון אחר. עדכנו את התצוגה, אפשר לנסות שוב',
@@ -236,10 +267,27 @@ export function createApp(file = process.env.KETZEV_DB || dbPath) {
           )
           updated = JSON.parse(previous.data)
         } else {
-          mutate(data, body, now)
+          if (replay)
+            check(
+              !data.activities.some((a) => a.id === replay.nonce) &&
+                !data.tasks?.some((t) => t.id === replay.nonce) &&
+                !data.rests?.some((r) => r.key === replay.nonce),
+            )
+          mutate(data, body, replay ? Math.min(now, replay.at) : now, replay?.nonce)
         }
-        if (body.op === 'feature' && body.key === 'reminders' && !body.enabled) reminders.disable(user.id)
-        db.prepare('UPDATE users SET data=?,rev=rev+1 WHERE id=?').run(JSON.stringify(updated), user.id)
+        db.exec('BEGIN IMMEDIATE')
+        try {
+          if (body.op === 'feature' && body.key === 'reminders' && !body.enabled) reminders.disable(user.id)
+          if (replay) {
+            db.prepare('DELETE FROM receipts WHERE created<?').run(now - ttl - 60000)
+            db.prepare('INSERT INTO receipts VALUES(?,?,?)').run(user.id, replay.nonce, now)
+          }
+          db.prepare('UPDATE users SET data=?,rev=rev+1 WHERE id=?').run(JSON.stringify(updated), user.id)
+          db.exec('COMMIT')
+        } catch (error) {
+          db.exec('ROLLBACK')
+          throw error
+        }
         recent.delete(token)
         if (
           data.features?.undo &&
