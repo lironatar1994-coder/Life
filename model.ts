@@ -50,7 +50,7 @@ export type Activity = {
 }
 export type Entry = { reps?: number; done: boolean; note: string; book: string; page: string; ms: number }
 export type Timer = { id: string; start: number | null; parts: Record<string, number> }
-export const featureNames = ['order', 'weekly', 'mood'] as const
+export const featureNames = ['order', 'weekly', 'mood', 'review'] as const
 export type Feature = (typeof featureNames)[number]
 export type Life = {
   ratings?: Record<string, { mood: number; energy: number }>
@@ -171,6 +171,38 @@ export function statsFor(data: Life, live: Record<string, number>) {
   return { entry, time, total, progress }
 }
 export type Stats = ReturnType<typeof statsFor>
+export function weeklyReview(data: Life, through: string, stats: Stats) {
+  const days = range(through, 'week').filter((d) => d <= through)
+  const previous = addDays(through, -7)
+  const rows = data.activities
+    .map((a) => {
+      const curr = weekScore(data, a, through)
+      const prev = weekScore(data, a, previous)
+      const diff =
+        curr.expected && prev.expected
+          ? Math.round((100 * curr.credit) / curr.expected) - Math.round((100 * prev.credit) / prev.expected)
+          : 0
+      return { a, ...curr, prev, diff }
+    })
+    .filter((x) => x.expected > 0 && (!x.a.archived || x.done > 0))
+  const previousMs = sum(days.map((d) => stats.total(addDays(d, -7))))
+  const hasPrior = previousMs > 0 || days.some((d) => Object.keys(data.log[addDays(d, -7)] ?? {}).length > 0)
+  const improved = hasPrior ? rows.filter((x) => x.diff > 0) : []
+  return {
+    hasPrior,
+    previousMs,
+    ms: sum(days.map(stats.total)),
+    expected: sum(rows.map((x) => x.expected)),
+    credit: sum(rows.map((x) => x.credit)),
+    wins: (improved.length ? improved : rows.filter((x) => x.credit === x.expected))
+      .sort((a, b) => b.diff - a.diff || b.credit - a.credit)
+      .slice(0, 2),
+    gaps: rows
+      .filter((x) => x.credit < x.expected && !improved.includes(x))
+      .sort((a, b) => a.diff - b.diff || b.expected - b.credit - (a.expected - a.credit))
+      .slice(0, 3),
+  }
+}
 export function repetitions(e: Entry) {
   return e.reps ?? Number(e.done)
 }

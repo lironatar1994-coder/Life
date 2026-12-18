@@ -4,6 +4,7 @@ import { once } from 'node:events'
 import { createApp } from '../server/app.mjs'
 import { mutate } from '../server/actions.mjs'
 import {
+  weeklyReview,
   weekScore,
   streakAt,
   allDays,
@@ -22,6 +23,18 @@ const time = new Date(2026, 11, 18, 23, 59, 50).getTime()
 const today = keyOf(new Date(time))
 const tomorrow = '2026-12-19'
 const apply = (u, op, sec, props = {}) => mutate(u, { op, ...props }, time + sec * 1000)
+test('week in progress compares matched weekdays only, including declines and improvements', () => {
+  const u = fresh('test', '2026-12-01')
+  for (const day of ['2026-12-06', '2026-12-12', '2026-12-13', '2026-12-14']) {
+    const id = day < '2026-12-13' ? 'weight' : 'read'
+    apply(u, 'entry', 0, { id, day, done: true, ms: 1000, book: '', page: '', note: '' })
+  }
+  const review = weeklyReview(u, '2026-12-14', statsFor(u, {}))
+  assert.equal(review.wins[0].a.id, 'read')
+  assert.equal(review.gaps[0].a.id, 'weight')
+  assert.equal(review.previousMs, 1000)
+  assert.equal(review.ms, 2000)
+})
 test('ratings are opt-in and removable without changing activity logs', () => {
   const u = fresh('test', today)
   const rating = { day: today, mood: 4, energy: 2 }

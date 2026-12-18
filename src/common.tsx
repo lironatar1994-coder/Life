@@ -59,6 +59,7 @@ export function Badge({ item }: { item: Pick<Activity, 'icon' | 'color'> }) {
 }
 export type View = 'track' | 'stats' | 'journal'
 export type Modal =
+  | { kind: 'review'; day: string }
   | { kind: 'mood'; day: string }
   | { kind: 'entry'; id: string; day: string }
   | { kind: 'activity'; id?: string; tracking?: Tracking }

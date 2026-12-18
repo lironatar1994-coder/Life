@@ -1,9 +1,19 @@
 import { useState } from 'react'
-import { Smile, CalendarRange, GripVertical, ArrowUp, ArrowDown, ArrowLeft, ListOrdered } from 'lucide-react'
+import {
+  ChartNoAxesCombined,
+  Smile,
+  CalendarRange,
+  GripVertical,
+  ArrowUp,
+  ArrowDown,
+  ArrowLeft,
+  ListOrdered,
+} from 'lucide-react'
 import { Badge, Dialog, useLife } from './common'
 import { weeklyTarget, type Feature } from '../model.ts'
 
 const features = {
+  review: { icon: ChartNoAxesCombined, name: 'סיכום שבועי חכם', hint: 'השוואה לשבוע הקודם במסך הסטטיסטיקה' },
   weekly: {
     icon: CalendarRange,
     name: 'יעדים שבועיים גמישים',
@@ -36,6 +46,12 @@ export function Extras() {
                   onChange={(e) => act({ op: 'feature', key, enabled: e.target.checked })}
                 />
               </label>
+              {enabled[key] && key === 'review' && (
+                <button className="text-btn" onClick={() => open({ kind: 'review', day: today })}>
+                  הסיכום שלי
+                  <ArrowLeft size={15} />
+                </button>
+              )}
               {enabled[key] && key === 'weekly' && (
                 <button className="text-btn" onClick={() => open({ kind: 'weekly' })}>
                   בחירת יעדים

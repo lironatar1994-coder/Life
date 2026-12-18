@@ -1,3 +1,4 @@
+import { Review } from './Review'
 import { Mood } from './Mood'
 import { Extras, Order, WeeklyGoals } from './Extras'
 import { useState, type FormEvent, type ReactNode } from 'react'
@@ -673,6 +674,7 @@ function History({ id, close }: { id: string; close: Close }) {
 export function Dialogs({ modal: m }: { modal: Modal }) {
   const { user, act, open, busy, play } = useLife()
   const close = () => open(null)
+  if (m.kind === 'review') return <Review day={m.day} />
   if (m.kind === 'mood') return <Mood day={m.day} />
   if (m.kind === 'weekly') return <WeeklyGoals />
   if (m.kind === 'extras') return <Extras />

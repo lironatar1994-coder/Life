@@ -122,6 +122,74 @@
     width: 20px;
   }
 }
+.review-open {
+  float: left;
+  padding: 1px 0;
+}
+.review {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+.review small,
+.review p,
+.review-metrics span {
+  display: block;
+  color: var(--muted);
+  font-weight: 400;
+}
+.review p {
+  font-size: 15px;
+}
+.review-metrics {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  text-align: center;
+}
+.review-metrics > div {
+  padding: 12px 4px;
+  border-radius: 13px;
+  background: var(--wash);
+}
+.review-metrics b {
+  font-size: 23px;
+  color: var(--deep);
+}
+.review-metrics span {
+  font-size: 13px;
+}
+.review section {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.review h3,
+.review section > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+}
+.review section > div {
+  margin-top: 10px;
+  overflow-wrap: anywhere;
+}
+.review section .badge {
+  height: 32px;
+  width: 32px;
+}
+.review h3 svg {
+  width: 18px;
+  color: var(--brand);
+}
+@media (max-width: 400px) {
+  .review-open {
+    font-size: 13px;
+  }
+  .breakdown:has(.review-open) h2 {
+    font-size: 16px;
+  }
+}
 .extras section {
   padding-block: 12px;
 }

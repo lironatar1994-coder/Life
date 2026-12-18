@@ -101,6 +101,12 @@ export function Reports() {
           )}
         </div>
         <div className="breakdown">
+          {user.features?.review && period === 'week' && pastDays.length > 0 && (
+            <button className="text-btn review-open" onClick={() => open({ kind: 'review', day: anchor })}>
+              סיכום שבועי
+              <ChevronLeft size={16} />
+            </button>
+          )}
           <h2>{progressMode ? 'עמידה ביעדים' : 'סיכום לפי פעילות'}</h2>
           {rows.map(({ a, ms, times, reps, expected }) => (
             <button
