@@ -72,6 +72,24 @@ async function excel(user: Account, today: string, period: string) {
           : []
       }),
     )
+  for (const m of user.notes || [])
+    if (include(m.day))
+      records.push([m.day, 'הערה כללית', null, null, null, null, null, null, null, m.text, null])
+  const measurements = Object.keys(user.log)
+    .sort()
+    .filter(include)
+    .flatMap((day) =>
+      user.activities.flatMap((a) =>
+        (user.log[day][a.id]?.runs || []).map((r) => [
+          day,
+          a.name,
+          r.start ? new Date(r.start).toLocaleString('he-IL') : '',
+          r.end ? new Date(r.end).toLocaleString('he-IL') : '',
+          clock(r.ms),
+          r.note,
+        ]),
+      ),
+    )
   const activities = user.activities.map((a) => [
     a.name,
     a.archived ? 'ארכיון' : 'פעילה',
@@ -129,6 +147,16 @@ async function excel(user: Account, today: string, period: string) {
         r.to,
       ]),
     ),
+    ...(measurements.length
+      ? [
+          sheet(
+            'מדידות',
+            ['תאריך', 'פעילות', 'התחלה', 'סיום', 'משך', 'הערה'],
+            [16, 26, 28, 28, 16, 65],
+            measurements,
+          ),
+        ]
+      : []),
   ]).toFile('קצב-' + today + '.xlsx')
 }
 export function DeviceSettings() {

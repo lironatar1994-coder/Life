@@ -1,15 +1,19 @@
 self.addEventListener('push', (event) => {
   const alert = event.data.json()
+  const actions = []
+  if (alert.action)
+    actions.push({
+      action: alert.action,
+      title: alert.action === 'play' ? 'התחלת מדידה' : alert.plus ? 'הוספת יחידה' : 'בוצע',
+    })
+  if (alert.later) actions.push({ action: String(alert.later), title: 'עוד ' + alert.later + ' דקות' })
+  else if (alert.snooze)
+    actions.push({ action: '10', title: 'עוד 10 דקות' }, { action: '60', title: 'עוד שעה' })
   event.waitUntil(
     self.registration.showNotification('קצב · תזכורת', {
       body: alert.name,
       data: alert,
-      actions: alert.snooze
-        ? [
-            { action: '10', title: 'עוד 10 דקות' },
-            { action: '60', title: 'עוד שעה' },
-          ]
-        : [],
+      actions: actions.slice(0, 2),
       lang: 'he',
       dir: 'rtl',
       icon: new URL('mark.svg', self.registration.scope).href,
@@ -21,7 +25,14 @@ self.addEventListener('notificationclick', (event) => {
   event.notification.close()
   event.waitUntil(
     (async () => {
-      if (['10', '60'].includes(event.action)) {
+      const item = event.notification.data
+      const send = async (group) => {
+        for (const page of await self.clients.matchAll({ type: 'window', includeUncontrolled: true }))
+          if (page.url.startsWith(self.registration.scope))
+            page.postMessage({ kind: 'life-reminder', group, uid: item.uid })
+      }
+      const direct = ['check', 'play'].includes(event.action)
+      if (direct || ['10', '60', String(item.later)].includes(event.action)) {
         try {
           const { uid, id, day } = event.notification.data
           const { user } = await (await fetch(new URL('api/state', self.registration.scope))).json()
@@ -33,12 +44,14 @@ self.addEventListener('notificationclick', (event) => {
               uid,
               id,
               day,
-              op: 'snooze',
-              minutes: +event.action,
+              op: direct ? 'alertAction' : 'snooze',
+              action: event.action,
+              time: item.time,
+              minutes: direct ? undefined : +event.action,
               revision: user.revision,
             }),
           })
-          if (res.ok) return
+          if (res.ok) return send(false)
         } catch {}
       }
       const pages = await self.clients.matchAll({
@@ -46,8 +59,11 @@ self.addEventListener('notificationclick', (event) => {
         includeUncontrolled: true,
       })
       const existing = pages.find((client) => client.url.startsWith(self.registration.scope))
-      if (existing) return existing.focus()
-      return self.clients.openWindow(self.registration.scope)
+      if (existing) {
+        await send(item.group)
+        return existing.focus()
+      }
+      return self.clients.openWindow(self.registration.scope + (item.group ? '?quick=inbox' : ''))
     })(),
   )
 })
@@ -62,7 +78,9 @@ self.addEventListener('fetch', (event) => {
   const relative = req.url.slice(self.registration.scope.length).split('?')[0]
   if (
     relative &&
-    !/^(assets\/[^/]+|mark.svg|sun.svg|twilight.svg|icon-\d+.png|life.webmanifest)$/.test(relative)
+    !/^(assets\/[^/]+|mark.svg|sun.svg|twilight.svg|icon-\d+.png|life.webmanifest|quick.webmanifest)$/.test(
+      relative,
+    )
   )
     return
   event.respondWith(

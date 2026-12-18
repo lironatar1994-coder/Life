@@ -15,8 +15,33 @@ export const icons = [
   'water',
   'star',
   'rest',
+  'bike',
+  'apple',
+  'camera',
+  'phone',
+  'house',
+  'headphones',
+  'dog',
+  'car',
 ] as const
-export const colors = ['amber', 'orange', 'purple', 'blue', 'rose', 'sky', 'plum', 'slate'] as const
+export const colors = [
+  'amber',
+  'orange',
+  'purple',
+  'blue',
+  'rose',
+  'sky',
+  'plum',
+  'slate',
+  'wine',
+  'lagoon',
+  'inkblue',
+  'copper',
+  'lavender',
+  'coral',
+  'indigo',
+  'sand',
+] as const
 export type Period = 'day' | 'week' | 'month'
 export type Tool =
   | 'timer'
@@ -82,6 +107,32 @@ export const switches = [
   'stickySave',
   'guardEdits',
   'keepScroll',
+  'separate',
+  'backNav',
+  'retap',
+  'shrink',
+  'launch',
+  'fastAdd',
+  'autofill',
+  'typical',
+  'dayParts',
+  'yesterday',
+  'drafts',
+  'ring',
+  'bars',
+  'moreIcons',
+  'groups',
+  'pinRows',
+  'sortDone',
+  'delayDone',
+  'bare',
+  'swipeRows',
+  'preview',
+  'notifyActions',
+  'bundle',
+  'quietHours',
+  'snoozeCustom',
+  'increments',
   'runs',
   'runNotes',
   'parallel',
@@ -129,6 +180,10 @@ export const defaultLayout: Layout = {
 export type Tracking = 'timer' | 'count' | 'check'
 export type Tap = 'toggle' | 'add' | 'start' | 'entry'
 export type Activity = {
+  folder?: string
+  pinned?: boolean
+  slot?: string
+  doses?: number[]
   tap?: Tap
   distance?: boolean
   tracking?: Tracking
@@ -187,7 +242,96 @@ export const featureNames = [
 ] as const
 export type Feature = (typeof featureNames)[number]
 export type Rest = { key: string; id: string; from: string; to: string }
+export const addActions = ['check', 'play', 'amount', 'note', 'minutes', 'task', 'activity'] as const
+export type AddAction = (typeof addActions)[number]
+export const allSwipe = ['none', 'check', 'play', 'note', 'amount', 'minutes'] as const
+export type Settings = {
+  add?: AddAction[]
+  primary?: AddAction | 'menu'
+  right?: (typeof allSwipe)[number]
+  left?: (typeof allSwipe)[number]
+  times?: number[]
+  amounts?: number[]
+  pins?: string[]
+  silence?: string[]
+  later?: number
+}
+export const prefGroups = {
+  home: ['start', 'order', 'hideHello', 'hideDate', 'hideChart', 'favorites'],
+  appearance: ['palette', 'font', 'preview', 'moreIcons'],
+  tablePrefs: [
+    'density',
+    'spacious',
+    'hideActions',
+    'today',
+    'future',
+    'soften',
+    'sticky',
+    'swipe',
+    'ring',
+    'bars',
+    'bare',
+  ],
+  mobile: [
+    'oneHand',
+    'bottomNav',
+    'sheets',
+    'stickySave',
+    'pullClose',
+    'guardEdits',
+    'keepScroll',
+    'backNav',
+    'retap',
+    'shrink',
+    'swipeRows',
+    'launch',
+  ],
+  feedback: ['messages', 'motion', 'vibrate', 'tones'],
+  watches: [
+    'floatTimer',
+    'timerEdit',
+    'extendTimer',
+    'highlightRun',
+    'finishChoice',
+    'runs',
+    'runNotes',
+    'autoSwitch',
+    'parallel',
+  ],
+  quickAdd: ['fastAdd', 'typical', 'increments'],
+  personal: ['autofill', 'yesterday', 'dayParts', 'drafts', 'pinRows', 'groups', 'sortDone', 'delayDone'],
+  notifications: ['notifyActions', 'bundle', 'quietHours', 'snoozeCustom'],
+  reports: ['averages', 'comparison', 'popularHours', 'records', 'heatmap', 'forecast', 'insights'],
+} as const
+export type DisplayProfile = { layout: Layout; prefs: Preferences }
+export const displayFields: string[] = [
+  ...prefGroups.home,
+  ...prefGroups.appearance,
+  ...prefGroups.tablePrefs,
+  ...prefGroups.mobile,
+]
+export function displayProfile(data: Life): DisplayProfile {
+  return {
+    layout: { ...(data.layout ?? defaultLayout) },
+    prefs: Object.fromEntries(Object.entries(data.prefs || {}).filter(([k]) => displayFields.includes(k))),
+  }
+}
+export function applyProfile<T extends Life>(data: T, profile?: DisplayProfile): T {
+  if (!profile) return data
+  return {
+    ...data,
+    layout: profile.layout,
+    prefs: {
+      ...Object.fromEntries(Object.entries(data.prefs || {}).filter(([k]) => !displayFields.includes(k))),
+      ...profile.prefs,
+    },
+  }
+}
 export type Life = {
+  notes?: { id: string; day: string; text: string }[]
+  options?: Settings
+  scenes?: { name: string; view: DisplayProfile }[]
+  screens?: Partial<Record<'phone' | 'desktop', DisplayProfile>>
   prefs?: Preferences
   boundary?: number
   checkAfter?: number
@@ -210,6 +354,7 @@ export type Life = {
 }
 export type AlertItem = { day: string; time: string; id: string; name: string }
 export type Account = Life & {
+  inbox?: AlertItem[]
   alerts?: AlertItem[]
   push?: { publicKey: string; active: boolean }
   username: string | null
@@ -291,7 +436,7 @@ export function available(data: Life, a: Activity, k: string) {
 export function planned(data: Life, a: Activity, k: string) {
   return (!weeklyTarget(data, a, k) && due(a, k) && !resting(data, a.id, k)) || !!data.log[k]?.[a.id]?.done
 }
-export const hasNote = (e?: Entry) => !!(e?.book || e?.page || e?.note)
+export const hasNote = (e?: Entry) => !!(e?.book || e?.page || e?.note || e?.runs?.some((r) => r.note))
 export function saveEntry(data: Life, id: string, key: string, values: Partial<Entry>) {
   const next = { ...(data.log[key]?.[id] || blank), ...values }
   if (!next.km && !next.reps && !next.done && !hasNote(next) && !next.ms) {

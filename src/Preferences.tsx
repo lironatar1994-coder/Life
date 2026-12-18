@@ -25,6 +25,8 @@ import {
   type Account,
 } from '../model.ts'
 import { Dialog, useLife, type Modal } from './common'
+import { addLabels } from './Instant'
+import { addActions, allSwipe, prefGroups } from '../model.ts'
 import { tools } from './Tools'
 
 type Page = 'advanced' | 'home' | 'appearance' | 'feedback' | 'tablePrefs' | 'mobile'
@@ -38,6 +40,32 @@ const titles = {
   mobile: 'נייד ונגישות',
 }
 const names: Record<SwitchKey, string> = {
+  separate: 'פריסה נפרדת לנייד ולמחשב',
+  backNav: 'חזרה להגדרה הקודמת בטלפון',
+  retap: 'לחיצה חוזרת למעקב של היום',
+  shrink: 'צמצום הכותרת בגלילה',
+  launch: 'קיצורי דרך מסמל האפליקציה',
+  fastAdd: 'תפריט הוספה מהירה',
+  autofill: 'השלמת ספר ועמוד',
+  typical: 'הצעת כמות נפוצה',
+  dayParts: 'התאמת פעילויות לשעת היום',
+  yesterday: 'השלמות מאתמול',
+  drafts: 'שמירת טיוטות במכשיר',
+  ring: 'טבעת התקדמות להיום',
+  bars: 'פס התקדמות לכמויות',
+  moreIcons: 'צבעים וסמלים נוספים',
+  groups: 'תיקיות מתקפלות',
+  pinRows: 'נעיצת פעילויות',
+  sortDone: 'העברת ביצועים לתחתית',
+  delayDone: 'דחיית הסידור לפתיחה הבאה',
+  bare: 'תצוגה נקייה',
+  swipeRows: 'החלקה על שורת פעילות',
+  preview: 'תצוגה מקדימה בעיצוב',
+  notifyActions: 'פעולות מהתזכורת',
+  bundle: 'איחוד תזכורות',
+  quietHours: 'שעות שקטות',
+  snoozeCustom: 'דחייה מותאמת אישית',
+  increments: 'כפתורי זמן וכמות מותאמים',
   runs: 'פירוט מדידות נפרדות',
   runNotes: 'הערה בסיום מדידה',
   parallel: 'כמה סטופרים במקביל',
@@ -103,6 +131,9 @@ export function initialPeriod(user: Account | null | undefined): Period {
 }
 export function visualClasses(p?: Preferences) {
   return [
+    p?.shrink && 'slim-top',
+    p?.bare && 'plain-table',
+    p?.swipeRows && 'row-swipes',
     p?.today && 'strong-day',
     p?.future && 'dim-future',
     p?.soften && 'dim-done',
@@ -180,6 +211,7 @@ export function PreferencesDialog({ kind }: { kind: Page }) {
   return (
     <Dialog title={titles[kind]} close={() => open(null)}>
       <div className="customize preference-form">
+        {kind === 'advanced' && <Advanced />}
         {kind === 'advanced' && (
           <>
             <details className="adv">
@@ -193,6 +225,7 @@ export function PreferencesDialog({ kind }: { kind: Page }) {
                 במצב מקביל, הפעלת סטופר נוסף משאירה את הקודם פעיל. הזמן הכולל הוא סכום המדידות, כולל חפיפות.
                 לחיצה על שם הסטופר מחליפה ביניהם.
               </small>
+              <Reset category="watches" />
             </details>
             <details className="adv">
               <summary>דוחות ויעדים</summary>
@@ -204,6 +237,7 @@ export function PreferencesDialog({ kind }: { kind: Page }) {
               <PrefSwitch name="records" />
               <PrefSwitch name="heatmap" />
               <PrefSwitch name="forecast" />
+              <Reset category="reports" />
             </details>
           </>
         )}
@@ -231,11 +265,16 @@ export function PreferencesDialog({ kind }: { kind: Page }) {
               <small>בחירת תצורה משנה את התצוגה בלבד. הפעילויות והיומן נשמרים.</small>
             </section>
             <section>
+              <PrefSwitch name="separate" />
+              {prefs?.separate && (
+                <small>השינויים יחולו על סוג המסך הנוכחי. כיבוי יחזיר את הפריסה המשותפת.</small>
+              )}
               <Picker name="start" />
               <Picker name="order" />
               <PrefSwitch name="hideChart" />
               <PrefSwitch name="hideHello" />
               <PrefSwitch name="hideDate" />
+              <Scenes />
             </section>
             <section>
               <h3>
@@ -271,7 +310,17 @@ export function PreferencesDialog({ kind }: { kind: Page }) {
         )}
         {kind === 'appearance' && (
           <>
+            <PrefSwitch name="preview" />
+            {prefs?.preview && (
+              <div className="demo-view">
+                <b>היום שלי</b>
+                <span>קריאה</span>
+                <bdi>00:15:00</bdi>
+                <Check />
+              </div>
+            )}
             <Picker name="palette" />
+            <PrefSwitch name="moreIcons" />
             <section>
               <Picker name="font" />
               <button className="text-btn" onClick={() => open({ kind: 'device' })}>
@@ -298,16 +347,23 @@ export function PreferencesDialog({ kind }: { kind: Page }) {
           <>
             <section>
               <PrefSwitch name="oneHand" />
+              <PrefSwitch name="shrink" />
+              <PrefSwitch name="retap" />
+              <PrefSwitch name="backNav" />
               <small>בנייד, מצב יד אחת מעביר את הניווט, ההוספה וההגדרות לתחתית המסך.</small>
               {!prefs?.oneHand && <PrefSwitch name="bottomNav" />}
             </section>
             <section>
+              <PrefSwitch name="swipeRows" />
+              {prefs?.swipeRows && <SwipeOptions />}
               <PrefSwitch name="sheets" />
               <PrefSwitch name="stickySave" />
               <PrefSwitch name="pullClose" />
               <small>בסגירה בגרירת הכותרת למטה תמיד תופיע אזהרה אם יש שינויים בטופס.</small>
             </section>
             <section>
+              <PrefSwitch name="launch" />
+              {prefs?.launch && <small>קיצורי הסמל תלויים במכשיר. בחלק מהדפדפנים נדרשת התקנה מחדש.</small>}
               <PrefSwitch name="guardEdits" />
               <PrefSwitch name="keepScroll" />
               <small>אפשרויות אלו חלות גם במחשב.</small>
@@ -317,6 +373,7 @@ export function PreferencesDialog({ kind }: { kind: Page }) {
         {kind === 'tablePrefs' && (
           <>
             <section>
+              <PrefSwitch name="bare" />
               <Picker name="density" />
               <PrefSwitch name="spacious" />
               <PrefSwitch name="hideActions" />
@@ -328,11 +385,14 @@ export function PreferencesDialog({ kind }: { kind: Page }) {
               <PrefSwitch name="soften" />
             </section>
             <section>
+              <PrefSwitch name="ring" />
+              <PrefSwitch name="bars" />
               <PrefSwitch name="sticky" />
               <PrefSwitch name="swipe" />
             </section>
           </>
         )}
+        {kind !== 'advanced' && <Reset category={kind} />}
         <button
           className="primary"
           disabled={busy}
@@ -362,9 +422,12 @@ const searchOptions: [Feature, string, Modal?][] = [
   ['mood', 'מצב רוח ואנרגיה'],
   ['review', 'סיכום שבועי חכם'],
 ]
-export function SettingsHome() {
+export function SettingsHome({ searchText = '' }: { searchText?: string }) {
   const { user, act, open, busy } = useLife()
-  const [search, filter] = useState('')
+  const [search, filter] = useState(searchText)
+  const [active, only] = useState(false)
+  const [manage, edit] = useState(false)
+  const pins = user.options?.pins || []
   const q = search.trim()
   const groups: Group[] = [
     [
@@ -411,27 +474,45 @@ export function SettingsHome() {
       'העדפות ונתונים',
       SlidersHorizontal,
       [
-        [titles.advanced, { kind: 'advanced' }, 'סטופרים דוחות שיאים'],
+        [
+          titles.advanced,
+          { kind: 'advanced' },
+          'סטופרים דוחות שיאים הוספה מהירה שגרה שעות תיקיות נעיצה התראות',
+        ],
         [titles.feedback, { kind: 'feedback' }, 'הודעות אנימציה צליל רטט'],
         ['המכשיר והנתונים', { kind: 'device' }, 'סנכרון אקסל excel ייצוא אינטרנט מצב כהה התקנה אוטומטי'],
       ],
     ],
   ]
-  const visible = groups
-    .map(([name, Icon, links]) => ({
-      name,
-      Icon,
-      links: links.filter(([label, , more]) => [name, label, more].join(' ').includes(q)),
-    }))
-    .filter((g) => g.links.length)
-  const found = q ? searchOptions.filter(([, name]) => name.includes(q)) : []
-  const flags = q ? (Object.keys(names) as SwitchKey[]).filter((k) => names[k].includes(q)) : []
-  const pick = q
-    ? (Object.keys(selectTitles) as (keyof typeof selectTitles)[]).filter(
-        (k) => selectTitles[k].includes(q) || values[k].some((v) => v.includes(q)),
-      )
-    : []
-  const activities = q ? user.activities.filter((a) => !a.archived && a.name.includes(q)) : []
+  const links = groups.flatMap((item) => item[2])
+  const visible = active
+    ? []
+    : groups
+        .map(([name, Icon, links]) => ({
+          name,
+          Icon,
+          links: links.filter(([label, , more]) => [name, label, more].join(' ').includes(q)),
+        }))
+        .filter((g) => g.links.length)
+  const found =
+    q || active
+      ? searchOptions.filter(([k, name]) => name.includes(q) && (!active || user.features?.[k]))
+      : []
+  const flags =
+    q || active
+      ? (Object.keys(names) as SwitchKey[]).filter(
+          (k) => names[k].includes(q) && (!active || user.prefs?.[k]),
+        )
+      : []
+  const pick =
+    q || active
+      ? (Object.keys(selectTitles) as (keyof typeof selectTitles)[]).filter(
+          (k) =>
+            (!active || (user.prefs?.[k] && user.prefs[k] !== optionValues[k][0])) &&
+            (selectTitles[k].includes(q) || values[k].some((v) => v.includes(q))),
+        )
+      : []
+  const activities = q && !active ? user.activities.filter((a) => !a.archived && a.name.includes(q)) : []
   return (
     <Dialog title="הגדרות" close={() => open(null)}>
       <div className="preferences">
@@ -445,7 +526,41 @@ export function SettingsHome() {
             onChange={(e) => filter(e.target.value)}
           />
         </label>
-        {q && (
+        <div className="pref-bar">
+          <button
+            aria-pressed={active}
+            onClick={() => {
+              only(!active)
+              edit(false)
+            }}
+          >
+            רק מה שפעיל
+          </button>
+          <button
+            aria-pressed={manage}
+            onClick={() => {
+              edit(!manage)
+              only(false)
+            }}
+          >
+            <Star size={15} /> {manage ? 'סיום נעיצה' : 'נעיצת הגדרות'}
+          </button>
+        </div>
+        {!manage && !active && !q && pins.length > 0 && (
+          <div className="quick-values">
+            {pins.map((label) => {
+              const item = links.find((x) => x[0] === label)
+              return (
+                item && (
+                  <button key={label} aria-label={'נעוץ · ' + label} onClick={() => open(item[1])}>
+                    {label}
+                  </button>
+                )
+              )
+            })}
+          </div>
+        )}
+        {(q || active) && !manage && (
           <div className="customize search-options">
             {found.map(([key, name, target]) => (
               <div key={key}>
@@ -490,7 +605,22 @@ export function SettingsHome() {
               <h3>{name}</h3>
               <div className="pref-links">
                 {links.map(([label, target]) => (
-                  <button key={label} onClick={() => open(target)}>
+                  <button
+                    aria-label={label}
+                    key={label}
+                    disabled={busy}
+                    aria-pressed={manage ? pins.includes(label) : undefined}
+                    onClick={() =>
+                      manage
+                        ? act({
+                            op: 'choice',
+                            key: 'pins',
+                            val: pins.includes(label) ? pins.filter((k) => k !== label) : [...pins, label],
+                          })
+                        : open(target)
+                    }
+                  >
+                    {manage && (pins.includes(label) ? '★ ' : '☆ ')}
                     {label}
                   </button>
                 ))}
@@ -498,7 +628,7 @@ export function SettingsHome() {
             </div>
           </section>
         ))}
-        {(!q || 'יציאה מהחשבון'.includes(q)) && (
+        {!active && !manage && (!q || 'יציאה מהחשבון'.includes(q)) && (
           <button className="sign-out" onClick={() => act({}, '', 'logout')}>
             <LogOut size={16} />
             {user.username ? 'יציאה מהחשבון' : 'יציאה ממצב הדגמה'}
@@ -506,5 +636,263 @@ export function SettingsHome() {
         )}
       </div>
     </Dialog>
+  )
+}
+
+function Reset({ category }: { category: keyof typeof prefGroups }) {
+  const { act, busy } = useLife()
+  const [confirm, ask] = useState(false)
+  return (
+    <button
+      type="button"
+      className="reset-group"
+      disabled={busy}
+      onClick={async () => {
+        if (!confirm) return ask(true)
+        if (await act({ op: 'resetPrefs', key: category }, 'הקטגוריה אופסה')) ask(false)
+      }}
+    >
+      {confirm ? 'אישור איפוס הקטגוריה בלבד' : 'איפוס קטגוריה'}
+    </button>
+  )
+}
+function Scenes() {
+  const { user, act, open, busy } = useLife()
+  const [remove, arm] = useState('')
+  return (
+    <details className="adv">
+      <summary>פריסות אישיות</summary>
+      <small>לשמירה של המראה, הטבלה, הכלי הראשי והעדפות הנייד.</small>
+      {user.scenes?.map((s) => (
+        <div key={s.name} className="scene-row">
+          <button
+            disabled={busy}
+            onClick={async () => {
+              if (await act({ op: 'scene', name: s.name })) open(null)
+            }}
+          >
+            {s.name}
+          </button>
+          <button
+            disabled={busy}
+            onClick={() =>
+              remove === s.name ? act({ op: 'scene', name: s.name, remove: true }) : arm(s.name)
+            }
+          >
+            {remove === s.name ? 'אישור מחיקה' : 'הסרה'}
+          </button>
+        </div>
+      ))}
+      <form
+        className="inline-edit"
+        onSubmit={async (e) => {
+          e.preventDefault()
+          const f = e.currentTarget
+          if (await act({ op: 'scene', save: true, name: new FormData(f).get('name') })) f.reset()
+        }}
+      >
+        <input name="name" data-instant placeholder="שם לפריסה הנוכחית" maxLength={32} required />
+        <button className="text-btn" disabled={busy}>
+          שמירת פריסה
+        </button>
+      </form>
+    </details>
+  )
+}
+function SwipeOptions() {
+  const { user, act, busy } = useLife()
+  return (
+    <>
+      <small>מחליקים לרוחב השורה. כאשר גם מעבר בין שבועות פעיל, מחליקים על כותרת הימים למעבר שבוע.</small>
+      {(['right', 'left'] as const).map((dir) => (
+        <label key={dir} className="choice-line">
+          {dir === 'right' ? 'החלקה ימינה' : 'החלקה שמאלה'}
+          <select
+            disabled={busy}
+            value={user.options?.[dir] || (dir === 'right' ? 'check' : 'note')}
+            onChange={(e) => act({ op: 'choice', key: dir, val: e.target.value })}
+          >
+            {allSwipe.map((k) => (
+              <option key={k} value={k}>
+                {addLabels[k]}
+              </option>
+            ))}
+          </select>
+        </label>
+      ))}
+    </>
+  )
+}
+function Sequence({ what }: { what: 'times' | 'amounts' | 'later' }) {
+  const { user, act, busy } = useLife()
+  const label = what === 'times' ? 'דקות' : what === 'amounts' ? 'כמויות' : 'משך דחייה בדקות'
+  const values =
+    user.options?.[what] ?? (what === 'times' ? [5, 15, 30] : what === 'amounts' ? [1, 2, 5] : 15)
+  return (
+    <form
+      className="inline-edit"
+      onSubmit={(e) => {
+        e.preventDefault()
+        const val = String(new FormData(e.currentTarget).get('values')).trim()
+        act(
+          {
+            op: 'choice',
+            key: what,
+            val: what === 'later' ? Number(val) : [...new Set(val.split(/[, ]+/).map(Number))],
+          },
+          'נשמר',
+        )
+      }}
+    >
+      <label>
+        {label}
+        <input
+          data-instant
+          key={String(values)}
+          name="values"
+          required
+          dir="ltr"
+          defaultValue={String(values)}
+        />
+      </label>
+      <button className="text-btn" disabled={busy}>
+        עדכון {label}
+      </button>
+    </form>
+  )
+}
+function Advanced() {
+  const { user, act, busy, open } = useLife()
+  const p = user.prefs || {},
+    opts = user.options || {}
+  const actions = opts.add || addActions
+  return (
+    <>
+      <details className="adv">
+        <summary>הוספה מהירה וכמויות</summary>
+        <PrefSwitch name="fastAdd" />
+        {p.fastAdd && (
+          <>
+            <label className="choice-line">
+              לחיצה על הפלוס
+              <select
+                disabled={busy}
+                value={opts.primary || 'menu'}
+                onChange={(e) => act({ op: 'choice', key: 'primary', val: e.target.value })}
+              >
+                {(['menu', ...addActions] as const).map((k) => (
+                  <option key={k} value={k}>
+                    {addLabels[k]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <small>לחיצה ארוכה תפתח את התפריט המלא. בחירת הפעולות שיופיעו בו</small>
+            <div className="quick-values">
+              {addActions.map((k) => (
+                <button
+                  key={k}
+                  disabled={busy || (actions.length === 1 && actions.includes(k))}
+                  aria-pressed={actions.includes(k)}
+                  onClick={() =>
+                    act({
+                      op: 'choice',
+                      key: 'add',
+                      val: actions.includes(k) ? actions.filter((x) => x !== k) : [...actions, k],
+                    })
+                  }
+                >
+                  {addLabels[k]}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+        <PrefSwitch name="typical" />
+        <PrefSwitch name="increments" />
+        {p.increments && (
+          <>
+            <small>עד ארבעה מספרים מופרדים בפסיקים.</small>
+            <Sequence what="times" />
+            <Sequence what="amounts" />
+          </>
+        )}
+        <Reset category="quickAdd" />
+      </details>
+      <details className="adv">
+        <summary>סידור ושגרת היום</summary>
+        <PrefSwitch name="groups" />
+        <PrefSwitch name="pinRows" />
+        <PrefSwitch name="dayParts" />
+        {(p.groups || p.pinRows || p.dayParts) && (
+          <button className="text-btn" onClick={() => open({ kind: 'manage' })}>
+            שיוך ועריכה לכל פעילות
+            <ChevronLeft size={16} />
+          </button>
+        )}
+        <PrefSwitch name="sortDone" />
+        {p.sortDone && <PrefSwitch name="delayDone" />}
+        <PrefSwitch name="yesterday" />
+        <PrefSwitch name="autofill" />
+        <PrefSwitch name="drafts" />
+        {p.drafts && (
+          <small>טיוטות של טקסט נשמרות במכשיר הזה עד לשמירה או ליציאה מהחשבון. מומלץ במכשיר פרטי בלבד.</small>
+        )}
+        <Reset category="personal" />
+      </details>
+      <details className="adv">
+        <summary>התראות חכמות</summary>
+        {!user.features?.reminders && (
+          <button
+            className="text-btn"
+            disabled={busy}
+            onClick={() => act({ op: 'feature', key: 'reminders', enabled: true })}
+          >
+            הפעלת תזכורות
+          </button>
+        )}
+        {user.features?.reminders && (
+          <button className="text-btn" onClick={() => open({ kind: 'reminders' })}>
+            בחירת שעות ופעילויות
+            <ChevronLeft size={16} />
+          </button>
+        )}
+        <PrefSwitch name="notifyActions" />
+        <PrefSwitch name="bundle" />
+        <PrefSwitch name="quietHours" />
+        {p.quietHours && (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault()
+              act(
+                { op: 'choice', key: 'silence', val: new FormData(e.currentTarget).getAll('time') },
+                'השעות נשמרו',
+              )
+            }}
+          >
+            <div className="pair">
+              {['משעה', 'עד שעה'].map((label, i) => (
+                <label key={label}>
+                  {label}
+                  <input
+                    type="time"
+                    name="time"
+                    required
+                    data-instant
+                    defaultValue={(opts.silence || ['22:00', '07:00'])[i]}
+                  />
+                </label>
+              ))}
+            </div>
+            <button className="text-btn" disabled={busy}>
+              עדכון שעות שקטות
+            </button>
+          </form>
+        )}
+        <PrefSwitch name="snoozeCustom" />
+        {p.snoozeCustom && <Sequence what="later" />}
+        <Reset category="notifications" />
+      </details>
+    </>
   )
 }

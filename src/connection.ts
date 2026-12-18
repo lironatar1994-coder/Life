@@ -66,7 +66,10 @@ function project(s: Stored) {
 }
 function local(s: Stored, offline = true): ResponseData {
   const user = project(s)
-  if (offline || s.queue.length) user.alerts = []
+  if (offline || s.queue.length) {
+    user.alerts = []
+    user.inbox = []
+  }
   return {
     user,
     now: Date.now() + s.offset,
@@ -245,6 +248,7 @@ async function run(endpoint: string, body?: Command): Promise<ResponseData> {
   if (
     body.op === 'undo' ||
     body.op === 'snooze' ||
+    body.op === 'alertAction' ||
     body.op === 'reminders' ||
     (body.op === 'feature' && body.key === 'reminders')
   )

@@ -193,7 +193,7 @@ export function Quick({ a, day }: { a: Activity; day: string }) {
               הוספת זמן · <bdi>{clock(e.ms)}</bdi>
             </h3>
             <div className="segments">
-              {[5, 15, 30].map((m) => (
+              {((user.prefs?.increments && user.options?.times) || [5, 15, 30]).map((m) => (
                 <button
                   key={m}
                   disabled={busy || e.ms + m * 60000 > 86400000}
@@ -212,7 +212,7 @@ export function Quick({ a, day }: { a: Activity; day: string }) {
               {reps} {a.unit || 'פעמים'}
             </h3>
             <div className="segments">
-              {[-1, 1, 5].map((n) => (
+              {[-1, ...((user.prefs?.increments && user.options?.amounts) || [1, 5])].map((n) => (
                 <button
                   key={n}
                   disabled={busy || reps + n < 0}

@@ -1,4 +1,10 @@
 import {
+  addActions,
+  allSwipe,
+  displayProfile,
+  displayFields,
+  applyProfile,
+  prefGroups,
   activeTimer,
   actionList,
   optionValues,
@@ -33,6 +39,21 @@ export function mutate(data, body, now, operationId) {
   // Stable IDs let later edits reference a task or activity created while disconnected.
   const randomUUID = () => operationId || globalThis.crypto.randomUUID()
   const { op, id, day } = body
+  const screen = body.screen
+  if (
+    data.prefs?.separate &&
+    (screen === 'phone' || screen === 'desktop') &&
+    (['layout', 'scene', 'preset', 'counter', 'shortcuts'].includes(op) ||
+      (op === 'pref' && displayFields.includes(body.key)) ||
+      (op === 'resetPrefs' && ['home', 'appearance', 'tablePrefs', 'mobile'].includes(body.key)))
+  ) {
+    const view = applyProfile(data, data.screens?.[screen] || displayProfile(data))
+    mutate(view, { ...body, screen: null }, now, operationId)
+    data.screens ??= {}
+    data.screens[screen] = displayProfile(view)
+    for (const key of ['counterId', 'shortcuts', 'scenes', 'options']) if (view[key]) data[key] = view[key]
+    return
+  }
   const today = dayAt(now, data.boundary)
   const a = data.activities.find((item) => item.id === id)
   const t = data.timer
@@ -104,6 +125,34 @@ export function mutate(data, body, now, operationId) {
     data.timer = null
   }
   switch (op) {
+    case 'memo': {
+      data.notes ??= []
+      if (id) {
+        const idx = data.notes.findIndex((x) => x.id === id)
+        check(idx >= 0)
+        if (body.remove) data.notes.splice(idx, 1)
+        else data.notes[idx].text = value(body.text, 4000, true)
+      } else {
+        check(!body.remove)
+        data.notes.unshift({ id: randomUUID(), day: today, text: value(body.text, 4000, true) })
+      }
+      return
+    }
+    case 'jot': {
+      check(
+        a &&
+          !a.archived &&
+          typeof day === 'string' &&
+          day <= today &&
+          day >= '1900-01-01' &&
+          keyOf(dateOf(day)) === day,
+      )
+      const prev = data.log[day]?.[id]
+      const note = [prev?.note, value(body.text, 4000, true)].filter(Boolean).join('\n')
+      check(note.length <= 4000, 'ההערה ארוכה מדי. אפשר לערוך את ההערה הקיימת בפרטי היום')
+      saveEntry(data, id, day, { note })
+      return
+    }
     case 'measurement': {
       check(
         data.prefs?.runs &&
@@ -199,13 +248,40 @@ export function mutate(data, body, now, operationId) {
       data.features[body.key] = body.enabled
       return
     }
+    case 'alertAction': {
+      check(
+        data.features?.reminders &&
+          data.prefs?.notifyActions &&
+          a &&
+          !a.archived &&
+          today === day &&
+          !data.log[day]?.[id]?.done,
+      )
+      const slot =
+        a.snooze?.day === day ? String(a.snooze.at) : (a.reminderDays?.[dateOf(day).getDay()] ?? a.reminder)
+      check(slot && slot === body.time && a.lastAlert !== day + '/' + slot, 'התזכורת כבר טופלה או השתנתה')
+      if (body.action === 'play') {
+        check(
+          timed(a) && !activeTimer(data, id) && (!t || (data.prefs.parallel && !t.limit)),
+          'יש מדידה אחרת פעילה. אפשר לעבור אליה מהסטופר',
+        )
+        mutate(data, { op: 'start', id, parallel: !!t }, now, operationId)
+      } else {
+        check(body.action === 'check')
+        const reps = (data.log[day]?.[id]?.reps || 0) + 1
+        saveEntry(data, id, day, tracksCount(a) ? counted(a, reps) : { done: true, reps: 1 })
+      }
+      a.lastAlert = day + '/' + slot
+      return
+    }
     case 'snooze': {
       check(
         data.features?.reminders &&
-          data.features.snooze &&
+          (data.features.snooze || data.prefs?.snoozeCustom) &&
           a &&
           !a.archived &&
-          [10, 60].includes(body.minutes) &&
+          ((data.features.snooze && [10, 60].includes(body.minutes)) ||
+            (data.prefs?.snoozeCustom && body.minutes === (data.options?.later || 15))) &&
           (day === today || (day === addDays(today, -1) && a.snooze?.day === day)) &&
           !data.log[day]?.[id]?.done &&
           (a.reminder || a.reminderDays),
@@ -289,6 +365,71 @@ export function mutate(data, body, now, operationId) {
       )
       let i = 0
       data.activities = data.activities.map((x) => (x.archived ? x : active.get(ids[i++])))
+      return
+    }
+    case 'choice': {
+      const { key, val } = body
+      if (key === 'add')
+        check(
+          Array.isArray(val) &&
+            val.length > 0 &&
+            new Set(val).size === val.length &&
+            val.every((x) => addActions.includes(x)),
+        )
+      else if (key === 'primary') check(val === 'menu' || addActions.includes(val))
+      else if (key === 'right' || key === 'left') check(allSwipe.includes(val))
+      else if (key === 'times' || key === 'amounts')
+        check(
+          Array.isArray(val) &&
+            val.length > 0 &&
+            val.length <= 4 &&
+            val.every((n) => Number.isInteger(n) && n > 0 && n <= (key === 'times' ? 1440 : 999999)),
+          'יש לבחור עד ארבעה מספרים חיוביים',
+        )
+      else if (key === 'pins')
+        check(
+          Array.isArray(val) && val.length <= 5 && val.every((x) => typeof x === 'string' && x.length <= 48),
+          'אפשר לנעוץ עד חמש הגדרות',
+        )
+      else if (key === 'silence')
+        check(
+          Array.isArray(val) &&
+            val.length === 2 &&
+            val[0] !== val[1] &&
+            val.every((n) => typeof n === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(n)),
+          'יש לבחור שעות שונות',
+        )
+      else if (key === 'later') check(Number.isInteger(val) && val > 0 && val <= 720)
+      else check(false)
+      data.options ??= {}
+      data.options[key] = val
+      return
+    }
+    case 'resetPrefs': {
+      check(typeof body.key === 'string' && Object.hasOwn(prefGroups, body.key))
+      if (body.key === 'watches') check(!data.others?.length, 'יש לסיים את המדידות הנוספות')
+      for (const key of prefGroups[body.key]) if (data.prefs) delete data.prefs[key]
+      if (body.key === 'home') data.layout = { ...defaultLayout }
+      for (const key of {
+        notifications: ['later', 'silence'],
+        mobile: ['left', 'right'],
+        quickAdd: ['add', 'primary', 'times', 'amounts'],
+      }[body.key] || [])
+        if (data.options) delete data.options[key]
+      return
+    }
+    case 'scene': {
+      const name = value(body.name, 32, true)
+      data.scenes ??= []
+      const item = data.scenes.find((x) => x.name === name)
+      if (body.save === true) {
+        check(!item && data.scenes.length < 12, 'יש לבחור שם חדש. אפשר לשמור עד 12 פריסות')
+        data.scenes.push({ name, view: displayProfile(data) })
+      } else {
+        check(item)
+        if (body.remove) data.scenes = data.scenes.filter((x) => x !== item)
+        else Object.assign(data, applyProfile(data, item.view))
+      }
       return
     }
     case 'pref': {
@@ -428,6 +569,8 @@ export function mutate(data, body, now, operationId) {
           changes.ms = body.ms
         }
       }
+      const delta = changes.reps - (data.log[day]?.[id]?.reps || 0)
+      if (data.prefs?.typical && tracksCount(a) && delta > 0) a.doses = [...(a.doses || []).slice(-29), delta]
       saveEntry(data, id, day, changes)
       if (data.log[day]?.[id] && !a.archived) data.lastActivity = id
       return
@@ -457,6 +600,15 @@ export function mutate(data, body, now, operationId) {
         }
       }
       const props = { tracking, unit, goal, name, icon, color, days: [...new Set(days)], monthly }
+      if (body.folder !== undefined) props.folder = value(body.folder, 32)
+      if (body.slot !== undefined) {
+        check(['all', 'morning', 'noon', 'night'].includes(body.slot))
+        props.slot = body.slot
+      }
+      if (body.pinned !== undefined) {
+        check(typeof body.pinned === 'boolean')
+        props.pinned = body.pinned
+      }
       if (a) Object.assign(a, props)
       else {
         const item = { ...props, id: randomUUID(), since: today }

@@ -26,13 +26,23 @@ import './device.css'
 import './looks.css'
 import './mobile.css'
 import './more.css'
+import { addTarget, addLabels, YesterdayHint } from './Instant'
 import { initialPeriod, visualClasses } from './Preferences'
 import { prepareFeedback, feedback } from './feedback'
 import { request, cacheShell, type ResponseData, type Connection } from './connection'
 import { TimerPrompt } from './Time'
 import { ReminderBanner } from './Reminders'
 import { MoodButton } from './Mood'
-import { defaultLayout, dayAt, partsAt, statsFor, sum, type Account, type Period } from '../model.ts'
+import {
+  applyProfile,
+  defaultLayout,
+  dayAt,
+  partsAt,
+  statsFor,
+  sum,
+  type Account,
+  type Period,
+} from '../model.ts'
 import { brand, Context, fullDate, hebrewDate, type Modal, type Request, type View } from './common'
 import { Auth, Dialogs } from './Dialogs'
 import { Tracker, Stopwatch } from './Tracker'
@@ -43,6 +53,12 @@ const links = [
   { key: 'stats', label: 'סטטיסטיקה', Icon: ChartNoAxesColumn },
   { key: 'journal', label: 'יומן', Icon: BookOpenText },
 ] as const
+function currentScreen() {
+  return matchMedia('(max-width:700px)').matches ? 'phone' : 'desktop'
+}
+function profile(raw: Account) {
+  return raw.prefs?.separate ? applyProfile(raw, raw.screens?.[currentScreen()]) : raw
+}
 function App() {
   const [connection, setConnection] = useState<Connection>({ enabled: false, pending: 0, offline: false })
   const [user, setUser] = useState<Account | null>()
@@ -50,7 +66,108 @@ function App() {
   const [view, setView] = useState<View>('track')
   const [period, setPeriod] = useState<Period>('week')
   const [anchor, setAnchor] = useState('')
-  const [modal, open] = useState<Modal | null>(null)
+  const [modal, setModal] = useState<Modal | null>(null)
+  const nav = useRef<{ modal: Modal; scroll: number; search?: string }[]>([])
+  const returning = useRef(false)
+  const launched = useRef(false)
+  const addHold = useRef(0)
+  const held = useRef(false)
+  const backNav = user?.prefs?.backNav
+  function open(next: Modal | null) {
+    if (returning.current) {
+      returning.current = false
+      const last = nav.current.pop()
+      if (last) {
+        setModal(last.modal)
+        setTimeout(() => {
+          const d = document.querySelector('dialog[open]')
+          if (d) d.scrollTop = last.scroll
+        }, 65)
+        return
+      }
+    }
+    if (!next || next.kind === 'settings') nav.current = []
+    else if (
+      backNav &&
+      modal &&
+      modal.kind !== next.kind &&
+      (nav.current.length || modal.kind === 'settings')
+    ) {
+      const root = document.querySelector('dialog[open]')
+      const search = root?.querySelector<HTMLInputElement>('input[type=search]')?.value
+      nav.current.push({
+        modal: modal.kind === 'settings' ? { kind: 'settings', search } : modal,
+        scroll: root?.scrollTop || 0,
+      })
+    }
+    setModal(next)
+  }
+  useEffect(() => {
+    if (!modal || !backNav) return
+    if (!history.state?.lifeOverlay) history.pushState({ lifeOverlay: true }, '')
+    const pop = () => {
+      const dialog = document.querySelector('dialog[open]:last-of-type')
+      if (!dialog) return
+      returning.current = !dialog.classList.contains('leave-prompt')
+      dialog.dispatchEvent(new Event('cancel', { cancelable: true }))
+      returning.current = false
+      if (document.querySelector('dialog[open]') && !history.state?.lifeOverlay)
+        history.pushState({ lifeOverlay: true }, '')
+    }
+    window.addEventListener('popstate', pop)
+    return () => {
+      window.removeEventListener('popstate', pop)
+      if (history.state?.lifeOverlay) history.back()
+    }
+  }, [!!modal, backNav])
+  useEffect(() => {
+    if (!user) return
+    const manifest = document.querySelector<HTMLLinkElement>('link[rel=manifest]')
+    const path = import.meta.env.BASE_URL + (user.prefs?.launch ? 'quick.webmanifest' : 'life.webmanifest')
+    if (manifest && manifest.getAttribute('href') !== path) manifest.setAttribute('href', path)
+    if (launched.current) return
+    launched.current = true
+    const launch = new URLSearchParams(location.search).get('quick')
+    if (launch === 'inbox') {
+      history.replaceState(null, '', location.pathname)
+      setModal({ kind: 'inbox' })
+      return
+    }
+    if (launch) {
+      history.replaceState(null, '', location.pathname)
+      if (
+        user.prefs?.launch &&
+        (launch === 'menu' || launch === 'task' || launch === 'play' || launch === 'note')
+      )
+        setModal({ kind: 'instant', action: launch })
+    }
+  }, [user?.uid, user?.prefs?.launch])
+  useEffect(() => {
+    if (!user?.prefs?.shrink) return
+    let y = scrollY
+    const move = () => {
+      if (Math.abs(scrollY - y) < 6) return
+      document.querySelector('.top')?.classList.toggle('away', scrollY > y && scrollY > 99)
+      y = scrollY
+    }
+    window.addEventListener('scroll', move, { passive: true })
+    return () => {
+      window.removeEventListener('scroll', move)
+      document.querySelector('.top')?.classList.remove('away')
+    }
+  }, [user?.prefs?.shrink])
+  useEffect(() => {
+    const query = matchMedia('(max-width:700px)')
+    function resize() {
+      const raw = state.current
+      if (raw?.prefs?.separate) {
+        setUser(profile(raw))
+        setPeriod(initialPeriod(profile(raw)))
+      }
+    }
+    query.addEventListener('change', resize)
+    return () => query.removeEventListener('change', resize)
+  }, [])
   const [busy, setBusy] = useState(false)
   const [notice, toast] = useState<{ message: string; error: boolean; detail?: Modal; undo?: number } | null>(
     null,
@@ -64,7 +181,7 @@ function App() {
   const today = dayAt(now, user?.boundary)
   const [ack, setAck] = useState('')
   const sync = useCallback((payload: ResponseData) => {
-    const next = payload.user
+    const next = payload.user ? profile(payload.user) : payload.user
     setConnection(payload.connection ?? { enabled: false, pending: 0, offline: false })
     if (next?.uid !== state.current?.uid) {
       open(null)
@@ -80,7 +197,7 @@ function App() {
       next.uid !== state.current?.uid ||
       next.revision >= state.current.revision
     ) {
-      state.current = next
+      state.current = payload.user
       setUser(next)
     }
     offset.current = payload.now - Date.now()
@@ -112,12 +229,20 @@ function App() {
       if (!document.hidden) refresh()
     }
     const online = () => refresh()
+    const message = (e: MessageEvent) => {
+      if (e.data?.kind !== 'life-reminder' || state.current?.uid !== e.data.uid) return
+      refresh().then(() => {
+        if (e.data.group) setModal((m) => m || { kind: 'inbox' })
+      })
+    }
+    navigator.serviceWorker?.addEventListener('message', message)
     window.addEventListener('online', online)
     window.addEventListener('offline', online)
     document.addEventListener('visibilitychange', visibility)
     const id = window.setInterval(visibility, 30000)
     return () => {
       clearInterval(id)
+      navigator.serviceWorker?.removeEventListener('message', message)
       window.removeEventListener('online', online)
       window.removeEventListener('offline', online)
       document.removeEventListener('visibilitychange', visibility)
@@ -144,12 +269,28 @@ function App() {
     try {
       const payload = await request(endpoint, {
         ...body,
+        screen: currentScreen(),
         revision: state.current?.revision,
         uid: state.current?.uid,
       })
       if (body.op === 'pref' && body.key === 'start' && body.val === 'last' && payload.user)
         localStorage.setItem('life-view-' + payload.user.uid, period)
+      if (
+        endpoint === 'logout' ||
+        (body.op === 'pref' && body.key === 'drafts' && !body.val) ||
+        (body.op === 'resetPrefs' && body.key === 'personal')
+      ) {
+        for (const k of Object.keys(localStorage))
+          if (k.startsWith('life-draft-' + user?.uid + '-')) localStorage.removeItem(k)
+      }
       sync(payload)
+      if (
+        payload.user &&
+        ((body.op === 'scene' && !body.save && !body.remove) ||
+          (body.op === 'pref' && body.key === 'separate') ||
+          (body.op === 'resetPrefs' && body.key === 'home'))
+      )
+        setPeriod(initialPeriod(profile(payload.user)))
       const detail: Modal | undefined =
         body.op === 'tick' && body.done
           ? { kind: 'entry', day: String(body.day), id: String(body.id) }
@@ -161,6 +302,9 @@ function App() {
           'tick',
           'entry',
           'measurement',
+          'jot',
+          'alertAction',
+          'memo',
           'rating',
           'activity',
           'task',
@@ -268,6 +412,31 @@ function App() {
     act({ op: t ? (t.start === null ? 'resume' : 'pause') : 'start', id })
   }
   const guest = !user.username
+  const addLabel = user.prefs?.fastAdd ? addLabels[user.options?.primary || 'menu'] : 'הוספת פעילות'
+  const addProps = {
+    'aria-label': addLabel,
+    onClick: () => {
+      if (!held.current) open(addTarget(user))
+      held.current = false
+    },
+    onPointerDown: () => {
+      held.current = false
+      if (user.prefs?.fastAdd)
+        addHold.current = window.setTimeout(() => {
+          held.current = true
+          open(addTarget(user, true))
+        }, 500)
+    },
+    onPointerUp: () => clearTimeout(addHold.current),
+    onPointerCancel: () => clearTimeout(addHold.current),
+    onPointerLeave: () => clearTimeout(addHold.current),
+    onContextMenu: (e: React.MouseEvent) => {
+      if (user.prefs?.fastAdd) {
+        e.preventDefault()
+        open(addTarget(user, true))
+      }
+    },
+  }
   return (
     <Context.Provider
       value={{
@@ -299,7 +468,14 @@ function App() {
                   key={key}
                   aria-label={label}
                   aria-current={view === key ? 'page' : undefined}
-                  onClick={() => go(key)}
+                  onClick={() => {
+                    if (user.prefs?.retap && key === 'track' && view === 'track') {
+                      setDate(today)
+                      window.scrollTo({ top: 0 })
+                      return
+                    }
+                    go(key)
+                  }}
                 >
                   <Icon size={19} />
                   {key === 'track' && user.prefs?.oneHand ? (
@@ -314,11 +490,7 @@ function App() {
               ))}
               {user.prefs?.oneHand && (
                 <>
-                  <button
-                    className="hand-action add-mobile"
-                    aria-label="הוספת פעילות"
-                    onClick={() => open({ kind: 'activity' })}
-                  >
+                  <button className="hand-action add-mobile" {...addProps}>
                     <Plus size={20} />
                     הוספה
                   </button>
@@ -410,14 +582,15 @@ function App() {
                   <SlidersHorizontal size={18} />
                   <span>התאמת המסך</span>
                 </button>
-                <button className="primary add" onClick={() => open({ kind: 'activity' })}>
+                <button className="primary add" {...addProps}>
                   <Plus size={19} />
-                  הוספת פעילות
+                  {user.prefs?.fastAdd ? 'הוספה' : 'הוספת פעילות'}
                 </button>
               </div>
             )}
             {view !== 'track' && <Stopwatch compact />}
           </div>
+          {view === 'track' && <YesterdayHint />}
           {view === 'track' ? <Tracker /> : view === 'stats' ? <Reports /> : <Journal />}
         </main>
         {!modal && alertKey && ack !== alertKey && <TimerPrompt close={() => setAck(alertKey)} />}

@@ -8,6 +8,14 @@ import {
   type ReactNode,
 } from 'react'
 import {
+  Bike,
+  Apple,
+  Camera,
+  Phone,
+  House,
+  Headphones,
+  Dog,
+  Car,
   BriefcaseBusiness,
   BookOpen,
   BookMarked,
@@ -56,6 +64,14 @@ export const pictures = {
   water: Droplet,
   star: Star,
   rest: Bed,
+  bike: Bike,
+  apple: Apple,
+  camera: Camera,
+  phone: Phone,
+  house: House,
+  headphones: Headphones,
+  dog: Dog,
+  car: Car,
 }
 export function Badge({ item }: { item: Pick<Activity, 'icon' | 'color'> }) {
   const Icon = pictures[item.icon]
@@ -67,6 +83,14 @@ export function Badge({ item }: { item: Pick<Activity, 'icon' | 'color'> }) {
 }
 export type View = 'track' | 'stats' | 'journal'
 export type Modal =
+  | {
+      kind: 'instant'
+      memo?: string
+      action?: import('../model.ts').AddAction | 'menu'
+      id?: string
+      day?: string
+    }
+  | { kind: 'yesterday' | 'inbox' }
   | { kind: 'runs'; id: string; day: string }
   | { kind: 'advanced' }
   | { kind: 'review'; day: string }
@@ -81,7 +105,8 @@ export type Modal =
   | { kind: 'extras' | 'order' | 'weekly' | 'reminders' }
   | { kind: 'layout' | 'selectCounter' | 'tools' }
   | { kind: 'history'; id: string }
-  | { kind: 'settings' | 'manage' | 'password' | 'select' | 'profile' }
+  | { kind: 'settings'; search?: string }
+  | { kind: 'manage' | 'password' | 'select' | 'profile' }
   | { kind: 'discard' }
   | { kind: 'switch'; id: string }
   | { kind: 'auth'; mode: 'register' | 'login' }
@@ -357,6 +382,8 @@ export function Dialog({
         <LeavePrompt
           stay={() => ask(null)}
           leave={() => {
+            const draft = ref.current?.querySelector('form[data-draft]')?.getAttribute('data-draft')
+            if (draft) localStorage.removeItem(draft)
             ask(null)
             pending()
           }}

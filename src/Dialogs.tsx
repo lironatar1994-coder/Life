@@ -1,3 +1,5 @@
+import { AlertList } from './Reminders'
+import { Instant, Yesterday, autofill, draftKey } from './Instant'
 import { Measurements } from './Measurements'
 import { TapSettings, TaskEdit } from './Shortcuts'
 import { DeviceSettings } from './Device'
@@ -208,7 +210,8 @@ function Detail({ id, day, close }: { id: string; day: string; close: Close }) {
   const [editTime, setEditTime] = useState(false)
   const [duration, setDuration] = useState(clock(e.ms))
   const [error, setError] = useState('')
-  const isBook = a.icon === 'study' || a.icon === 'read' || !!(e.book || e.page)
+  const [prior] = useState(() => autofill(user, id, day, e))
+  const isBook = !!prior.book || a.icon === 'study' || a.icon === 'read' || !!(e.book || e.page)
   const [book, setBook] = useState(isBook)
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -235,8 +238,10 @@ function Detail({ id, day, close }: { id: string; day: string; close: Close }) {
         },
         'הפרטים נשמרו',
       )
-    )
+    ) {
+      localStorage.removeItem(draftKey(user, day, id))
       close()
+    }
   }
   return (
     <Dialog
@@ -248,7 +253,39 @@ function Detail({ id, day, close }: { id: string; day: string; close: Close }) {
       }
       close={close}
     >
-      <form className="form" onSubmit={submit}>
+      <form
+        className="form"
+        data-draft={user.prefs?.drafts ? draftKey(user, day, id) : undefined}
+        onSubmit={submit}
+        onInput={(event) => {
+          if (!user.prefs?.drafts) return
+          const f = new FormData(event.currentTarget)
+          localStorage.setItem(
+            draftKey(user, day, id),
+            JSON.stringify({
+              book: f.get('book'),
+              page: f.get('page'),
+              note: f.get('note'),
+              base: [e.note, e.page, e.book],
+            }),
+          )
+        }}
+      >
+        {prior.restored && (
+          <small>
+            טיוטה מהמכשיר ·{' '}
+            <button
+              type="button"
+              className="text-btn"
+              onClick={() => {
+                localStorage.removeItem(draftKey(user, day, id))
+                close()
+              }}
+            >
+              מחיקת טיוטה
+            </button>
+          </small>
+        )}
         <EntryDate day={day} id={id} />
         <GoalProgress a={a} day={day} />
         {user.prefs?.runs && (timed(a) || e.ms > 0) && (
@@ -327,11 +364,11 @@ function Detail({ id, day, close }: { id: string; day: string; close: Close }) {
           <div className="pair">
             <label>
               ספר או נושא
-              <input name="book" defaultValue={e.book} maxLength={160} placeholder="שם הספר" />
+              <input name="book" defaultValue={prior.book} maxLength={160} placeholder="שם הספר" />
             </label>
             <label>
               עמוד או פרק
-              <input name="page" defaultValue={e.page} maxLength={100} placeholder="למשל 32–40" />
+              <input name="page" defaultValue={prior.page} maxLength={100} placeholder="למשל 32–40" />
             </label>
           </div>
         ) : (
@@ -345,7 +382,7 @@ function Detail({ id, day, close }: { id: string; day: string; close: Close }) {
           <textarea
             name="note"
             rows={4}
-            defaultValue={e.note}
+            defaultValue={prior.note}
             maxLength={4000}
             placeholder={book ? 'נקודות שחשוב לי לזכור…' : 'מה עשיתי היום?'}
           />
@@ -383,8 +420,33 @@ const iconNames = [
   'מים',
   'כוכב',
   'שינה',
+  'אופניים',
+  'תפוח',
+  'מצלמה',
+  'טלפון',
+  'בית',
+  'אוזניות',
+  'כלב',
+  'רכב',
 ]
-const colorNames = ['צהוב', 'כתום', 'סגול', 'כחול', 'ורוד', 'תכלת', 'שזיף', 'אפור']
+const colorNames = [
+  'צהוב',
+  'כתום',
+  'סגול',
+  'כחול',
+  'ורוד',
+  'תכלת',
+  'שזיף',
+  'אפור',
+  'יין',
+  'טורקיז',
+  'כחול כהה',
+  'נחושת',
+  'לבנדר',
+  'אלמוג',
+  'אינדיגו',
+  'חול',
+]
 function EditActivity({
   id,
   copyFrom,
@@ -417,6 +479,9 @@ function EditActivity({
           name,
           icon,
           color,
+          folder: form.get('folder') ?? undefined,
+          slot: form.get('slot') ?? undefined,
+          pinned: user.prefs?.pinRows ? form.has('pinned') : undefined,
           days: schedule === 'week' ? days : allDays,
           tracking,
           unit: form.get('unit'),
@@ -445,35 +510,39 @@ function EditActivity({
           </span>
         </label>
         <div className="choices">
-          {icons.map((i, n) => {
-            const Icon = pictures[i]
-            return (
-              <button
-                type="button"
-                key={i}
-                className="icon"
-                aria-label={iconNames[n]}
-                aria-pressed={icon === i}
-                onClick={() => setIcon(i)}
-              >
-                <Icon />
-              </button>
-            )
-          })}
+          {icons
+            .filter((i, n) => user.prefs?.moreIcons || n < 16 || icon === i)
+            .map((i) => {
+              const Icon = pictures[i]
+              return (
+                <button
+                  type="button"
+                  key={i}
+                  className="icon"
+                  aria-label={iconNames[icons.indexOf(i)]}
+                  aria-pressed={icon === i}
+                  onClick={() => setIcon(i)}
+                >
+                  <Icon />
+                </button>
+              )
+            })}
         </div>
         <div className="choices">
-          {colors.map((c, n) => (
-            <button
-              type="button"
-              key={c}
-              className={'swatch ' + c}
-              aria-label={colorNames[n]}
-              aria-pressed={color === c}
-              onClick={() => setColor(c)}
-            >
-              {color === c && <Check />}
-            </button>
-          ))}
+          {colors
+            .filter((c, n) => user.prefs?.moreIcons || n < 8 || color === c)
+            .map((c) => (
+              <button
+                type="button"
+                key={c}
+                className={'swatch ' + c}
+                aria-label={colorNames[colors.indexOf(c)]}
+                aria-pressed={color === c}
+                onClick={() => setColor(c)}
+              >
+                {color === c && <Check />}
+              </button>
+            ))}
         </div>
         <label>
           {a && weeklyTarget(user, a, today) ? 'תכנון רגיל כשהיעד הגמיש כבוי' : 'מתי לעקוב?'}
@@ -510,6 +579,40 @@ function EditActivity({
               ))}
             </select>
             {monthly > 28 && <small>בחודש קצר הפעילות תופיע ביום האחרון.</small>}
+          </label>
+        )}
+        {user.prefs?.pinRows && (
+          <label className="tick">
+            נעיצה בראש הטבלה
+            <input type="checkbox" name="pinned" defaultChecked={a?.pinned} />
+          </label>
+        )}
+        {user.prefs?.groups && (
+          <label>
+            תיקייה
+            <input
+              name="folder"
+              list="folders"
+              maxLength={32}
+              defaultValue={a?.folder}
+              placeholder="למשל בריאות"
+            />
+            <datalist id="folders">
+              {[...new Set(user.activities.map((x) => x.folder).filter(Boolean))].map((f) => (
+                <option value={f} key={f} />
+              ))}
+            </datalist>
+          </label>
+        )}
+        {user.prefs?.dayParts && (
+          <label>
+            זמן ביום
+            <select name="slot" defaultValue={a?.slot || 'all'}>
+              <option value="all">כל היום</option>
+              <option value="morning">בוקר · 05–12</option>
+              <option value="noon">צהריים · 12–18</option>
+              <option value="night">ערב ולילה · 18–05</option>
+            </select>
           </label>
         )}
         <div className="method">
@@ -764,6 +867,9 @@ export function Dialogs({ modal: m }: { modal: Modal }) {
         </div>
       </Dialog>
     )
+  if (m.kind === 'inbox') return <AlertList />
+  if (m.kind === 'instant') return <Instant modal={m} />
+  if (m.kind === 'yesterday') return <Yesterday />
   if (m.kind === 'runs') return <Measurements id={m.id} day={m.day} />
   if (m.kind === 'history') return <History id={m.id} close={close} />
   if (m.kind === 'entry') return <Detail day={m.day} id={m.id} close={close} />
@@ -842,5 +948,6 @@ export function Dialogs({ modal: m }: { modal: Modal }) {
       </Dialog>
     )
   }
+  if (m.kind === 'settings') return <SettingsHome searchText={m.search} />
   return <Settings kind={m.kind} close={close} />
 }

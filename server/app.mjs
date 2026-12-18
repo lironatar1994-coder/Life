@@ -95,6 +95,7 @@ export function createApp(file = process.env.KETZEV_DB || dbPath) {
           './',
           'mark.svg',
           'life.webmanifest',
+          'quick.webmanifest',
           'sun.svg',
           'twilight.svg',
           'icon-192.png',
@@ -128,7 +129,18 @@ export function createApp(file = process.env.KETZEV_DB || dbPath) {
         const data = JSON.parse(u.data)
         const push = u.username && data.features?.reminders ? reminders.status(token) : undefined
         const alerts = data.features?.reminders && !push?.active ? dueAlerts(data, now) : []
-        send({ now, user: { ...data, push, alerts, username: u.username, uid: u.id, revision: u.rev } })
+        send({
+          now,
+          user: {
+            ...data,
+            push,
+            alerts,
+            inbox: push?.active && data.prefs?.bundle ? dueAlerts(data, now) : undefined,
+            username: u.username,
+            uid: u.id,
+            revision: u.rev,
+          },
+        })
       }
       if (path === '/api/state' && req.method === 'GET') {
         const current = get(token)
@@ -295,6 +307,9 @@ export function createApp(file = process.env.KETZEV_DB || dbPath) {
             'tick',
             'entry',
             'measurement',
+            'jot',
+            'alertAction',
+            'memo',
             'rating',
             'activity',
             'task',

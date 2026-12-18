@@ -178,6 +178,11 @@ export function Journal() {
   const { user, open } = useLife()
   const [filter, setFilter] = useState('')
   const [search, setSearch] = useState('')
+  const memos = (user.notes || []).filter(
+    (m) =>
+      (!filter || filter === 'general') &&
+      [m.text, m.day, fullDate(m.day)].join(' ').toLowerCase().includes(search.trim().toLowerCase()),
+  )
   const notes = Object.keys(user.log)
     .sort()
     .reverse()
@@ -187,7 +192,7 @@ export function Journal() {
         if (
           !hasNote(e) ||
           (filter && a.id !== filter) ||
-          ![e.book, e.page, e.note, a.name, day, fullDate(day)]
+          ![e.book, e.page, e.note, a.name, day, fullDate(day), ...(e.runs?.map((r) => r.note) || [])]
             .join(' ')
             .toLowerCase()
             .includes(search.trim().toLowerCase())
@@ -211,6 +216,7 @@ export function Journal() {
         </label>
         <select value={filter} aria-label="סינון לפי פעילות" onChange={(e) => setFilter(e.target.value)}>
           <option value="">כל הפעילויות</option>
+          {!!user.notes?.length && <option value="general">הערות כלליות</option>}
           {user.activities.map((a) => (
             <option key={a.id} value={a.id}>
               {a.name}
@@ -218,33 +224,63 @@ export function Journal() {
           ))}
         </select>
       </div>
-      {notes.map(({ a, day, e }) => (
-        <button
-          key={day + a.id}
-          className="journal-entry"
-          onClick={() => open({ kind: 'entry', id: a.id, day })}
-        >
-          <Badge item={a} />
-          <div>
-            <h3>
-              {a.name} <small>{fullDate(day)}</small>
-            </h3>
-            {(e.book || e.page) && <strong>{[e.book, e.page].filter(Boolean).join(' · ')}</strong>}
-            {e.note && <p>{e.note}</p>}
-          </div>
-          <span>
-            {timed(a) || e.ms ? (
-              <bdi>{clock(e.ms)}</bdi>
-            ) : a.tracking === 'count' ? (
-              (e.reps || 0) + ' ' + a.unit
-            ) : (
-              ''
-            )}
-          </span>
-          <ChevronLeft />
-        </button>
-      ))}
-      {!notes.length && (
+      {[...memos, ...notes]
+        .sort((a, b) => b.day.localeCompare(a.day))
+        .map((row) => {
+          if ('text' in row)
+            return (
+              <button
+                key={row.id}
+                className="journal-entry"
+                onClick={() => open({ kind: 'instant', memo: row.id, action: 'note' })}
+              >
+                <NotebookPen size={21} />
+                <div>
+                  <h3>
+                    הערה כללית <small>{fullDate(row.day)}</small>
+                  </h3>
+                  <p>{row.text}</p>
+                </div>
+                <span />
+                <ChevronLeft />
+              </button>
+            )
+          const { a, day, e } = row
+          return (
+            <button
+              key={day + a.id}
+              className="journal-entry"
+              onClick={() => open({ kind: 'entry', id: a.id, day })}
+            >
+              <Badge item={a} />
+              <div>
+                <h3>
+                  {a.name} <small>{fullDate(day)}</small>
+                </h3>
+                {(e.book || e.page) && <strong>{[e.book, e.page].filter(Boolean).join(' · ')}</strong>}
+                {e.note && <p>{e.note}</p>}
+                {e.runs
+                  ?.filter((r) => !!r.note)
+                  .map((r) => (
+                    <p key={r.key}>
+                      {r.note} · <bdi>{clock(r.ms)}</bdi>
+                    </p>
+                  ))}
+              </div>
+              <span>
+                {timed(a) || e.ms ? (
+                  <bdi>{clock(e.ms)}</bdi>
+                ) : a.tracking === 'count' ? (
+                  (e.reps || 0) + ' ' + a.unit
+                ) : (
+                  ''
+                )}
+              </span>
+              <ChevronLeft />
+            </button>
+          )
+        })}
+      {!memos.length && !notes.length && (
         <div className="empty">
           <NotebookPen />
           {search || filter ? 'לא נמצאו הערות מתאימות' : 'כאן יופיעו ההערות שלך'}

@@ -62,3 +62,53 @@ test('device delivery is deduplicated across restarts and stops on logout', asyn
   assert.equal(api.status('token').active, false)
   db.close()
 })
+test('optional silent hours cross midnight, custom delays and alert actions are idempotent', () => {
+  const data = scheduled()
+  const choose = (key, val) => mutate(data, { op: 'choice', key, val }, now)
+  data.prefs = { quietHours: true, snoozeCustom: true, notifyActions: true }
+  choose('silence', ['22:00', '10:30'])
+  assert.equal(dueAlerts(data, now).length, 0)
+  choose('silence', ['22:00', '08:30'])
+  assert.equal(dueAlerts(data, now).length, 1)
+  choose('later', 17)
+  mutate(data, { op: 'snooze', day, id: 'weight', minutes: 17 }, now)
+  assert.equal(dueAlerts(data, now).length, 0)
+  const after = now + 17 * 60000
+  const alert = dueAlerts(data, after)[0]
+  const play = () => mutate(data, { ...alert, op: 'alertAction', action: 'play' }, after)
+  play()
+  assert.equal(data.timer.id, 'weight')
+  assert.throws(play)
+  mutate(data, { op: 'discard' }, after)
+  assert.equal(dueAlerts(data, after).length, 0)
+  const a = data.activities.find((x) => x.id === 'water')
+  a.reminder = '10:02'
+  const add = () => mutate(data, { op: 'alertAction', id: a.id, day, time: '10:02', action: 'check' }, after)
+  add()
+  assert.throws(add)
+  assert.equal(data.log[day][a.id].reps, 1)
+})
+test('simultaneous reminders are delivered together without re-sending an activity', async () => {
+  const db = new DatabaseSync(':memory:')
+  db.exec(
+    'PRAGMA foreign_keys=ON; CREATE TABLE sessions(token TEXT PRIMARY KEY,uid TEXT,expires INTEGER); CREATE TABLE users(id TEXT PRIMARY KEY,data TEXT);',
+  )
+  const data = scheduled()
+  data.prefs = { bundle: true, notifyActions: true }
+  data.activities.find((x) => x.id === 'water').reminder = '09:45'
+  db.prepare('INSERT INTO sessions VALUES(?,?,?)').run('token', 'uid', now + 86400000)
+  db.prepare('INSERT INTO users VALUES(?,?)').run('uid', JSON.stringify(data))
+  const list = []
+  const service = reminderService(db, async (sub, body) => list.push(JSON.parse(body)))
+  service.update('token', {
+    endpoint: 'https://fcm.googleapis.com/example',
+    keys: { auth: 'a'.repeat(22), p256dh: 'b'.repeat(87) },
+  })
+  await service.tick(now)
+  await service.tick(now + 60000)
+  assert.equal(list.length, 1)
+  assert.equal(list[0].group, true)
+  assert.match(list[0].name, /אימון/)
+  assert.match(list[0].name, /שתיית מים/)
+  db.close()
+})

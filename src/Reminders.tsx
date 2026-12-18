@@ -1,4 +1,4 @@
-import { weekdays } from '../model.ts'
+import { timed, counted, type AlertItem, weekdays } from '../model.ts'
 import { useState, Fragment } from 'react'
 import { Bell, BellOff, X } from 'lucide-react'
 import { Badge, Dialog, useLife } from './common'
@@ -187,8 +187,76 @@ export function Reminders() {
   )
 }
 
+function AlertActions({ item, dismiss }: { item: AlertItem; dismiss: () => void }) {
+  const { user, act, busy } = useLife()
+  const a = user.activities.find((a) => a.id === item.id)
+  if (!a) return null
+  const direct = user.prefs?.notifyActions
+  const options = user.prefs?.snoozeCustom
+    ? [user.options?.later || 15]
+    : user.features?.snooze
+      ? direct
+        ? [10]
+        : [10, 60]
+      : []
+  return (
+    <>
+      {direct && (
+        <button
+          className="later-btn"
+          disabled={busy}
+          onClick={async () => {
+            if (
+              await act(
+                { op: 'alertAction', ...item, action: timed(a) ? 'play' : 'check' },
+                timed(a) ? 'המדידה התחילה' : 'הפעילות עודכנה',
+              )
+            )
+              dismiss()
+          }}
+        >
+          {timed(a) ? 'התחלה' : counted(a) ? 'הוספת יחידה' : 'בוצע'}
+        </button>
+      )}
+      {options.map((minutes) => (
+        <button
+          className="later-btn"
+          key={minutes}
+          disabled={busy}
+          onClick={async () => {
+            if (await act({ op: 'snooze', id: item.id, day: item.day, minutes }, 'התזכורת נדחתה')) dismiss()
+          }}
+        >
+          {minutes === 60 ? 'שעה' : minutes + ' דק׳'}
+        </button>
+      ))}
+    </>
+  )
+}
+export function AlertList() {
+  const { user, open } = useLife()
+  const items = user.inbox || user.alerts || []
+  return (
+    <Dialog title="התזכורות שלי" close={() => open(null)}>
+      <div className="alert-list">
+        {items.map((item) => (
+          <div key={item.id}>
+            <button onClick={() => open({ kind: 'entry', id: item.id, day: item.day })}>{item.name}</button>
+            <AlertActions
+              item={item}
+              dismiss={() => {
+                if (items.length === 1) open(null)
+              }}
+            />
+          </div>
+        ))}
+        {!items.length && <p>אין כרגע תזכורות פתוחות</p>}
+      </div>
+    </Dialog>
+  )
+}
 export function ReminderBanner() {
-  const { user, open, act, busy } = useLife()
+  const { user, open } = useLife()
   const key = 'life-dismissed-' + user.uid
   const [hidden, setHidden] = useState<string[]>(() => {
     try {
@@ -199,11 +267,16 @@ export function ReminderBanner() {
     }
   })
   const token = (a: { day: string; id: string; time: string }) => [a.day, a.id, a.time].join('/')
-  const item = user.alerts?.find((a) => !hidden.includes(token(a)))
+  const items = user.alerts?.filter((a) => !hidden.includes(token(a))) || []
+  const item = items[0]
+  const group = user.prefs?.bundle && items.length > 1
   if (!item) return null
   function dismiss() {
     if (!item) return
-    const next = [...hidden.filter((s) => s.startsWith(item.day)), token(item)]
+    const next = [
+      ...hidden.filter((s) => s.startsWith(item.day)),
+      ...(group ? items.map(token) : [token(item)]),
+    ]
     setHidden(next)
     localStorage.setItem(key, JSON.stringify(next))
   }
@@ -212,25 +285,14 @@ export function ReminderBanner() {
       <Bell size={18} />
       <button
         onClick={() => {
+          if (group) return open({ kind: 'inbox' })
           dismiss()
           open({ kind: 'entry', id: item.id, day: item.day })
         }}
       >
-        תזכורת · {item.name}
+        {group ? items.length + ' תזכורות · להצגה' : 'תזכורת · ' + item.name}
       </button>
-      {user.features?.snooze &&
-        [10, 60].map((minutes) => (
-          <button
-            className="later-btn"
-            key={minutes}
-            disabled={busy}
-            onClick={async () => {
-              if (await act({ op: 'snooze', id: item.id, day: item.day, minutes }, 'התזכורת נדחתה')) dismiss()
-            }}
-          >
-            {minutes === 10 ? '10 דק׳' : 'שעה'}
-          </button>
-        ))}
+      {!group && <AlertActions item={item} dismiss={dismiss} />}
       <button aria-label="סגירת תזכורת" className="icon" onClick={dismiss}>
         <X />
       </button>

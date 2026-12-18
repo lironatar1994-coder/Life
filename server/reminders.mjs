@@ -1,5 +1,15 @@
 import { generateVAPIDKeys, sendNotification } from 'web-push'
-import { dayAt, dateOf, addDays, available, keyOf, adjustedTarget, weekScore } from '../model.ts'
+import {
+  timed,
+  counted,
+  dayAt,
+  dateOf,
+  addDays,
+  available,
+  keyOf,
+  adjustedTarget,
+  weekScore,
+} from '../model.ts'
 import { check } from './actions.mjs'
 
 // Keep the polling window short enough to avoid stale alerts after returning.
@@ -8,9 +18,17 @@ export function dueAlerts(data, now, windowMinutes = 15) {
   const stamp = new Date(now)
   const current = dayAt(now, data.boundary)
   const minute = stamp.getHours() * 60 + stamp.getMinutes()
+  const quiet = (n) => {
+    if (!data.prefs?.quietHours) return false
+    const [from, to] = (data.options?.silence || ['22:00', '07:00']).map(
+      (s) => Number(s.slice(0, 2)) * 60 + Number(s.slice(-2)),
+    )
+    return from < to ? n >= from && n < to : n >= from || n < to
+  }
+  if (quiet(minute)) return []
   const result = []
   for (const a of data.activities) {
-    const snooze = data.features.snooze && a.snooze
+    const snooze = (data.features.snooze || data.prefs?.snoozeCustom) && a.snooze
     const delay =
       snooze &&
       (snooze.day === current ||
@@ -21,6 +39,7 @@ export function dueAlerts(data, now, windowMinutes = 15) {
     const slot = a.reminderDays?.[dateOf(day).getDay()] ?? a.reminder
     if (
       !slot ||
+      a.lastAlert === day + '/' + (delay ? String(delay) : slot) ||
       a.archived ||
       !available(data, a, day) ||
       data.timer?.id === a.id ||
@@ -29,11 +48,13 @@ export function dueAlerts(data, now, windowMinutes = 15) {
     )
       continue
     if (delay) {
+      const arrival = new Date(delay)
+      if (quiet(arrival.getHours() * 60 + arrival.getMinutes())) continue
       if (now < delay || now - delay >= windowMinutes * 60000) continue
     } else {
       const [h, m] = slot.split(':').map(Number)
       const delta = minute - h * 60 - m
-      if (delta < 0 || delta >= windowMinutes) continue
+      if (quiet(h * 60 + m) || delta < 0 || delta >= windowMinutes) continue
       const since = a.reminderSince || 0
       if (Math.floor(now / 60000) - delta < Math.floor(since / 60000)) continue
     }
@@ -96,34 +117,59 @@ export function reminderService(db, send = sendNotification) {
       for (const device of devices.all(now)) {
         const data = JSON.parse(device.data)
         const alerts = dueAlerts(data, now, 3)
-        for (const item of alerts) {
-          const args = [device.token, item.day, item.id, item.time]
+        const scheduled = alerts.filter(
+          (item) => sent.run(device.token, item.day, item.id, item.time).changes,
+        )
+        const batches = data.prefs?.bundle && scheduled.length ? [scheduled] : scheduled.map((item) => [item])
+        for (const batch of batches) {
           if (
             !db
               .prepare('SELECT 1 FROM devices WHERE token=? AND subscription=?')
               .get(device.token, device.subscription)
           )
             break
-          if (!sent.run(...args).changes) continue
+          const item = batch[0]
+          const a = data.activities.find((x) => x.id === item.id)
+          const group = batch.length > 1
+          const action = !group && data.prefs?.notifyActions ? (timed(a) ? 'play' : 'check') : undefined
+          const payload = {
+            ...item,
+            uid: device.uid,
+            snooze: !group && data.features?.snooze,
+            action,
+            later: !group && data.prefs?.snoozeCustom ? data.options?.later || 15 : undefined,
+            plus: counted(a),
+            group,
+          }
+          if (group)
+            payload.name =
+              batch.length +
+              ' תזכורות · ' +
+              batch
+                .slice(0, 3)
+                .map((x) => x.name)
+                .join(' · ')
+          else if (action && counted(a))
+            payload.name += ' · ' + (data.log[item.day]?.[item.id]?.reps || 0) + ' מתוך ' + (a.goal || 1)
           try {
-            await send(
-              JSON.parse(device.subscription),
-              JSON.stringify({ ...item, uid: device.uid, snooze: data.features?.snooze }),
-              {
-                TTL: 600,
-                timeout: 10000,
-                vapidDetails: { ...keys, subject: 'https://lawebs.co.il/life/' },
-              },
-            )
+            await send(JSON.parse(device.subscription), JSON.stringify(payload), {
+              TTL: 600,
+              timeout: 10000,
+              vapidDetails: { ...keys, subject: 'https://lawebs.co.il/life/' },
+            })
           } catch (error) {
             if ([404, 410].includes(error.statusCode)) {
               remove.run(device.token)
               break
             }
             if (!error.statusCode || error.statusCode >= 500)
-              db.prepare('DELETE FROM delivered WHERE token=? AND day=? AND activity=? AND slot=?').run(
-                ...args,
-              )
+              for (const row of batch)
+                db.prepare('DELETE FROM delivered WHERE token=? AND day=? AND activity=? AND slot=?').run(
+                  device.token,
+                  row.day,
+                  row.id,
+                  row.time,
+                )
             console.warn('Reminder delivery error', error.statusCode ?? 'network')
           }
         }
