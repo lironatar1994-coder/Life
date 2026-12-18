@@ -24,6 +24,8 @@ import { Focus } from 'lucide-react'
 import { quickAction } from './Instant'
 import { Fragment, useState, useRef, useEffect } from 'react'
 import {
+  blockOrders,
+  type Tool,
   defaultLayout,
   shift,
   remaining,
@@ -50,7 +52,7 @@ import { Counter, Tasks, Progress, ToolTitle } from './Tools'
 import { Badge, fullDate, PeriodBar, pictures, shortDate, useLife } from './common'
 
 export function Stopwatch({ compact = false }: { compact?: boolean }) {
-  const { user, act, elapsed, play, open, busy } = useLife()
+  const { user, act, elapsed, play, open, busy, today: ctxToday } = useLife()
   const t = user.timer
   const item = user.activities.find((a) => a.id === user.selected)
   const Icon = item ? pictures[item.icon] : Plus
@@ -60,7 +62,44 @@ export function Stopwatch({ compact = false }: { compact?: boolean }) {
   const running = !!t && t.start !== null && !ended
   const ref = useRef<HTMLElement>(null)
   const [floating, float] = useState(false)
-  const dock = !!user.prefs?.floatTimer && !!t
+  const p = user.prefs
+  const slim = !compact && (p?.watchSize === 'compact' || (p?.watchSize === 'auto' && !t))
+  const dock = !!p?.floatTimer && !!t && !p.dockWatch && !slim
+  const swipe = useRef<[number, number] | null>(null)
+  const swiped = useRef(0)
+  const gestures = {
+    onTouchStart: (ev: React.TouchEvent) => {
+      const point = ev.touches[0]
+      swipe.current =
+        t && p?.switchSwipe && user.others?.length && ev.touches.length === 1
+          ? [point.clientX, point.clientY]
+          : null
+    },
+    onTouchCancel: () => {
+      swipe.current = null
+    },
+    onTouchEnd: (ev: React.TouchEvent) => {
+      const point = ev.changedTouches[0],
+        start = swipe.current
+      swipe.current = null
+      if (!t || !start || !point || busy) return
+      const dx = point.clientX - start[0]
+      if (Math.abs(dx) < 55 || Math.abs(dx) < 2 * Math.abs(point.clientY - start[1])) return
+      const list = user.activities.filter(
+        (a) => a.id === t.id || user.others?.some((other) => other.id === a.id),
+      )
+      if (list.length < 2) return
+      const next = (list.findIndex((a) => a.id === t.id) + (dx > 0 ? 1 : -1) + list.length) % list.length
+      swiped.current = Date.now() + 380
+      act({ op: 'foreground', id: list[next].id })
+    },
+    onClickCapture: (e: React.MouseEvent) => {
+      if (e.detail && Date.now() < swiped.current) {
+        e.stopPropagation()
+        e.preventDefault()
+      }
+    },
+  }
   useEffect(() => {
     if (!dock || !ref.current || !('IntersectionObserver' in window)) {
       float(false)
@@ -69,7 +108,7 @@ export function Stopwatch({ compact = false }: { compact?: boolean }) {
     const observer = new IntersectionObserver(([entry]) => float(!entry.isIntersecting), { threshold: 0 })
     observer.observe(ref.current)
     return () => observer.disconnect()
-  }, [dock, compact])
+  }, [dock, compact, slim])
   const finish = () =>
     (user.prefs?.finishChoice || user.prefs?.runNotes) && !t?.rest
       ? open({ kind: 'finishTimer' })
@@ -94,10 +133,45 @@ export function Stopwatch({ compact = false }: { compact?: boolean }) {
           ? 'פומודורו'
           : 'התחלה'
   if (compact && !t) return null
+  const details = () => {
+    if (t) open({ kind: 'watchInfo' })
+    else if (countdown) open({ kind: 'timeSettings' })
+    else if (item) open({ kind: p?.runs ? 'runs' : 'entry', day: ctxToday, id: item.id })
+    else open({ kind: 'select' })
+  }
+  if (slim)
+    return (
+      <section ref={ref} className="mini-clock" aria-label={countdown ? 'טיימר' : 'סטופר'} {...gestures}>
+        <button
+          className="mini-pick"
+          aria-label={'בחירת פעילות לסטופר, ' + (item?.name || '')}
+          onClick={() => open({ kind: 'select' })}
+        >
+          <Icon size={17} />
+          <span>{t?.rest ? 'הפסקה' : item?.name || 'בחירת פעילות'}</span>
+          {!!user.others?.length && <bdi>+{user.others.length}</bdi>}
+          <ChevronDown size={14} />
+        </button>
+        <button dir="ltr" className="mini-time" aria-label="פרטי המדידה" onClick={details}>
+          <bdi role="timer">
+            {clock(countdown ? Math.max(0, Math.ceil((limit - elapsed) / 1000) * 1000) : elapsed)}
+          </bdi>
+        </button>
+        <button className="mini-play" aria-label={label} onClick={toggle} disabled={busy}>
+          {running ? <Pause size={16} fill="currentColor" /> : <Play size={16} fill="currentColor" />}
+        </button>
+        {t && (!ended || t.pomodoro) && (
+          <button className="mini-stop" aria-label="סיום ושמירה" onClick={finish} disabled={busy}>
+            <Square size={14} fill="currentColor" />
+          </button>
+        )}
+      </section>
+    )
   return (
     <>
       <section
         ref={ref}
+        {...gestures}
         className={'stopwatch' + (compact ? ' compact' : '')}
         aria-label={countdown ? 'טיימר' : 'סטופר'}
       >
@@ -140,6 +214,10 @@ export function Stopwatch({ compact = false }: { compact?: boolean }) {
               aria-label="תיקון מדידה"
               onClick={() => open({ kind: 'finishTimer' })}
             >
+              {clock(countdown ? Math.max(0, Math.ceil((limit - elapsed) / 1000) * 1000) : elapsed)}
+            </button>
+          ) : p?.directRows || p?.watchSize === 'auto' || p?.phoneHome ? (
+            <button className="edit-countdown" aria-label="פרטי המדידה" onClick={details}>
               {clock(countdown ? Math.max(0, Math.ceil((limit - elapsed) / 1000) * 1000) : elapsed)}
             </button>
           ) : (
@@ -193,7 +271,7 @@ export function Stopwatch({ compact = false }: { compact?: boolean }) {
   )
 }
 
-function Chart() {
+export function Chart() {
   const { stats, today, go, user } = useLife()
   const completion = (user.layout ?? defaultLayout).graph === 'progress'
   const value = (k: string) => {
@@ -255,10 +333,27 @@ function Toggle({ a, k }: { a: Activity; k: string }) {
   const start = useRef([0, 0])
   const cancel = () => clearTimeout(press.current)
   useEffect(() => cancel, [])
+  const hold = a.hold && a.hold !== 'quick' ? a.hold : user.features?.quick ? 'quick' : null
   const quick = () => {
     cancel()
+    if (suppress.current || ctx.busy || !hold) return
     suppress.current = true
-    open({ kind: 'quick', id: a.id, day: k })
+    const id = a.id,
+      day = k
+    if (hold === 'plus' && counted(a)) {
+      const reps = repetitions(e) + (a.step || 1)
+      if (reps > 999999) return open({ kind: 'entry', id, day })
+      return ctx.act(
+        { op: 'tick', id, day, reps, done: reps >= (a.goal || 1) },
+        a.name + ' · ' + reps + ' ' + (a.unit || 'פעמים'),
+      )
+    }
+    if (hold === 'edit') return open({ kind: 'activity', id })
+    if (hold === 'note') return open({ kind: 'editNote', id, day })
+    if (hold === 'entry') return open({ kind: 'entry', id, day })
+    if (hold === 'start') return runTap(ctx, a, k, 'start')
+    if (hold === 'amount' || hold === 'minutes') return quickAction(ctx, a, k, hold)
+    open({ kind: 'quick', id, day })
   }
   const rest = resting(user, a.id, k)
   const title = `${a.name}, ${fullDate(k)}`
@@ -274,13 +369,11 @@ function Toggle({ a, k }: { a: Activity; k: string }) {
       aria-pressed={e.done}
       aria-label={counted(a) ? title + ' · ' + reps + ' מתוך ' + goal : title}
       title={
-        title +
-        (rest ? ' · מנוחה' : off ? ' · מחוץ לתכנון' : '') +
-        (user.features?.quick ? ' · לחיצה ארוכה לפעולות' : '')
+        title + (rest ? ' · מנוחה' : off ? ' · מחוץ לתכנון' : '') + (hold ? ' · לחיצה ארוכה לפעולות' : '')
       }
       onPointerDown={(ev) => {
         suppress.current = false
-        if (user.features?.quick && ev.button === 0 && !future) {
+        if (hold && ev.button === 0 && !future) {
           cancel()
           start.current = [ev.clientX, ev.clientY]
           press.current = window.setTimeout(quick, 520)
@@ -293,7 +386,7 @@ function Toggle({ a, k }: { a: Activity; k: string }) {
       onPointerUp={cancel}
       onPointerCancel={cancel}
       onContextMenu={(ev) => {
-        if (user.features?.quick && !future) {
+        if (hold && !future) {
           ev.preventDefault()
           quick()
         }
@@ -347,6 +440,14 @@ function Actions({ a, k }: { a: Activity; k: string }) {
         >
           {live ? <CirclePause /> : <CirclePlay />}
         </button>
+      ) : counted(a) && user.prefs?.directRows && k <= today && !a.archived ? (
+        <button
+          className="icon row-play"
+          aria-label={'הוספת כמות · ' + a.name}
+          onClick={() => open({ kind: 'instant', action: 'amount', id: a.id, day: k })}
+        >
+          <Tally5 />
+        </button>
       ) : counted(a) && k === today && !a.archived && !user.timer ? (
         <button
           className="icon row-play"
@@ -362,7 +463,13 @@ function Actions({ a, k }: { a: Activity; k: string }) {
         aria-label={details}
         title={details}
         disabled={k > today}
-        onClick={() => open({ kind: 'entry', id: a.id, day: k })}
+        onClick={() =>
+          open(
+            user.prefs?.directRows
+              ? { kind: 'editNote', id: a.id, day: k }
+              : { kind: 'entry', id: a.id, day: k },
+          )
+        }
       >
         {note ? <NotebookPen /> : <StickyNote />}
       </button>
@@ -383,42 +490,96 @@ function ActivityName({
   streak: number | null
 }) {
   const { open, stats, today, user } = useLife()
+  const timer = useRef(0),
+    held = useRef(false),
+    pos = useRef([0, 0])
+  const cancel = () => clearTimeout(timer.current)
+  useEffect(() => cancel, [])
+  const direct = user.prefs?.directRows && !a.archived
+  function edit() {
+    cancel()
+    held.current = true
+    open({ kind: 'activity', id: a.id })
+  }
   const score = weeklyTarget(user, a, k) ? weekScore(user, a, k, today) : null
   const e = stats.entry(a.id, k)
   const text = [e.km ? e.km + ' ק״מ' : '', e.book, e.page, e.note].filter(Boolean).join(' · ')
+  const inline = direct && summary && (timed(a) || counted(a)) && !dayView && !score && !user.prefs?.bare
   return (
-    <button
-      className="activity"
-      disabled={k > today}
-      title={'פרטי הפעילות · ' + a.name}
-      onClick={() => open({ kind: 'entry', id: a.id, day: k })}
-    >
-      <Badge item={a} />
-      <span className="activity-text">
-        <strong>{a.name}</strong>
-        {score && (
-          <small className="flex-goal" title="ימי פעילות השבוע">
-            <bdi dir="ltr">
-              {score.done}/{score.target}
-            </bdi>{' '}
-            השבוע
-          </small>
-        )}
-        {!score && dayView && text && <small>{text}</small>}
-        <small className="mobile-time">
-          {!score && !dayView && summary && <bdi>{summary}</bdi>}
-          {streak !== null && (
-            <span className="streak" title="רצף">
-              <Flame size={12} />
-              {streak}
-            </span>
+    <div className={inline ? 'activity-wrap has-value' : 'activity-wrap'}>
+      <button
+        className="activity"
+        onPointerDown={(ev) => {
+          held.current = false
+          cancel()
+          pos.current = [ev.clientX, ev.clientY]
+          if (direct && ev.button === 0) timer.current = window.setTimeout(edit, 500)
+        }}
+        onPointerMove={(ev) => {
+          if (Math.hypot(ev.clientX - pos.current[0], ev.clientY - pos.current[1]) > 9) cancel()
+        }}
+        onPointerCancel={cancel}
+        onPointerUp={cancel}
+        onPointerLeave={cancel}
+        onContextMenu={(ev) => {
+          if (direct) {
+            ev.preventDefault()
+            if (!held.current) edit()
+          }
+        }}
+        disabled={k > today}
+        title={'פרטי הפעילות · ' + a.name}
+        onClick={(e) => {
+          if (!held.current || !e.detail) open({ kind: 'entry', id: a.id, day: k })
+        }}
+      >
+        <Badge item={a} />
+        <span className="activity-text">
+          <strong>{a.name}</strong>
+          {score && (
+            <small className="flex-goal" title="ימי פעילות השבוע">
+              <bdi dir="ltr">
+                {score.done}/{score.target}
+              </bdi>{' '}
+              השבוע
+            </small>
           )}
-        </small>
-      </span>
-    </button>
+          {!score && dayView && text && <small>{text}</small>}
+          <small className="mobile-time">
+            {!inline && !score && !dayView && summary && <bdi>{summary}</bdi>}
+            {streak !== null && (
+              <span className="streak" title="רצף">
+                <Flame size={12} />
+                {streak}
+              </span>
+            )}
+          </small>
+        </span>
+      </button>
+      {inline && (
+        <button
+          className="inline-value"
+          disabled={k > today}
+          aria-label={(timed(a) ? 'זמן' : 'כמות') + ' · ' + a.name}
+          onClick={() =>
+            open(
+              k !== today
+                ? { kind: 'history', id: a.id }
+                : counted(a) && !timed(a)
+                  ? { kind: 'instant', action: 'amount', id: a.id, day: k }
+                  : user.prefs?.runs && timed(a)
+                    ? { kind: 'runs', id: a.id, day: k }
+                    : { kind: 'entry', id: a.id, day: k },
+            )
+          }
+        >
+          <bdi>{summary}</bdi>
+        </button>
+      )}
+    </div>
   )
 }
-function Grid() {
+export function Grid() {
   const ctx = useLife()
   const { user, stats, today, anchor, period, setDate, open, go } = ctx
   const p = user.prefs || {}
@@ -785,57 +946,86 @@ export function Tracker() {
   const finger = useRef<{ x: number; y: number } | null>(null)
   const swiping = !!user.prefs?.swipe && period === 'week'
   const chart = !user.prefs?.hideChart && !user.prefs?.bare
-  const tool = user.timer ? 'timer' : user.prefs?.bare ? 'none' : (user.layout ?? defaultLayout).tool
+  const tool = user.timer
+    ? 'timer'
+    : user.prefs?.bare || user.prefs?.hideTool
+      ? 'none'
+      : (user.layout ?? defaultLayout).tool
+  const board = !user.prefs?.hideBoard || user.prefs?.bare || (!chart && tool === 'none')
+  const order = blockOrders[user.prefs?.order || 'default']
   return (
     <div
       className={[
         'dashboard',
+        !board && 'no-board',
+        (user.prefs?.dockWatch ||
+          user.prefs?.phoneHome ||
+          user.prefs?.watchSize === 'compact' ||
+          user.prefs?.watchSize === 'auto' ||
+          ['toolChart', 'chartTool', 'boardChart'].includes(user.prefs?.order || '')) &&
+          'sorted-home',
         tool === 'none' && 'no-tool',
         !chart && 'no-chart',
         'order-' + (user.prefs?.order || 'default'),
       ]
         .filter(Boolean)
         .join(' ')}
+      style={
+        {
+          '--o-board': order.indexOf('board') + 1,
+          '--o-chart': order.indexOf('chart') + 1,
+          '--o-tool': order.indexOf('tool') + 1,
+        } as React.CSSProperties
+      }
     >
-      <section
-        className={'panel board' + (swiping ? ' can-swipe' : '')}
-        aria-label="טבלת מעקב"
-        onTouchStart={(ev) => {
-          const t = ev.touches[0]
-          finger.current = swiping && ev.touches.length === 1 ? { x: t.clientX, y: t.clientY } : null
-        }}
-        onTouchCancel={() => (finger.current = null)}
-        onTouchEnd={(ev) => {
-          const start = finger.current
-          finger.current = null
-          if (!start || !swiping || ev.touches.length) return
-          const dx = ev.changedTouches[0].clientX - start.x
-          const dy = ev.changedTouches[0].clientY - start.y
-          if (Math.abs(dx) > 55 && Math.abs(dx) > 2.2 * Math.abs(dy))
-            setDate(shift(anchor, 'week', dx > 0 ? 1 : -1))
-        }}
-      >
-        <PeriodBar />
-        {period === 'month' ? <Month /> : <Grid key={anchor + period + String(user.prefs?.delayDone)} />}
-      </section>
+      {board && (
+        <section
+          className={'panel board' + (swiping ? ' can-swipe' : '')}
+          aria-label="טבלת מעקב"
+          onTouchStart={(ev) => {
+            const t = ev.touches[0]
+            finger.current = swiping && ev.touches.length === 1 ? { x: t.clientX, y: t.clientY } : null
+          }}
+          onTouchCancel={() => (finger.current = null)}
+          onTouchEnd={(ev) => {
+            const start = finger.current
+            finger.current = null
+            if (!start || !swiping || ev.touches.length) return
+            const dx = ev.changedTouches[0].clientX - start.x
+            const dy = ev.changedTouches[0].clientY - start.y
+            if (Math.abs(dx) > 55 && Math.abs(dx) > 2.2 * Math.abs(dy))
+              setDate(shift(anchor, 'week', dx > 0 ? 1 : -1))
+          }}
+        >
+          <PeriodBar />
+          {period === 'month' ? <Month /> : <Grid key={anchor + period + String(user.prefs?.delayDone)} />}
+        </section>
+      )}
       <aside>
-        {tool === 'shortcuts' ? (
-          <Shortcuts />
-        ) : tool === 'suggest' || tool === 'recap' || tool === 'insight' || tool === 'targets' ? (
-          <TodayTool tool={tool} />
-        ) : tool === 'none' ? null : tool === 'resume' || tool === 'pending' ? (
-          <DailyTool tool={tool} />
-        ) : tool === 'count' ? (
-          <Counter />
-        ) : tool === 'progress' ? (
-          <Progress />
-        ) : tool === 'tasks' ? (
-          <Tasks />
-        ) : (
-          <Stopwatch />
-        )}
+        <MainTool tool={tool} />
         {chart && <Chart />}
       </aside>
     </div>
+  )
+}
+export function MainTool({ tool }: { tool: Tool }) {
+  return (
+    <>
+      {tool === 'shortcuts' ? (
+        <Shortcuts />
+      ) : tool === 'suggest' || tool === 'recap' || tool === 'insight' || tool === 'targets' ? (
+        <TodayTool tool={tool} />
+      ) : tool === 'none' ? null : tool === 'resume' || tool === 'pending' ? (
+        <DailyTool tool={tool} />
+      ) : tool === 'count' ? (
+        <Counter />
+      ) : tool === 'progress' ? (
+        <Progress />
+      ) : tool === 'tasks' ? (
+        <Tasks />
+      ) : (
+        <Stopwatch />
+      )}
+    </>
   )
 }

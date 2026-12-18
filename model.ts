@@ -74,7 +74,8 @@ export const toolNames: Tool[] = [
 ]
 export const optionValues = {
   start: ['week', 'day', 'month', 'last'],
-  order: ['default', 'board', 'chart', 'mirror'],
+  order: ['default', 'board', 'chart', 'mirror', 'toolChart', 'chartTool', 'boardChart'],
+  watchSize: ['full', 'compact', 'auto'],
   density: ['normal', 'compact', 'roomy'],
   palette: ['classic', 'blue', 'violet', 'peach', 'sky', 'graphite'],
   font: ['normal', 'large', 'larger'],
@@ -107,6 +108,15 @@ export const switches = [
   'stickySave',
   'guardEdits',
   'keepScroll',
+  'legacyMenu',
+  'phoneHome',
+  'dockWatch',
+  'directRows',
+  'switchSwipe',
+  'quietUI',
+  'rememberQueries',
+  'hideTool',
+  'hideBoard',
   'separate',
   'backNav',
   'retap',
@@ -184,6 +194,8 @@ export type Activity = {
   pinned?: boolean
   slot?: string
   doses?: number[]
+  hold?: 'quick' | 'amount' | 'entry' | 'start' | 'note' | 'plus' | 'edit' | 'minutes'
+  step?: number
   tap?: Tap
   distance?: boolean
   tracking?: Tracking
@@ -257,9 +269,21 @@ export type Settings = {
   later?: number
 }
 export const prefGroups = {
-  home: ['start', 'order', 'hideHello', 'hideDate', 'hideChart', 'favorites'],
+  home: [
+    'hideTool',
+    'hideBoard',
+    'watchSize',
+    'dockWatch',
+    'start',
+    'order',
+    'hideHello',
+    'hideDate',
+    'hideChart',
+    'favorites',
+  ],
   appearance: ['palette', 'font', 'preview', 'moreIcons'],
   tablePrefs: [
+    'directRows',
     'density',
     'spacious',
     'hideActions',
@@ -273,6 +297,8 @@ export const prefGroups = {
     'bare',
   ],
   mobile: [
+    'phoneHome',
+    'switchSwipe',
     'oneHand',
     'bottomNav',
     'sheets',
@@ -286,7 +312,7 @@ export const prefGroups = {
     'swipeRows',
     'launch',
   ],
-  feedback: ['messages', 'motion', 'vibrate', 'tones'],
+  feedback: ['quietUI', 'messages', 'motion', 'vibrate', 'tones'],
   watches: [
     'floatTimer',
     'timerEdit',
@@ -303,6 +329,70 @@ export const prefGroups = {
   notifications: ['notifyActions', 'bundle', 'quietHours', 'snoozeCustom'],
   reports: ['averages', 'comparison', 'popularHours', 'records', 'heatmap', 'forecast', 'insights'],
 } as const
+export const designKeys = [
+  'phoneHome',
+  'hideChart',
+  'hideBoard',
+  'hideTool',
+  'hideDate',
+  'hideHello',
+  'bare',
+  'density',
+  'watchSize',
+  'dockWatch',
+  'order',
+  'directRows',
+  'spacious',
+  'ring',
+  'hideActions',
+  'start',
+] as const
+export type Design = { layout: Layout; prefs: Pick<Preferences, (typeof designKeys)[number]> }
+export const blockOrders = {
+  default: ['tool', 'board', 'chart'],
+  mirror: ['tool', 'board', 'chart'],
+  board: ['board', 'tool', 'chart'],
+  chart: ['chart', 'board', 'tool'],
+  toolChart: ['tool', 'chart', 'board'],
+  chartTool: ['chart', 'tool', 'board'],
+  boardChart: ['board', 'chart', 'tool'],
+} as const
+export function currentDesign(user: Life): Design {
+  const prefs = Object.fromEntries(
+    designKeys.flatMap((k) => (user.prefs?.[k] === undefined ? [] : [[k, user.prefs[k]]])),
+  )
+  return { layout: { ...(user.layout ?? defaultLayout) }, prefs }
+}
+export const homeStyles = ['simple', 'everyday', 'measure', 'pro'] as const
+export type HomeStyle = (typeof homeStyles)[number]
+export function styledDesign(style: HomeStyle): Design {
+  const simple = style === 'simple',
+    daily = style === 'everyday',
+    measure = style === 'measure'
+  return {
+    layout: {
+      ...defaultLayout,
+      tool: simple ? 'none' : measure ? 'countdown' : 'timer',
+      streak: style === 'pro',
+      summary: !simple,
+      hebrew: false,
+    },
+    prefs: {
+      phoneHome: true,
+      density: 'compact',
+      start: 'week',
+      watchSize: measure ? 'full' : daily ? 'compact' : 'auto',
+      dockWatch: daily,
+      hideChart: simple || daily,
+      bare: simple,
+      hideHello: simple,
+      hideDate: simple,
+      order: measure ? 'default' : 'board',
+      directRows: !simple,
+      ring: daily,
+    },
+  }
+}
 export type DisplayProfile = { layout: Layout; prefs: Preferences }
 export const displayFields: string[] = [
   ...prefGroups.home,
@@ -328,6 +418,8 @@ export function applyProfile<T extends Life>(data: T, profile?: DisplayProfile):
   }
 }
 export type Life = {
+  originalDesign?: Design
+  priorScreens?: Partial<Record<'phone' | 'desktop', Design>>
   notes?: { id: string; day: string; text: string }[]
   options?: Settings
   scenes?: { name: string; view: DisplayProfile }[]

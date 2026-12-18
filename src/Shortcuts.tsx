@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { Check, Plus, Play, BookOpen, Settings2, CalendarClock } from 'lucide-react'
 import {
   actionList,
+  counted,
+  timed,
   tapFor,
   repetitions,
   addDays,
@@ -38,6 +40,71 @@ export function runTap(ctx: ReturnType<typeof useLife>, a: Activity, day: string
     )
   }
   return act({ op: 'tick', id: a.id, day, done: !e.done }, e.done ? 'הסימון הוסר' : 'הושלם · ' + a.name)
+}
+function HoldChoice({ a }: { a: Activity }) {
+  const { act, busy } = useLife()
+  const [custom, setCustom] = useState(false)
+  const [step, change] = useState(String(a.step || 2))
+  return (
+    <div className="hold-choice">
+      <label className="choice-line">
+        {a.name}
+        <select
+          aria-label={'לחיצה ארוכה · ' + a.name}
+          disabled={busy}
+          value={custom ? 'plus' : a.hold || 'quick'}
+          onChange={(e) => {
+            const hold = e.target.value
+            setCustom(hold === 'plus')
+            if (hold !== 'plus') act({ op: 'tap', id: a.id, hold })
+          }}
+        >
+          <option value="quick">ברירת המחדל</option>
+          <option value="entry">פרטי היום</option>
+          <option value="note">עריכת הערה</option>
+          {counted(a) && (
+            <>
+              <option value="plus">הוספת כמות קבועה</option>
+              <option value="amount">בחירת כמות</option>
+            </>
+          )}
+          {timed(a) && (
+            <>
+              <option value="start">הפעלה או השהיה</option>
+              <option value="minutes">הוספת זמן</option>
+            </>
+          )}
+          <option value="edit">עריכת הפעילות</option>
+        </select>
+      </label>
+      {(custom || a.hold === 'plus') && (
+        <form
+          className="inline-edit"
+          onSubmit={async (e) => {
+            e.preventDefault()
+            if (await act({ op: 'tap', id: a.id, hold: 'plus', step: Number(step) }, 'הכמות נשמרה'))
+              setCustom(false)
+          }}
+        >
+          <input
+            name="step"
+            min="1"
+            max="999999"
+            required
+            type="number"
+            inputMode="numeric"
+            aria-label={'כמות קבועה · ' + a.name}
+            value={step}
+            onChange={(e) => change(e.target.value)}
+          />
+          <span>{a.unit || 'פעמים'}</span>
+          <button className="text-btn" disabled={busy || (!custom && Number(step) === a.step)}>
+            שמירת כמות
+          </button>
+        </form>
+      )}
+    </div>
+  )
 }
 export function TapSettings() {
   const { user, open, act, busy } = useLife()
@@ -156,6 +223,13 @@ export function TapSettings() {
                 </div>
               ))}
             </div>
+            <details className="adv">
+              <summary>פעולה שנייה בלחיצה ארוכה</summary>
+              <small>בחירת פעולה לכל פעילות. לחיצה ארוכה על משבצת מפעילה אותה פעם אחת.</small>
+              {activities.map((a) => (
+                <HoldChoice a={a} key={a.id} />
+              ))}
+            </details>
             <details>
               <summary>מעקב מרחק בק״מ</summary>
               <small>הצגת שדה מרחק בפרטי הפעילות וסיכום בתקופה הנבחרת</small>

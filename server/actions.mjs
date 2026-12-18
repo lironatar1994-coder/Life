@@ -1,4 +1,8 @@
 import {
+  designKeys,
+  currentDesign,
+  styledDesign,
+  homeStyles,
   addActions,
   allSwipe,
   displayProfile,
@@ -43,12 +47,17 @@ export function mutate(data, body, now, operationId) {
   if (
     data.prefs?.separate &&
     (screen === 'phone' || screen === 'desktop') &&
-    (['layout', 'scene', 'preset', 'counter', 'shortcuts'].includes(op) ||
+    (['layout', 'scene', 'preset', 'counter', 'shortcuts', 'design', 'style'].includes(op) ||
       (op === 'pref' && displayFields.includes(body.key)) ||
       (op === 'resetPrefs' && ['home', 'appearance', 'tablePrefs', 'mobile'].includes(body.key)))
   ) {
     const view = applyProfile(data, data.screens?.[screen] || displayProfile(data))
+    view.originalDesign = data.priorScreens?.[screen]
     mutate(view, { ...body, screen: null }, now, operationId)
+    if (op === 'design' || op === 'style') {
+      data.priorScreens ??= {}
+      data.priorScreens[screen] = view.originalDesign
+    }
     data.screens ??= {}
     data.screens[screen] = displayProfile(view)
     for (const key of ['counterId', 'shortcuts', 'scenes', 'options']) if (view[key]) data[key] = view[key]
@@ -456,13 +465,50 @@ export function mutate(data, body, now, operationId) {
         data.prefs.insights = true
       return
     }
+    case 'design':
+    case 'style': {
+      const restore = op === 'style' && body.key === 'original'
+      if (op === 'style') check(restore ? data.originalDesign : homeStyles.includes(body.key))
+      const view = op === 'design' ? body.view : restore ? data.originalDesign : styledDesign(body.key)
+      check(view?.layout && view.prefs && typeof view.prefs === 'object' && !Array.isArray(view.prefs))
+      const draft = { ...data, prefs: { ...data.prefs } }
+      for (const key of designKeys) delete draft.prefs[key]
+      for (const [key, val] of Object.entries(view.prefs)) {
+        check(designKeys.includes(key))
+        mutate(draft, { op: 'pref', key, val }, now)
+      }
+      const { tool, summary, streak, graph, hebrew } = view.layout
+      mutate(draft, { op: 'layout', tool, summary, streak, graph, hebrew }, now)
+      check(
+        !draft.prefs.hideBoard ||
+          draft.prefs.bare ||
+          !draft.prefs.hideChart ||
+          (!draft.prefs.hideTool && tool !== 'none'),
+        'צריך להשאיר לפחות רכיב אחד במסך',
+      )
+      if (restore) delete data.originalDesign
+      else data.originalDesign ??= currentDesign(data)
+      data.layout = draft.layout
+      data.prefs = draft.prefs
+      return
+    }
     case 'preset': {
       check(typeof body.key === 'string' && Object.hasOwn(presetsUI, body.key))
       const { tool, start, summary, hideChart, hideHello, hideDate } = presetsUI[body.key]
       const full = body.key === 'full'
       const minimal = body.key === 'minimal'
       const layout = data.layout ?? defaultLayout
-      data.prefs = { ...data.prefs, start, hideChart, hideHello, hideDate, order: 'default' }
+      data.prefs = {
+        ...data.prefs,
+        start,
+        hideChart,
+        hideHello,
+        hideDate,
+        order: 'default',
+        hideBoard: false,
+        hideTool: false,
+        bare: false,
+      }
       data.layout = {
         ...layout,
         tool: full && layout.tool !== 'none' ? layout.tool : tool,
@@ -484,6 +530,17 @@ export function mutate(data, body, now, operationId) {
       if (body.action !== undefined) {
         check(actionList(a).includes(body.action))
         a.tap = body.action
+      }
+      if (body.hold !== undefined) {
+        const base = ['quick', 'entry', 'note', 'edit']
+        if (tracksCount(a)) base.push('amount', 'plus')
+        if (timed(a)) base.push('start', 'minutes')
+        check(base.includes(body.hold))
+        if (body.hold === 'plus') {
+          check(Number.isInteger(body.step) && body.step > 0 && body.step <= 999999)
+          a.step = body.step
+        }
+        a.hold = body.hold
       }
       if (body.distance !== undefined) {
         check(typeof body.distance === 'boolean')
@@ -608,6 +665,10 @@ export function mutate(data, body, now, operationId) {
       if (body.pinned !== undefined) {
         check(typeof body.pinned === 'boolean')
         props.pinned = body.pinned
+      }
+      if (a && a.tracking !== tracking) {
+        delete a.hold
+        delete a.step
       }
       if (a) Object.assign(a, props)
       else {

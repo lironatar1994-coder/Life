@@ -100,7 +100,10 @@ export function ToolsMenu({ close }: Close) {
             </button>
           )
         })}
-        <button className="text-btn" onClick={() => open({ kind: 'layout' })}>
+        <button
+          className="text-btn"
+          onClick={() => open({ kind: user.prefs?.legacyMenu ? 'layout' : 'studio' })}
+        >
           <Settings2 />
           התאמת המסך
         </button>
@@ -174,9 +177,6 @@ export function Customize({ close }: Close) {
           ))}
           <small>רצף נספר רק בימים שתוכננו לפעילות. יום מנוחה לא קוטע אותו.</small>
         </section>
-        <button className="primary" disabled={busy} onClick={close}>
-          סיום
-        </button>
       </div>
     </Dialog>
   )

@@ -83,6 +83,8 @@ export function Badge({ item }: { item: Pick<Activity, 'icon' | 'color'> }) {
 }
 export type View = 'track' | 'stats' | 'journal'
 export type Modal =
+  | { kind: 'studio' | 'styles' | 'welcome' | 'watchInfo' }
+  | { kind: 'category'; id: import('./SettingsHub').SectionId }
   | {
       kind: 'instant'
       memo?: string
@@ -95,6 +97,7 @@ export type Modal =
   | { kind: 'advanced' }
   | { kind: 'review'; day: string }
   | { kind: 'mood'; day: string }
+  | { kind: 'editNote'; id: string; day: string }
   | { kind: 'entry'; id: string; day: string }
   | { kind: 'activity'; id?: string; copyFrom?: string; tracking?: Tracking }
   | { kind: 'quick'; id: string; day: string }
@@ -114,6 +117,8 @@ export type Command = Record<string, unknown>
 export type Request = (body: Command, message?: string, endpoint?: string) => Promise<boolean>
 type Session = {
   connection: import('./connection').Connection
+  goBack?: () => void
+  inSettings?: boolean
   formError: string
   user: Account
   today: string
@@ -257,19 +262,21 @@ export function Dialog({
   title,
   close,
   children,
+  changed = false,
 }: {
+  changed?: boolean
   title: ReactNode
   close: () => void
   children: ReactNode
 }) {
-  const { formError, user } = useLife()
+  const { formError, user, goBack, inSettings } = useLife()
   const p = user.prefs
   const ref = useRef<HTMLDialogElement>(null)
   const start = useRef<{ x: number; y: number; id: number } | null>(null)
   const dirty = useRef(false)
   const [pending, ask] = useState<(() => void) | null>(null)
   const requestLeave = (go: () => void, swipe = false) => {
-    if (dirty.current && (swipe || p?.guardEdits)) ask(() => go)
+    if ((changed || dirty.current) && (swipe || p?.guardEdits)) ask(() => go)
     else go()
   }
   const dismiss = () => requestLeave(close)
@@ -319,6 +326,7 @@ export function Dialog({
   return (
     <>
       <dialog
+        className={inSettings ? 'settings-sheet' : undefined}
         ref={ref}
         aria-labelledby="dialog-heading"
         onChangeCapture={(e) => {
@@ -365,6 +373,11 @@ export function Dialog({
               start.current = null
             }}
           >
+            {goBack && (
+              <button className="icon return-btn" aria-label="חזרה" onClick={() => requestLeave(goBack)}>
+                <ChevronRight />
+              </button>
+            )}
             <h2 id="dialog-heading">{title}</h2>
             <button className="icon" onClick={dismiss} aria-label="סגירה">
               <X />

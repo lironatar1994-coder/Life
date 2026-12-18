@@ -26,6 +26,7 @@ import './device.css'
 import './looks.css'
 import './mobile.css'
 import './more.css'
+import './refine.css'
 import { addTarget, addLabels, YesterdayHint } from './Instant'
 import { initialPeriod, visualClasses } from './Preferences'
 import { prepareFeedback, feedback } from './feedback'
@@ -57,7 +58,12 @@ function currentScreen() {
   return matchMedia('(max-width:700px)').matches ? 'phone' : 'desktop'
 }
 function profile(raw: Account) {
-  return raw.prefs?.separate ? applyProfile(raw, raw.screens?.[currentScreen()]) : raw
+  return raw.prefs?.separate
+    ? {
+        ...applyProfile(raw, raw.screens?.[currentScreen()]),
+        originalDesign: raw.priorScreens?.[currentScreen()],
+      }
+    : raw
 }
 function App() {
   const [connection, setConnection] = useState<Connection>({ enabled: false, pending: 0, offline: false })
@@ -88,10 +94,9 @@ function App() {
     }
     if (!next || next.kind === 'settings') nav.current = []
     else if (
-      backNav &&
       modal &&
       modal.kind !== next.kind &&
-      (nav.current.length || modal.kind === 'settings')
+      (nav.current.length || modal.kind === 'settings' || modal.kind === 'category')
     ) {
       const root = document.querySelector('dialog[open]')
       const search = root?.querySelector<HTMLInputElement>('input[type=search]')?.value
@@ -143,7 +148,7 @@ function App() {
     }
   }, [user?.uid, user?.prefs?.launch])
   useEffect(() => {
-    if (!user?.prefs?.shrink) return
+    if (!user?.prefs?.shrink && !user?.prefs?.phoneHome) return
     let y = scrollY
     const move = () => {
       if (Math.abs(scrollY - y) < 6) return
@@ -155,7 +160,7 @@ function App() {
       window.removeEventListener('scroll', move)
       document.querySelector('.top')?.classList.remove('away')
     }
-  }, [user?.prefs?.shrink])
+  }, [user?.prefs?.shrink, user?.prefs?.phoneHome])
   useEffect(() => {
     const query = matchMedia('(max-width:700px)')
     function resize() {
@@ -169,9 +174,13 @@ function App() {
     return () => query.removeEventListener('change', resize)
   }, [])
   const [busy, setBusy] = useState(false)
-  const [notice, toast] = useState<{ message: string; error: boolean; detail?: Modal; undo?: number } | null>(
-    null,
-  )
+  const [notice, toast] = useState<{
+    message: string
+    error: boolean
+    detail?: Modal
+    undo?: number
+    brief?: boolean
+  } | null>(null)
   const [failed, setFailed] = useState(false)
   const [formError, setError] = useState('')
   const state = useRef<Account | null>(null)
@@ -254,7 +263,10 @@ function App() {
   }, [user?.timer])
   useEffect(() => {
     if (!notice) return
-    const id = window.setTimeout(() => toast(null), notice.undo ? 6500 : notice.error ? 4500 : 2400)
+    const id = window.setTimeout(
+      () => toast(null),
+      notice.undo ? 6500 : notice.error ? 4500 : notice.brief ? 1200 : 2400,
+    )
     return () => clearTimeout(id)
   }, [notice])
   useEffect(() => setError(''), [modal])
@@ -283,10 +295,16 @@ function App() {
         for (const k of Object.keys(localStorage))
           if (k.startsWith('life-draft-' + user?.uid + '-')) localStorage.removeItem(k)
       }
+      if (endpoint === 'logout' || (body.op === 'pref' && body.key === 'rememberQueries' && !body.val))
+        localStorage.removeItem('life-queries-' + user?.uid)
       sync(payload)
+      if (endpoint === 'register' && payload.user) setModal({ kind: 'welcome' })
       if (
         payload.user &&
-        ((body.op === 'scene' && !body.save && !body.remove) ||
+        (body.op === 'style' ||
+          body.op === 'design' ||
+          (body.op === 'pref' && body.key === 'start' && body.val !== 'last') ||
+          (body.op === 'scene' && !body.save && !body.remove) ||
           (body.op === 'pref' && body.key === 'separate') ||
           (body.op === 'resetPrefs' && body.key === 'home'))
       )
@@ -326,11 +344,16 @@ function App() {
         (level === 'quiet' ||
           (level === 'useful' &&
             ['tick', 'counter', 'pause', 'start', 'resume', 'layout', 'pref'].includes(String(body.op))))
+      const minimal =
+        !!(user?.prefs?.quietUI || (user?.prefs?.phoneHome && currentScreen() === 'phone' && !level)) &&
+        body.op === 'tick' &&
+        !payload.connection?.conflict
       if ((!quiet && message) || undo)
         toast({
-          message: quiet ? '' : message || 'השינוי נשמר',
+          message: quiet ? '' : minimal ? (body.done ? 'הושלם' : 'עודכן') : message || 'השינוי נשמר',
           error: false,
-          detail: quiet ? undefined : detail,
+          detail: quiet || minimal ? undefined : detail,
+          brief: minimal,
           undo,
         })
       else toast(null)
@@ -412,6 +435,8 @@ function App() {
     act({ op: t ? (t.start === null ? 'resume' : 'pause') : 'start', id })
   }
   const guest = !user.username
+  const phoneHome = user.prefs?.phoneHome
+  const progress = stats.progress(today)
   const addLabel = user.prefs?.fastAdd ? addLabels[user.options?.primary || 'menu'] : 'הוספת פעילות'
   const addProps = {
     'aria-label': addLabel,
@@ -453,6 +478,19 @@ function App() {
         open,
         act,
         play,
+        goBack: nav.current.length
+          ? () => {
+              returning.current = true
+              open(null)
+            }
+          : undefined,
+        inSettings:
+          !!nav.current.length ||
+          modal?.kind === 'settings' ||
+          modal?.kind === 'category' ||
+          modal?.kind === 'mobile' ||
+          modal?.kind === 'styles' ||
+          modal?.kind === 'studio',
         formError,
       }}
     >
@@ -469,7 +507,7 @@ function App() {
                   aria-label={label}
                   aria-current={view === key ? 'page' : undefined}
                   onClick={() => {
-                    if (user.prefs?.retap && key === 'track' && view === 'track') {
+                    if ((user.prefs?.retap || phoneHome) && key === 'track' && view === 'track') {
                       setDate(today)
                       window.scrollTo({ top: 0 })
                       return
@@ -478,7 +516,7 @@ function App() {
                   }}
                 >
                   <Icon size={19} />
-                  {key === 'track' && user.prefs?.oneHand ? (
+                  {key === 'track' && (user.prefs?.oneHand || phoneHome) ? (
                     <>
                       <span className="long-label">{label}</span>
                       <span className="short-label">מעקב</span>
@@ -488,11 +526,11 @@ function App() {
                   )}
                 </button>
               ))}
-              {user.prefs?.oneHand && (
+              {(user.prefs?.oneHand || phoneHome) && (
                 <>
                   <button className="hand-action add-mobile" {...addProps}>
                     <Plus size={20} />
-                    הוספה
+                    <span>הוספה</span>
                   </button>
                   <button
                     className="hand-action"
@@ -573,11 +611,31 @@ function App() {
             </div>
             {view === 'track' && (
               <div className="main-actions">
+                {phoneHome && (
+                  <>
+                    <span
+                      className="home-progress"
+                      aria-label={'הושלמו ' + progress.done + ' מתוך ' + progress.count}
+                    >
+                      <Check size={15} />
+                      {progress.done} מתוך {progress.count}
+                    </span>
+                    {guest && (
+                      <button
+                        className="phone-account icon"
+                        aria-label="כניסה / הרשמה"
+                        onClick={() => open({ kind: 'auth', mode: 'register' })}
+                      >
+                        <UserRound size={18} />
+                      </button>
+                    )}
+                  </>
+                )}
                 <button
                   className="layout-btn"
                   title="התאמת המסך"
                   aria-label="התאמת המסך"
-                  onClick={() => open({ kind: 'layout' })}
+                  onClick={() => open({ kind: user.prefs?.legacyMenu ? 'layout' : 'studio' })}
                 >
                   <SlidersHorizontal size={18} />
                   <span>התאמת המסך</span>

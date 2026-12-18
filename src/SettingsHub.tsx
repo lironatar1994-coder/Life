@@ -1,0 +1,527 @@
+import { useState } from 'react'
+import {
+  Bell,
+  Clock3,
+  UserRound,
+  Palette,
+  ChartNoAxesColumn,
+  ListChecks,
+  Smartphone,
+  Zap,
+  ChevronLeft,
+  Star,
+  Search,
+  LogOut,
+  History,
+} from 'lucide-react'
+import { optionValues, prefGroups, type Account, type Preferences, type Feature } from '../model.ts'
+import { Dialog, useLife, type Modal } from './common'
+import {
+  names,
+  selectTitles,
+  values,
+  searchOptions,
+  Picker,
+  PrefSwitch,
+  Advanced,
+  Reset,
+} from './Preferences'
+import { tools } from './Tools'
+
+const areas = {
+  look: [Palette, 'מראה ומסך הבית', 'פריסה, טבלה, צבעים וגודל טקסט'],
+  mobile: [Smartphone, 'נייד ומחוות', 'ניווט, החלקות ושימוש ביד אחת'],
+  activities: [ListChecks, 'הפעילויות שלי', 'עריכה, סדר, תיקיות ותדירות'],
+  quick: [Zap, 'פעולות מהירות', 'כפתור הפלוס, לחיצות וקיצורים'],
+  clock: [Clock3, 'זמן ומדידות', 'סטופר, טיימר ויעדי זמן'],
+  alerts: [Bell, 'התראות', 'תזכורות, דחייה ושעות שקטות'],
+  reports: [ChartNoAxesColumn, 'מעקב וסטטיסטיקה', 'התקדמות, דוחות ויעדים'],
+  account: [UserRound, 'חשבון ונתונים', 'פרופיל, הגדרות מכשיר וייצוא'],
+} as const
+export type SectionId = keyof typeof areas
+const ids = Object.keys(areas) as SectionId[]
+const areaTarget = (id: SectionId): Modal => (id === 'mobile' ? { kind: 'mobile' } : { kind: 'category', id })
+type Link = [string, Modal, string?, string?]
+type Flag = keyof typeof names
+type PickKey = keyof typeof selectTitles
+const groups: Record<string, SectionId> = {
+  home: 'look',
+  appearance: 'look',
+  tablePrefs: 'look',
+  mobile: 'mobile',
+  feedback: 'alerts',
+  watches: 'clock',
+  personal: 'activities',
+  notifications: 'alerts',
+  reports: 'reports',
+  quickAdd: 'quick',
+}
+const flagArea = (k: string): SectionId => {
+  if (k === 'legacyMenu' || k === 'rememberQueries') return 'account'
+  if (k === 'watchSize' || k === 'dockWatch' || k === 'switchSwipe') return 'clock'
+  if (k === 'taskEditing' || k === 'directRows') return 'quick'
+  const g = Object.entries(prefGroups).find(([, list]) => (list as readonly string[]).includes(k))
+  return groups[g?.[0] || ''] || 'look'
+}
+const featureArea: Partial<Record<Feature, SectionId>> = {
+  review: 'reports',
+  mood: 'reports',
+  weekly: 'reports',
+  reminders: 'alerts',
+  quick: 'quick',
+  undo: 'quick',
+}
+function label(p: Preferences | undefined, key: PickKey) {
+  return values[key][(optionValues[key] as readonly string[]).indexOf(p?.[key] || optionValues[key][0])]
+}
+function sections(user: Account): Record<SectionId, Link[]> {
+  return {
+    look: [
+      [
+        'התאמת המסך',
+        { kind: 'studio' },
+        'עריכה חזותית גרירה רכיבים',
+        tools[user.layout?.tool || 'timer'].label,
+      ],
+      ['סגנון שימוש', { kind: 'styles' }, 'פשוט יומיומי אישי מתקדם מדידות'],
+      ['מסך הבית ומועדפים', { kind: 'home' }, 'גרף פריסות שמורות תאריך ברכה', label(user.prefs, 'start')],
+      ['תצוגת הטבלה', { kind: 'tablePrefs' }, 'ריווח כותרות', label(user.prefs, 'density')],
+      [
+        'צבעים וטקסט',
+        { kind: 'appearance' },
+        'גופן כתב',
+        label(user.prefs, 'palette') + ' · ' + label(user.prefs, 'font'),
+      ],
+      ['כלים וגרפים', { kind: 'layout' }, 'סיכום תאריך עברי רצף כלי ראשי'],
+    ],
+    mobile: [],
+    activities: [
+      [
+        'ניהול פעילויות',
+        { kind: 'manage' },
+        'כמה פעמים ביום כמות עריכה תדירות ארכיון',
+        String(user.activities.filter((a) => !a.archived).length),
+      ],
+      ['הוספת פעילות', { kind: 'activity' }],
+      ['שגרת היום', { kind: 'daily' }, 'חופשה פוקוס'],
+      ['תוספות אישיות', { kind: 'extras' }, 'גרירה שכפול סדר'],
+    ],
+    quick: [['לחיצות וקיצורים', { kind: 'taps' }, 'פעולה שנייה לחיצה ארוכה כמות מרחק דחייה']],
+    clock: [
+      ['טיימר, פומודורו וסיום היום', { kind: 'timeSettings' }, 'זמן ומדידה סטופר סוף יום הפסקות'],
+      ['יעדי זמן', { kind: 'timeGoals' }],
+      ['פרופיל והעדפות סטופר', { kind: 'profile' }, 'סיום אוטומטי'],
+    ],
+    alerts: [
+      [
+        'בחירת שעות ופעילויות',
+        user.features?.reminders ? { kind: 'reminders' } : areaTarget('alerts'),
+        'תזכורות',
+      ],
+      ['משוב ותנועה', { kind: 'feedback' }, 'צלילים רטט אנימציות', label(user.prefs, 'motion')],
+    ],
+    reports: [
+      ['יעדי זמן', { kind: 'timeGoals' }],
+      ['יעדים שבועיים ומצב רוח', { kind: 'extras' }, 'סקירה דירוג'],
+    ],
+    account: [
+      ['הפרופיל שלי', { kind: 'profile' }, 'שם משתמש פרופיל והעדפות סטופר', user.name],
+      user.username
+        ? ['שינוי סיסמה', { kind: 'password' }]
+        : ['הרשמה לחשבון אישי', { kind: 'auth', mode: 'register' }, 'כניסה'],
+      ['המכשיר והנתונים', { kind: 'device' }, 'גיבוי אקסל excel הורדה סנכרון אינטרנט מצב כהה התקנה אוטומטי'],
+    ],
+  }
+}
+function Line({ item: [name, target, , value], onPress }: { item: Link; onPress?: (m: Modal) => void }) {
+  const { open } = useLife()
+  return (
+    <button className="setting-line" aria-label={name} onClick={() => (onPress || open)(target)}>
+      <span>{name}</span>
+      {value && <small>{value}</small>}
+      <ChevronLeft size={17} />
+    </button>
+  )
+}
+const related: Record<string, string[]> = {
+  font: [
+    'האותיות קטנות',
+    'אותיות',
+    'גודל הכתב',
+    'גודל טקסט',
+    'להגדיל טקסט',
+    'להגדיל את הכתב',
+    'כתב גדול',
+    'הטקסט קטן',
+    'גופן',
+    'פונט',
+  ],
+  hideChart: ['לא רוצה גרף', 'להסתיר גרף', 'בלי גרף', 'להוריד את הגרף', 'הסתרת הגרף'],
+  bottomNav: ['להעביר למטה', 'ניווט למטה', 'תפריט תחתון', 'להוריד את התפריט'],
+  density: ['יותר מקום', 'צפוף', 'צפיפות', 'להקטין שורות', 'יותר שורות', 'ריווח', 'קומפקטית'],
+  watchSize: [
+    'הסטופר גדול',
+    'הסטופר קטן',
+    'סטופר קטן',
+    'סטופר גדול',
+    'גודל סטופר',
+    'להקטין את הסטופר',
+    'גודל הטיימר',
+  ],
+  phoneHome: ['נייד חדש', 'כפתור פלוס באמצע', 'עיצוב חדש', 'פחות עומס'],
+  runs: ['פירוט זמן', 'היסטוריית מדידות', 'סטופרים נפרדים'],
+  fastAdd: ['הפלוס', 'הוספה מהירה', 'כפתור פלוס'],
+  quietHours: ['להשתיק', 'שקט בלילה', 'בלי התראות בלילה'],
+  guardEdits: ['לא לאבד שינויים', 'יציאה בלי שמירה'],
+  drafts: ['טיוטה', 'שמירה אוטומטית'],
+}
+const tidy = (v: string) =>
+  v
+    .trim()
+    .toLowerCase()
+    .replace(/[?.,!"׳״-]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+function stored(key: string): string[] {
+  try {
+    const items: unknown = JSON.parse(localStorage.getItem(key) || '[]')
+    return Array.isArray(items) ? items.filter((v) => typeof v === 'string').slice(0, 4) : []
+  } catch {
+    return []
+  }
+}
+export function SettingsHub({ initial = '' }: { initial?: string }) {
+  const { user, open, busy, act } = useLife()
+  const [search, filter] = useState(initial),
+    [active, only] = useState(false),
+    [manage, edit] = useState(false)
+  const key = 'life-queries-' + user.uid
+  const [recent, setRecent] = useState(() => stored(key))
+  const [focused, focus] = useState(false)
+  const q = tidy(search)
+  const pins = user.options?.pins || []
+  const pages = sections(user)
+  const links = ids
+    .flatMap((id) => pages[id].map((item) => ({ id, item })))
+    .filter(({ item }, i, arr) => arr.findIndex((x) => x.item[0] === item[0]) === i)
+  const shortcuts: Link[] = [
+    ...ids.map((id) => [areas[id][1], areaTarget(id)] as Link),
+    ...links.map((x) => x.item),
+    ['זמן ומדידה', { kind: 'timeSettings' }],
+    ['תזכורות', areaTarget('alerts')],
+    ['אפשרויות מתקדמות', { kind: 'advanced' }],
+    ['נייד ונגישות', { kind: 'mobile' }],
+  ]
+  function remember() {
+    if (!user.prefs?.rememberQueries || !q) return
+    const list = [search.trim().slice(0, 64), ...recent.filter((x) => tidy(x) !== q)].slice(0, 4)
+    setRecent(list)
+    try {
+      localStorage.setItem(key, JSON.stringify(list))
+    } catch {
+      /* Search remains usable if storage is unavailable. */
+    }
+  }
+  function pin(name: string) {
+    act({
+      op: 'choice',
+      key: 'pins',
+      val: pins.includes(name) ? pins.filter((k) => k !== name) : [...pins, name],
+    })
+  }
+  const match = (text: string, k?: string) =>
+    tidy(text).includes(q) ||
+    (!!k && related[k]?.some((term) => term === q || (q.length >= 3 && term.includes(q))))
+  const flags = (Object.keys(names) as Flag[]).filter(
+    (k) => match(names[k], k) && (!active || user.prefs?.[k]),
+  )
+  const controls = (Object.keys(selectTitles) as PickKey[]).filter(
+    (k) =>
+      match(selectTitles[k] + ' ' + values[k].join(' '), k) &&
+      (!active || (user.prefs?.[k] && user.prefs[k] !== optionValues[k][0])),
+  )
+  const features = searchOptions.filter(([k, name]) => match(name) && (!active || user.features?.[k]))
+  const results = active
+    ? []
+    : links.filter(({ item: [title, , , value], item }) => match([title, item[2], value].join(' ')))
+  const areasFound = active
+    ? []
+    : ids.filter((id) => match(areas[id][1]) || (id === 'mobile' && match('נייד ונגישות')))
+  const acts = active ? [] : user.activities.filter((a) => !a.archived && match(a.name))
+  const path = (id: SectionId) => (
+    <button className="search-path" onClick={() => open(areaTarget(id))}>
+      הגדרות <ChevronLeft size={12} />
+      {areas[id][1]}
+    </button>
+  )
+  function areaRow(id: SectionId) {
+    const [Icon, title, description] = areas[id]
+    return (
+      <button
+        className="area-row"
+        key={id}
+        aria-label={title}
+        aria-pressed={manage ? pins.includes(title) : undefined}
+        disabled={busy}
+        onClick={() => (manage ? pin(title) : open(areaTarget(id)))}
+      >
+        <span className="area-symbol">
+          <Icon size={20} />
+        </span>
+        <span>
+          <strong>{title}</strong>
+          <small>{description}</small>
+        </span>
+        {manage ? (
+          <Star size={18} fill={pins.includes(title) ? 'currentColor' : 'none'} />
+        ) : (
+          <ChevronLeft size={18} />
+        )}
+      </button>
+    )
+  }
+  return (
+    <Dialog title="הגדרות" close={() => open(null)}>
+      <div className="settings-hub">
+        <label className="pref-search">
+          <Search size={18} />
+          <input
+            type="search"
+            maxLength={64}
+            placeholder="חיפוש הגדרה או פעילות"
+            aria-label="חיפוש בהגדרות"
+            value={search}
+            onFocus={() => focus(true)}
+            onChange={(e) => {
+              filter(e.target.value)
+              edit(false)
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                remember()
+                e.currentTarget.blur()
+              }
+            }}
+          />
+        </label>
+        {!q && !manage && focused && user.prefs?.rememberQueries && recent.length > 0 && (
+          <div className="quick-values recent">
+            {recent.map((v) => (
+              <button key={v} onClick={() => filter(v)}>
+                <History size={14} />
+                {v}
+              </button>
+            ))}
+            <button
+              onClick={() => {
+                localStorage.removeItem(key)
+                setRecent([])
+              }}
+            >
+              ניקוי
+            </button>
+          </div>
+        )}
+        {!q && (
+          <div className="pref-bar">
+            <button
+              aria-pressed={active}
+              onClick={() => {
+                only(!active)
+                edit(false)
+              }}
+            >
+              רק מה שפעיל
+            </button>
+            <button
+              aria-pressed={manage}
+              onClick={() => {
+                edit(!manage)
+                only(false)
+              }}
+            >
+              <Star size={15} />
+              {manage ? 'סיום נעיצה' : 'נעיצת הגדרות'}
+            </button>
+          </div>
+        )}
+        {!active && !q && !manage && pins.length > 0 && (
+          <div className="quick-values pins">
+            {pins.map((k) => {
+              const item = shortcuts.find(([name]) => name === k)
+              return (
+                item && (
+                  <button key={k} aria-label={'נעוץ · ' + k} onClick={() => open(item[1])}>
+                    {k}
+                  </button>
+                )
+              )
+            })}
+          </div>
+        )}
+        {!q && !active ? (
+          <div className="area-list">
+            {ids.map(areaRow)}
+            {manage && (
+              <div className="quick-values">
+                {shortcuts.slice(ids.length).map(([name]) => (
+                  <button
+                    key={name}
+                    disabled={busy}
+                    aria-pressed={pins.includes(name)}
+                    onClick={() => pin(name)}
+                  >
+                    {name}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="query-results customize" onClickCapture={remember} onChangeCapture={remember}>
+            {controls.map((k) => (
+              <div key={k}>
+                {!active && path(flagArea(k))}
+                <Picker name={k} />
+              </div>
+            ))}
+            {flags.map((k) => (
+              <div key={k}>
+                {!active && path(flagArea(k))}
+                <PrefSwitch name={k} />
+              </div>
+            ))}
+            {features.map(([k, name, target]) => (
+              <div key={k}>
+                {!active && path(featureArea[k] || 'activities')}
+                <FeatureToggle name={name} k={k} />
+                {user.features?.[k] && target && <Line item={['הגדרת ' + name, target]} />}
+              </div>
+            ))}
+            {acts.map((a) => (
+              <Line key={a.id} item={['עריכת ' + a.name, { kind: 'activity', id: a.id }]} />
+            ))}
+            {results.map(({ id, item }) => (
+              <div key={item[0]}>
+                {path(id)}
+                <Line item={item} />
+              </div>
+            ))}
+            {areasFound.map(areaRow)}
+            {!(
+              controls.length +
+              flags.length +
+              features.length +
+              results.length +
+              areasFound.length +
+              acts.length
+            ) && (
+              <p role="status">
+                {active
+                  ? 'אין הגדרות פעילות שתואמות לסינון.'
+                  : 'אין התאמה. אפשר לנסות ״גודל טקסט״ או ״סטופר״.'}
+              </p>
+            )}
+          </div>
+        )}
+      </div>
+    </Dialog>
+  )
+}
+function FeatureToggle({ k, name }: { k: Feature; name: string }) {
+  const { act, user, busy } = useLife()
+  return (
+    <label className="tick">
+      {name}
+      <input
+        type="checkbox"
+        disabled={busy}
+        checked={!!user.features?.[k]}
+        onChange={(e) => act({ op: 'feature', key: k, enabled: e.target.checked })}
+      />
+    </label>
+  )
+}
+export function SettingsCategory({ id }: { id: SectionId }) {
+  const { user, open, act } = useLife()
+  const p = user.prefs || {}
+  return (
+    <Dialog title={areas[id][1]} close={() => open(null)}>
+      <div className="customize category-view">
+        {id === 'alerts' && <FeatureToggle k="reminders" name="תזכורות אישיות" />}
+        {sections(user)
+          [id].filter((item) => item[0] !== 'בחירת שעות ופעילויות' || user.features?.reminders)
+          .map((item) => (
+            <Line key={item[0]} item={item} />
+          ))}
+        {id === 'look' && (
+          <>
+            <PrefSwitch name="phoneHome" />
+            <PrefSwitch name="hideChart" />
+          </>
+        )}
+        {id === 'activities' && <Advanced part="personal" />}
+        {id === 'quick' && (
+          <>
+            <PrefSwitch name="directRows" />
+            <small>לחיצה על כמות פותחת בחירה מהירה. לחיצה ארוכה על שם הפעילות פותחת עריכה.</small>
+            <FeatureToggle k="quick" name="תפריט בלחיצה ארוכה על תא" />
+            <FeatureToggle k="undo" name="ביטול פעולה" />
+            <Advanced part="quickAdd" />
+          </>
+        )}
+        {id === 'clock' && (
+          <>
+            <Picker name="watchSize" />
+            {p.watchSize === 'auto' && <small>הסטופר נפתח בזמן מדידה ומצטמצם בסיום.</small>}
+            <PrefSwitch name="dockWatch" />
+            {!p.dockWatch && p.watchSize !== 'compact' && <PrefSwitch name="floatTimer" />}
+            <PrefSwitch name="runs" />
+            {p.runs && <PrefSwitch name="runNotes" />}
+            <details className="adv">
+              <summary>מעבר בין מדידות</summary>
+              <PrefSwitch name="parallel" />
+              {!p.parallel && <PrefSwitch name="autoSwitch" />}
+              {p.parallel && (
+                <>
+                  <PrefSwitch name="switchSwipe" />
+                  <small>זמנים חופפים מצטברים בנפרד לכל פעילות.</small>
+                </>
+              )}
+            </details>
+            <Reset category="watches" />
+          </>
+        )}
+        {id === 'alerts' && user.features?.reminders && <Advanced part="notifications" />}
+        {id === 'reports' && (
+          <>
+            <PrefSwitch name="insights" />
+            {p.insights && (
+              <section>
+                {(['averages', 'comparison', 'popularHours', 'records', 'heatmap', 'forecast'] as const).map(
+                  (name) => (
+                    <PrefSwitch key={name} name={name} />
+                  ),
+                )}
+              </section>
+            )}
+            <FeatureToggle k="review" name="סיכום שבועי חכם" />
+            <FeatureToggle k="mood" name="מצב רוח ואנרגיה" />
+            <Reset category="reports" />
+          </>
+        )}
+        {id === 'account' && (
+          <>
+            <PrefSwitch name="rememberQueries" />
+            <small>עד ארבעה חיפושים אחרונים נשמרים בדפדפן הזה.</small>
+            <PrefSwitch name="legacyMenu" />
+            <button className="sign-out" onClick={() => act({}, '', 'logout')}>
+              <LogOut size={17} />
+              {user.username ? 'יציאה מהחשבון' : 'יציאה ממצב הדגמה'}
+            </button>
+          </>
+        )}
+      </div>
+    </Dialog>
+  )
+}

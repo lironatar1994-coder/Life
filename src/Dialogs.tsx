@@ -3,6 +3,9 @@ import { Instant, Yesterday, autofill, draftKey } from './Instant'
 import { Measurements } from './Measurements'
 import { TapSettings, TaskEdit } from './Shortcuts'
 import { DeviceSettings } from './Device'
+import { SettingsHub, SettingsCategory } from './SettingsHub'
+import { Styles, Studio, WatchInfo } from './Studio'
+import { EditNote } from './EditNote'
 import { PreferencesDialog, SettingsHome } from './Preferences'
 import { FinishTimer, TimeSettings, TimeGoals, GoalProgress } from './Time'
 import { DailySettings, Rest, Quick, Previous } from './Daily'
@@ -121,8 +124,9 @@ export function Auth({
         reg ? 'החשבון נוצר בהצלחה' : 'טוב שחזרת',
         reg ? 'register' : 'login',
       )
-    )
-      close?.()
+    ) {
+      if (!reg) close?.()
+    }
   }
   const form = (
     <form className="form" onSubmit={submit}>
@@ -825,6 +829,10 @@ export function Dialogs({ modal: m }: { modal: Modal }) {
     m.kind === 'mobile'
   )
     return <PreferencesDialog kind={m.kind} />
+  if (m.kind === 'studio') return <Studio />
+  if (m.kind === 'styles' || m.kind === 'welcome') return <Styles first={m.kind === 'welcome'} />
+  if (m.kind === 'watchInfo') return <WatchInfo />
+  if (m.kind === 'editNote') return <EditNote id={m.id} day={m.day} />
   if (m.kind === 'finishTimer') return <FinishTimer />
   if (m.kind === 'taps') return <TapSettings />
   if (m.kind === 'taskEdit') return <TaskEdit id={m.id} />
@@ -948,6 +956,12 @@ export function Dialogs({ modal: m }: { modal: Modal }) {
       </Dialog>
     )
   }
-  if (m.kind === 'settings') return <SettingsHome searchText={m.search} />
+  if (m.kind === 'category') return <SettingsCategory id={m.id} />
+  if (m.kind === 'settings')
+    return user.prefs?.legacyMenu ? (
+      <SettingsHome searchText={m.search} />
+    ) : (
+      <SettingsHub initial={m.search} />
+    )
   return <Settings kind={m.kind} close={close} />
 }
