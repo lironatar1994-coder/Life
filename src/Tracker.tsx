@@ -29,7 +29,9 @@ import {
   dateOf,
   range,
   clock,
-  due,
+  available,
+  weekScore,
+  weeklyTarget,
   hasNote,
   weekdays,
   shortDays,
@@ -155,13 +157,13 @@ function Chart() {
   )
 }
 function Toggle({ a, k }: { a: Activity; k: string }) {
-  const { stats, act, today, open } = useLife()
+  const { stats, act, today, open, user } = useLife()
   const e = stats.entry(a.id, k)
   const title = `${a.name}, ${fullDate(k)}`
   const future = k > today
   const goal = a.goal || 1
   const reps = e.reps ?? Number(e.done)
-  const off = !due(a, k) && !reps && !e.done && !e.ms && !hasNote(e)
+  const off = !available(user, a, k) && !reps && !e.done && !e.ms && !hasNote(e)
   return (
     <button
       className={`checkcell${e.done ? ' done' : ''}${off ? ' off' : ''}`}
@@ -257,7 +259,8 @@ function ActivityName({
   summary: string
   streak: number | null
 }) {
-  const { open, stats, today } = useLife()
+  const { open, stats, today, user } = useLife()
+  const score = weeklyTarget(user, a, k) ? weekScore(user, a, k, today) : null
   const e = stats.entry(a.id, k)
   const text = [e.book, e.page, e.note].filter(Boolean).join(' · ')
   return (
@@ -270,9 +273,17 @@ function ActivityName({
       <Badge item={a} />
       <span className="activity-text">
         <strong>{a.name}</strong>
-        {dayView && text && <small>{text}</small>}
+        {score && (
+          <small className="flex-goal" title="ימי פעילות השבוע">
+            <bdi dir="ltr">
+              {score.done}/{score.target}
+            </bdi>{' '}
+            השבוע
+          </small>
+        )}
+        {!score && dayView && text && <small>{text}</small>}
         <small className="mobile-time">
-          {!dayView && summary && <bdi>{summary}</bdi>}
+          {!score && !dayView && summary && <bdi>{summary}</bdi>}
           {streak !== null && (
             <span className="streak" title="רצף">
               <Flame size={12} />
@@ -296,7 +307,7 @@ function Grid() {
     days.some(
       (d) =>
         (!a.archived && week) ||
-        due(a, d) ||
+        available(user, a, d) ||
         !!user.log[d]?.[a.id] ||
         (user.timer?.id === a.id && d === today),
     ),
@@ -378,9 +389,13 @@ function Grid() {
               {layout.streak && (
                 <td className="streak-column">
                   {k <= today ? (
-                    <span className="streak" aria-label={'רצף של ' + streak + ' ימים'}>
+                    <span
+                      className="streak"
+                      aria-label={'רצף של ' + streak + (weeklyTarget(user, a, k) ? ' שבועות' : ' ימים')}
+                    >
                       <Flame size={16} />
                       {streak}
+                      {weeklyTarget(user, a, k) ? ' שב׳' : ''}
                     </span>
                   ) : (
                     '—'

@@ -1,4 +1,4 @@
-import { Extras, Order } from './Extras'
+import { Extras, Order, WeeklyGoals } from './Extras'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import {
   Archive,
@@ -21,6 +21,7 @@ import {
 } from 'lucide-react'
 import { Customize, ToolsMenu } from './Tools'
 import {
+  weeklyTarget,
   templates,
   timed,
   counted,
@@ -331,7 +332,7 @@ const iconNames = [
 ]
 const colorNames = ['צהוב', 'כתום', 'סגול', 'כחול', 'ורוד', 'תכלת', 'שזיף', 'אפור']
 function EditActivity({ id, close, initial }: { id?: string; close: Close; initial?: Activity['tracking'] }) {
-  const { user, act, open } = useLife()
+  const { user, act, open, today } = useLife()
   const a = user.activities.find((x) => x.id === id)
   const [tracking, setTracking] = useState(a?.tracking ?? initial ?? 'timer')
   const [icon, setIcon] = useState<Activity['icon']>(a?.icon || 'target')
@@ -404,7 +405,7 @@ function EditActivity({ id, close, initial }: { id?: string; close: Close; initi
           ))}
         </div>
         <label>
-          מתי לעקוב?
+          {a && weeklyTarget(user, a, today) ? 'תכנון רגיל כשהיעד הגמיש כבוי' : 'מתי לעקוב?'}
           <select value={schedule} onChange={(e) => setSchedule(e.target.value)}>
             <option value="daily">כל יום</option>
             <option value="week">בימים קבועים בשבוע</option>
@@ -671,6 +672,7 @@ function History({ id, close }: { id: string; close: Close }) {
 export function Dialogs({ modal: m }: { modal: Modal }) {
   const { user, act, open, busy, play } = useLife()
   const close = () => open(null)
+  if (m.kind === 'weekly') return <WeeklyGoals />
   if (m.kind === 'extras') return <Extras />
   if (m.kind === 'order') return <Order />
   if (m.kind === 'layout') return <Customize close={close} />

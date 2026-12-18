@@ -1,9 +1,14 @@
 import { useState } from 'react'
-import { GripVertical, ArrowUp, ArrowDown, ArrowLeft, ListOrdered } from 'lucide-react'
+import { CalendarRange, GripVertical, ArrowUp, ArrowDown, ArrowLeft, ListOrdered } from 'lucide-react'
 import { Badge, Dialog, useLife } from './common'
-import type { Feature } from '../model.ts'
+import { weeklyTarget, type Feature } from '../model.ts'
 
 const features = {
+  weekly: {
+    icon: CalendarRange,
+    name: 'יעדים שבועיים גמישים',
+    hint: 'בחירת מספר ימי פעילות בלי לקבוע באילו ימים',
+  },
   order: { icon: ListOrdered, name: 'סידור פעילויות', hint: 'גרירה או הזזה בחצים לפי סדר עדיפות' },
 }
 export function Extras() {
@@ -30,6 +35,12 @@ export function Extras() {
                   onChange={(e) => act({ op: 'feature', key, enabled: e.target.checked })}
                 />
               </label>
+              {enabled[key] && key === 'weekly' && (
+                <button className="text-btn" onClick={() => open({ kind: 'weekly' })}>
+                  בחירת יעדים
+                  <ArrowLeft size={15} />
+                </button>
+              )}
               {enabled[key] && key === 'order' && (
                 <button className="text-btn" onClick={() => open({ kind: 'order' })}>
                   שינוי הסדר
@@ -40,6 +51,53 @@ export function Extras() {
           )
         })}
       </div>
+    </Dialog>
+  )
+}
+
+export function WeeklyGoals() {
+  const { user, today, act, busy, open } = useLife()
+  const items = user.activities.filter((a) => !a.archived)
+  return (
+    <Dialog title="יעדים שבועיים" close={() => open({ kind: 'extras' })}>
+      <form
+        className="form"
+        onSubmit={async (e) => {
+          e.preventDefault()
+          const fields = new FormData(e.currentTarget)
+          const targets = items.map((a) => ({ id: a.id, target: Number(fields.get(a.id)) }))
+          if (await act({ op: 'weekly', targets }, 'היעדים נשמרו')) open(null)
+        }}
+      >
+        <p>יעד גמיש מחליף את הימים הקבועים החל מהשבוע. כל יום שבו הושלם היעד היומי נספר פעם אחת.</p>
+        {items.map((a) => (
+          <label className="goal-choice" key={a.id}>
+            <Badge item={a} />
+            <span>{a.name}</span>
+            <select
+              name={a.id}
+              defaultValue={weeklyTarget(user, a, today)}
+              aria-label={'יעד שבועי · ' + a.name}
+            >
+              <option value="0">לפי התכנון הרגיל</option>
+              {Array.from({ length: 7 }, (_, i) => (
+                <option key={i} value={i + 1}>
+                  {['יום אחד', 'יומיים', ...['3', '4', '5', '6', '7'].map((n) => n + ' ימים')][i]} בשבוע
+                </option>
+              ))}
+            </select>
+          </label>
+        ))}
+        {items.length ? (
+          <button className="primary" disabled={busy}>
+            שמירת יעדים
+          </button>
+        ) : (
+          <button type="button" className="primary" onClick={() => open({ kind: 'activity' })}>
+            הוספת פעילות
+          </button>
+        )}
+      </form>
     </Dialog>
   )
 }

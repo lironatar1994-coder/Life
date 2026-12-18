@@ -42,6 +42,7 @@ export type Activity = {
   icon: (typeof icons)[number]
   color: (typeof colors)[number]
   days: number[]
+  weeklyTargets?: Record<string, number>
   goal?: number
   monthly: number | null
   since: string
@@ -49,7 +50,7 @@ export type Activity = {
 }
 export type Entry = { reps?: number; done: boolean; note: string; book: string; page: string; ms: number }
 export type Timer = { id: string; start: number | null; parts: Record<string, number> }
-export const featureNames = ['order'] as const
+export const featureNames = ['order', 'weekly'] as const
 export type Feature = (typeof featureNames)[number]
 export type Life = {
   features?: Partial<Record<Feature, boolean>>
@@ -100,6 +101,31 @@ export function scheduled(a: Activity, k: string) {
 export function due(a: Activity, k: string) {
   return a.since <= k && (!a.archived || k < a.archived) && scheduled(a, k)
 }
+export function weekStart(day: string) {
+  return addDays(day, -dateOf(day).getDay())
+}
+export function weeklyTarget(data: Life, a: Activity, day: string) {
+  if (!data.features?.weekly || !a.weeklyTargets || (a.archived && a.archived <= day)) return 0
+  const start = weekStart(day)
+  const latest = Object.keys(a.weeklyTargets)
+    .filter((d) => d <= start)
+    .sort()
+    .at(-1)
+  return latest ? a.weeklyTargets[latest] : 0
+}
+export function weekScore(data: Life, a: Activity, day: string, through = day) {
+  const days = range(day, 'week').filter((k) => k <= through)
+  const done = days.filter((k) => data.log[k]?.[a.id]?.done).length
+  const target = weeklyTarget(data, a, day)
+  const expected = target || days.filter((k) => due(a, k) || data.log[k]?.[a.id]?.done).length
+  return { done, expected, credit: Math.min(done, expected), target }
+}
+export function available(data: Life, a: Activity, k: string) {
+  return weeklyTarget(data, a, k) ? k >= a.since : due(a, k)
+}
+export function planned(data: Life, a: Activity, k: string) {
+  return (!weeklyTarget(data, a, k) && due(a, k)) || !!data.log[k]?.[a.id]?.done
+}
 export const hasNote = (e?: Entry) => !!(e?.book || e?.page || e?.note)
 export function saveEntry(data: Life, id: string, key: string, values: Partial<Entry>) {
   const next = { ...(data.log[key]?.[id] || blank), ...values }
@@ -138,7 +164,7 @@ export function statsFor(data: Life, live: Record<string, number>) {
   const time = (id: string, k: string) => entry(id, k).ms + (data.timer?.id === id ? live[k] || 0 : 0)
   const total = (k: string) => sum(data.activities.map((a) => time(a.id, k)))
   const progress = (k: string) => {
-    const list = data.activities.filter((a) => due(a, k) || entry(a.id, k).done)
+    const list = data.activities.filter((a) => planned(data, a, k))
     return { count: list.length, done: list.filter((a) => entry(a.id, k).done).length }
   }
   return { entry, time, total, progress }
@@ -156,8 +182,19 @@ export function counted(a: Activity) {
 export function streakAt(data: Life, a: Activity, day: string, today: string) {
   if (day > today) return 0
   let streak = 0
+  if (weeklyTarget(data, a, day)) {
+    const first = weekStart(a.since)
+    for (let k = weekStart(day); k >= first; k = addDays(k, -7)) {
+      const { target, done } = weekScore(data, a, k, day)
+      if (!target) break
+      if (done >= target) streak++
+      else if (k !== weekStart(today)) break
+    }
+    return streak
+  }
   // Only a missed scheduled day breaks a streak. Today is still in progress.
   for (let k = day; k >= a.since; k = addDays(k, -1)) {
+    if (weeklyTarget(data, a, k)) break
     if (!due(a, k)) continue
     if (data.log[k]?.[a.id]?.done) streak++
     else if (k !== today) break

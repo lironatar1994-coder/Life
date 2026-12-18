@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import {
+  weekStart,
   featureNames,
   defaultLayout,
   counted as tracksCount,
@@ -53,6 +54,20 @@ export function mutate(data, body, now) {
       check(featureNames.includes(body.key) && typeof body.enabled === 'boolean')
       data.features ??= {}
       data.features[body.key] = body.enabled
+      return
+    }
+    case 'weekly': {
+      const entries = body.targets
+      check(data.features?.weekly && Array.isArray(entries))
+      const start = weekStart(today)
+      const active = new Map(data.activities.filter((x) => !x.archived).map((x) => [x.id, x]))
+      check(entries.length === active.size && new Set(entries.map((x) => x?.id)).size === active.size)
+      for (const row of entries) {
+        const item = active.get(row?.id)
+        check(item && Number.isInteger(row.target) && row.target >= 0 && row.target <= 7)
+        item.weeklyTargets ??= {}
+        item.weeklyTargets[start] = row.target
+      }
       return
     }
     case 'order': {

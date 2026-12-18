@@ -1,3 +1,34 @@
+.form label.goal-choice:not(.tick) {
+  display: flex;
+  align-items: center;
+  flex-direction: row;
+  gap: 8px;
+}
+.goal-choice span:nth-child(2) {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.goal-choice select {
+  width: 46%;
+  padding-inline: 5px;
+  font-size: 14px;
+}
+.activity-text .flex-goal {
+  color: var(--brand);
+  font-size: 12px;
+  font-weight: 540;
+}
+@media (max-width: 700px) {
+  .activity-text .flex-goal {
+    font-size: 10px;
+  }
+  .goal-choice .badge {
+    width: 27px;
+    height: 27px;
+  }
+}
 .extras section {
   padding-block: 12px;
 }

@@ -1,6 +1,17 @@
 import { useState } from 'react'
 import { CheckCheck, ChevronLeft, Clock3, NotebookPen, Search, Timer } from 'lucide-react'
-import { defaultLayout, timed, due, clock, dateOf, hasNote, range, sum, shortDays } from '../model.ts'
+import {
+  defaultLayout,
+  timed,
+  planned,
+  weeklyTarget,
+  clock,
+  dateOf,
+  hasNote,
+  range,
+  sum,
+  shortDays,
+} from '../model.ts'
 import { Badge, fullDate, PeriodBar, useLife } from './common'
 
 export function Reports() {
@@ -12,8 +23,6 @@ export function Reports() {
   const total = sum(totals)
   const progress = days.map(stats.progress)
   const pastDays = days.filter((k) => k <= today)
-  const overall = sum(pastDays.map((k) => stats.progress(k).count))
-  const completed = sum(pastDays.map((k) => stats.progress(k).done))
   const ratio = (n: number, base: number) => (base ? Math.round((n / base) * 100) : 0)
   const heights = progressMode ? progress.map((p) => ratio(p.done, p.count)) : totals
   const max = progressMode ? 100 : Math.max(...totals, 1)
@@ -21,13 +30,17 @@ export function Reports() {
   const rows = user.activities
     .map((a) => ({
       a,
-      expected: pastDays.filter((k) => due(a, k) || stats.entry(a.id, k).done).length,
+      expected:
+        (period === 'week' && pastDays.length ? weeklyTarget(user, a, days[6]) : 0) ||
+        pastDays.filter((k) => planned(user, a, k)).length,
       ms: sum(days.map((d) => stats.time(a.id, d))),
       reps: sum(days.map((d) => stats.entry(a.id, d).reps ?? Number(stats.entry(a.id, d).done))),
       times: days.filter((d) => stats.entry(a.id, d).done).length,
     }))
     .filter((r) => !r.a.archived || r.ms || r.times || r.reps)
     .sort((a, b) => (progressMode ? b.times - a.times : b.ms - a.ms))
+  const overall = sum(rows.map((r) => r.expected))
+  const completed = sum(rows.map((r) => Math.min(r.expected, r.times)))
   const [focus, highlight] = useState('')
   return (
     <section className="panel reports">
@@ -116,7 +129,11 @@ export function Reports() {
                 </small>
               </span>
               <span className="line">
-                <i style={{ width: (progressMode ? ratio(times, expected) : ratio(ms, total)) + '%' }} />
+                <i
+                  style={{
+                    width: (progressMode ? Math.min(100, ratio(times, expected)) : ratio(ms, total)) + '%',
+                  }}
+                />
               </span>
               <strong dir="ltr">
                 {progressMode ? times + '/' + expected : ms || timed(a) ? clock(ms) : '—'}

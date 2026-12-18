@@ -4,6 +4,7 @@ import { once } from 'node:events'
 import { createApp } from '../server/app.mjs'
 import { mutate } from '../server/actions.mjs'
 import {
+  weekScore,
   streakAt,
   allDays,
   clock,
@@ -21,6 +22,19 @@ const time = new Date(2026, 11, 18, 23, 59, 50).getTime()
 const today = keyOf(new Date(time))
 const tomorrow = '2026-12-19'
 const apply = (u, op, sec, props = {}) => mutate(u, { op, ...props }, time + sec * 1000)
+test('weekly targets skip rest days and cap credit', () => {
+  const u = fresh('test', '2026-12-01')
+  const a = u.activities[4]
+  apply(u, 'feature', 0, { key: 'weekly', enabled: true })
+  const targets = u.activities.map((x) => ({ id: x.id, target: x === a ? 2 : 0 }))
+  apply(u, 'weekly', 0, { targets })
+  assert.equal(statsFor(u, {}).progress(today).count, 5)
+  for (const day of ['2026-12-13', '2026-12-16', today]) apply(u, 'tick', 0, { id: a.id, day, done: true })
+  assert.deepEqual(weekScore(u, a, today), { done: 3, expected: 2, credit: 2, target: 2 })
+  assert.equal(weekScore(u, a, '2026-12-12').target, 0)
+  apply(u, 'feature', 0, { key: 'weekly', enabled: false })
+  assert.equal(weekScore(u, a, today).expected, 6)
+})
 test('ordering is opt-in and rejects duplicate or foreign ids', () => {
   const u = fresh('test', today)
   const ids = u.activities.map((x) => x.id)
