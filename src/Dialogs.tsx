@@ -1,3 +1,4 @@
+import { InstallButton } from './Install'
 import { PlanGallery, PlanLink } from './Plans'
 import { AlertList } from './Reminders'
 import { Instant, Yesterday, autofill, draftKey } from './Instant'
@@ -174,6 +175,7 @@ export function Auth({
       <button type="button" className="text-btn center" onClick={() => register(!reg)}>
         {reg ? 'כבר יש לך חשבון? כניסה' : 'עוד אין לך חשבון? הרשמה'}
       </button>
+      <InstallButton />
       {!guest && (
         <button type="button" className="secondary" onClick={() => act({}, '', 'demo')}>
           התנסות במצב הדגמה

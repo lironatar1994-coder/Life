@@ -1,19 +1,11 @@
 import { useState } from 'react'
-import { Download, FileSpreadsheet, WifiOff, Sun, Moon, Monitor } from 'lucide-react'
+import { InstallButton } from './Install'
+import { FileSpreadsheet, WifiOff, Sun, Moon, Monitor } from 'lucide-react'
 import { Dialog, useLife } from './common'
 import { clock, range, repetitions, weeklyTarget, weekdays, type Account } from '../model.ts'
-import { canEnable, installWorker } from './connection'
+import { canEnable } from './connection'
 import type { Row } from 'write-excel-file/browser'
 
-type Prompt = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> }
-let invite: Prompt | null = null
-window.addEventListener('beforeinstallprompt', (e) => {
-  e.preventDefault()
-  invite = e as Prompt
-})
-window.addEventListener('appinstalled', () => {
-  invite = null
-})
 const themeKey = 'ketzev-theme'
 const query = matchMedia('(prefers-color-scheme: dark)')
 function applyTheme() {
@@ -166,28 +158,6 @@ export function DeviceSettings() {
   const [loading, setLoading] = useState(false)
   const [note, setNote] = useState('')
   const [confirm, setConfirm] = useState(false)
-  const [install, setInstall] = useState('')
-  async function setup() {
-    try {
-      if (invite) {
-        const p = invite
-        await p.prompt()
-        invite = null
-        setInstall(
-          (await p.userChoice).outcome === 'accepted'
-            ? 'בקשת ההתקנה אושרה'
-            : 'אפשר להתקין בהמשך דרך תפריט הדפדפן.',
-        )
-        return
-      }
-      if ('serviceWorker' in navigator) await installWorker()
-      setInstall(
-        'באייפון פותחים בספארי ובוחרים בשיתוף וב״הוספה למסך הבית״. בדפדפן תומך אחר בוחרים בתפריט ״התקנת אפליקציה״ או ״הוספה למסך הבית״.',
-      )
-    } catch {
-      setInstall('אפשר לנסות שוב בדפדפן תומך עם חיבור לאינטרנט.')
-    }
-  }
   return (
     <Dialog title="המכשיר והנתונים" close={() => open(null)}>
       <div className="form customize device-settings">
@@ -271,15 +241,7 @@ export function DeviceSettings() {
           )}
         </section>
         <section>
-          {matchMedia('(display-mode: standalone)').matches ? (
-            <h3>קצב מותקנת במכשיר</h3>
-          ) : (
-            <button className="text-btn" onClick={setup}>
-              <Download size={17} />
-              התקנה במסך הבית
-            </button>
-          )}
-          {install && <small>{install}</small>}
+          {matchMedia('(display-mode: standalone)').matches ? <h3>קצב מותקנת במכשיר</h3> : <InstallButton />}
         </section>
         <section>
           <h3>ייצוא לאקסל</h3>

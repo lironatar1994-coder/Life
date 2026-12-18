@@ -1,3 +1,4 @@
+import { InstallButton } from './Install'
 import { useState } from 'react'
 import {
   Bell,
@@ -513,6 +514,7 @@ export function SettingsCategory({ id }: { id: SectionId }) {
         )}
         {id === 'account' && (
           <>
+            <InstallButton />
             <PrefSwitch name="rememberQueries" />
             <small>עד ארבעה חיפושים אחרונים נשמרים בדפדפן הזה.</small>
             <PrefSwitch name="legacyMenu" />

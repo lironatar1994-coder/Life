@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { Installer, InstallButton } from './Install'
 import { createRoot } from 'react-dom/client'
 import {
   BookOpenText,
@@ -612,6 +613,7 @@ function App() {
               ) : (
                 guest && <span className="demo">מצב הדגמה</span>
               )}
+              {guest && <InstallButton compact />}
               <button className="icon gear" aria-label="הגדרות" onClick={() => open({ kind: 'settings' })}>
                 <Settings />
               </button>
@@ -747,4 +749,9 @@ function App() {
   )
 }
 
-createRoot(document.getElementById('root')!).render(<App />)
+createRoot(document.getElementById('root')!).render(
+  <>
+    <App />
+    <Installer />
+  </>,
+)
