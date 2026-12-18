@@ -24,6 +24,7 @@ import './optional.css'
 import './daily.css'
 import './device.css'
 import './looks.css'
+import './mobile.css'
 import { initialPeriod, visualClasses } from './Preferences'
 import { prepareFeedback, feedback } from './feedback'
 import { request, cacheShell, type ResponseData, type Connection } from './connection'
@@ -286,11 +287,43 @@ function App() {
             </button>
             <nav aria-label="ניווט ראשי">
               {links.map(({ key, label, Icon }) => (
-                <button key={key} aria-current={view === key ? 'page' : undefined} onClick={() => go(key)}>
+                <button
+                  key={key}
+                  aria-label={label}
+                  aria-current={view === key ? 'page' : undefined}
+                  onClick={() => go(key)}
+                >
                   <Icon size={19} />
-                  {label}
+                  {key === 'track' && user.prefs?.oneHand ? (
+                    <>
+                      <span className="long-label">{label}</span>
+                      <span className="short-label">מעקב</span>
+                    </>
+                  ) : (
+                    label
+                  )}
                 </button>
               ))}
+              {user.prefs?.oneHand && (
+                <>
+                  <button
+                    className="hand-action add-mobile"
+                    aria-label="הוספת פעילות"
+                    onClick={() => open({ kind: 'activity' })}
+                  >
+                    <Plus size={20} />
+                    הוספה
+                  </button>
+                  <button
+                    className="hand-action"
+                    aria-label="הגדרות"
+                    onClick={() => open({ kind: 'settings' })}
+                  >
+                    <Settings size={19} />
+                    הגדרות
+                  </button>
+                </>
+              )}
             </nav>
             <div className="account">
               {connection.offline || connection.pending ? (

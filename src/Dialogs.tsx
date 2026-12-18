@@ -8,7 +8,7 @@ import { Reminders } from './Reminders'
 import { Review } from './Review'
 import { Mood } from './Mood'
 import { Extras, Order, WeeklyGoals } from './Extras'
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useContext, useState, type FormEvent, type ReactNode } from 'react'
 import {
   Archive,
   Check,
@@ -39,7 +39,17 @@ import {
   hasNote,
   type Activity,
 } from '../model.ts'
-import { Badge, Dialog, pictures, shortDate, useLife, type Modal, type Request } from './common'
+import {
+  Badge,
+  Dialog,
+  LeaveButton,
+  DraftContext,
+  pictures,
+  shortDate,
+  useLife,
+  type Modal,
+  type Request,
+} from './common'
 
 type Close = () => void
 function Save({ children }: { children: ReactNode }) {
@@ -166,8 +176,30 @@ export function Auth({
   )
 }
 
+function EntryDate({ id, day }: { id: string; day: string }) {
+  const { today, open } = useLife()
+  const leave = useContext(DraftContext)
+  return (
+    <label>
+      תאריך
+      <input
+        required
+        data-instant
+        type="date"
+        min="1900-01-01"
+        max={today}
+        value={day}
+        onChange={(e) => {
+          const next = e.target.value
+          if (next && e.target.validity.valid && next !== day)
+            leave(() => open({ kind: 'entry', id, day: next }))
+        }}
+      />
+    </label>
+  )
+}
 function Detail({ id, day, close }: { id: string; day: string; close: Close }) {
-  const { user, stats, today, open, act } = useLife()
+  const { user, stats, open, act } = useLife()
   const a = user.activities.find((x) => x.id === id)!
   const e = stats.entry(id, day)
   const [reps, setReps] = useState(e.reps ?? Number(e.done))
@@ -216,19 +248,7 @@ function Detail({ id, day, close }: { id: string; day: string; close: Close }) {
       close={close}
     >
       <form className="form" onSubmit={submit}>
-        <label>
-          תאריך
-          <input
-            required
-            type="date"
-            value={day}
-            min="1900-01-01"
-            max={today}
-            onChange={(e) => {
-              if (e.target.validity.valid && e.target.value) open({ kind: 'entry', id, day: e.target.value })
-            }}
-          />
-        </label>
+        <EntryDate day={day} id={id} />
         <GoalProgress a={a} day={day} />
         {(user.features?.continue || user.shortcuts?.some((x) => x.id === id && x.action === 'entry')) && (
           <Previous id={id} day={day} />
@@ -325,10 +345,14 @@ function Detail({ id, day, close }: { id: string; day: string; close: Close }) {
         </label>
         <Save>שמירה</Save>
         {!a.archived && (
-          <button type="button" className="text-btn center" onClick={() => open({ kind: 'activity', id })}>
+          <LeaveButton
+            type="button"
+            className="text-btn center"
+            onClick={() => open({ kind: 'activity', id })}
+          >
             <Settings2 size={17} />
             עריכת הפעילות
-          </button>
+          </LeaveButton>
         )}
       </form>
     </Dialog>
@@ -514,17 +538,17 @@ function EditActivity({
         {copyFrom && <small>יועתקו גם יעדים ושעות תזכורת. היומן החדש יתחיל ריק.</small>}
         <Save>{id ? 'שמירת שינויים' : 'הוספת פעילות'}</Save>
         {id && user.features?.duplicate && (
-          <button
+          <LeaveButton
             type="button"
             className="text-btn center"
             onClick={() => open({ kind: 'activity', copyFrom: id })}
           >
             <Copy size={16} />
             שכפול פעילות
-          </button>
+          </LeaveButton>
         )}
         {id && (
-          <button
+          <LeaveButton
             className="text-btn center"
             type="button"
             onClick={async () => {
@@ -533,7 +557,7 @@ function EditActivity({
           >
             <Archive size={17} />
             העברה לארכיון
-          </button>
+          </LeaveButton>
         )}
       </form>
     </Dialog>
@@ -682,7 +706,13 @@ function History({ id, close }: { id: string; close: Close }) {
 export function Dialogs({ modal: m }: { modal: Modal }) {
   const { user, act, open, busy, play } = useLife()
   const close = () => open(null)
-  if (m.kind === 'home' || m.kind === 'appearance' || m.kind === 'feedback' || m.kind === 'tablePrefs')
+  if (
+    m.kind === 'home' ||
+    m.kind === 'appearance' ||
+    m.kind === 'feedback' ||
+    m.kind === 'tablePrefs' ||
+    m.kind === 'mobile'
+  )
     return <PreferencesDialog kind={m.kind} />
   if (m.kind === 'finishTimer') return <FinishTimer />
   if (m.kind === 'taps') return <TapSettings />

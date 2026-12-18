@@ -27,13 +27,14 @@ import {
 import { Dialog, useLife, type Modal } from './common'
 import { tools } from './Tools'
 
-type Page = 'home' | 'appearance' | 'feedback' | 'tablePrefs'
+type Page = 'home' | 'appearance' | 'feedback' | 'tablePrefs' | 'mobile'
 type SwitchKey = (typeof switches)[number]
 const titles = {
   home: 'מסך הבית ומועדפים',
   appearance: 'צבעים וטקסט',
   feedback: 'משוב ותנועה',
   tablePrefs: 'תצוגת הטבלה',
+  mobile: 'נייד ונגישות',
 }
 const names: Record<SwitchKey, string> = {
   hideHello: 'הסתרת הברכה',
@@ -54,6 +55,13 @@ const names: Record<SwitchKey, string> = {
   extendTimer: 'כפתור להוספת חמש דקות',
   highlightRun: 'הדגשת הפעילות הנמדדת',
   finishChoice: 'בחירה מה לשמור בסיום',
+  bottomNav: 'ניווט תחתון',
+  oneHand: 'מצב יד אחת',
+  sheets: 'פתיחת חלונות מלמטה',
+  pullClose: 'סגירה בהחלקה למטה',
+  stickySave: 'שמירה ליד המקלדת',
+  guardEdits: 'הגנה על שינויים שלא נשמרו',
+  keepScroll: 'שמירת מיקום הגלילה',
 }
 const values = {
   start: ['שבועי', 'יומי', 'חודשי', 'כמו בפעם האחרונה'],
@@ -88,6 +96,11 @@ export function visualClasses(p?: Preferences) {
     p?.soften && 'dim-done',
     p?.sticky && 'pin-days',
     p?.spacious && 'wide-touch',
+    (p?.bottomNav || p?.oneHand) && 'nav-bottom',
+    p?.oneHand && 'hand-mode',
+    p?.sheets && 'mobile-sheets',
+    p?.pullClose && 'pull-close',
+    p?.stickySave && 'sticky-save',
     'density-' + (p?.density || 'normal'),
     'text-' + (p?.font || 'normal'),
     'palette-' + (p?.palette || 'classic'),
@@ -104,6 +117,7 @@ export function PrefSwitch({ name }: { name: SwitchKey }) {
       <input
         disabled={busy}
         type="checkbox"
+        data-instant
         checked={!!user.prefs?.[name]}
         onChange={(e) => act({ op: 'pref', key: name, val: e.target.checked })}
       />
@@ -241,6 +255,26 @@ export function PreferencesDialog({ kind }: { kind: Page }) {
             </section>
           </>
         )}
+        {kind === 'mobile' && (
+          <>
+            <section>
+              <PrefSwitch name="oneHand" />
+              <small>בנייד, מצב יד אחת מעביר את הניווט, ההוספה וההגדרות לתחתית המסך.</small>
+              {!prefs?.oneHand && <PrefSwitch name="bottomNav" />}
+            </section>
+            <section>
+              <PrefSwitch name="sheets" />
+              <PrefSwitch name="stickySave" />
+              <PrefSwitch name="pullClose" />
+              <small>בסגירה בגרירת הכותרת למטה תמיד תופיע אזהרה אם יש שינויים בטופס.</small>
+            </section>
+            <section>
+              <PrefSwitch name="guardEdits" />
+              <PrefSwitch name="keepScroll" />
+              <small>אפשרויות אלו חלות גם במחשב.</small>
+            </section>
+          </>
+        )}
         {kind === 'tablePrefs' && (
           <>
             <section>
@@ -312,6 +346,7 @@ export function SettingsHome() {
         [titles.home, { kind: 'home' }, 'פתיחה ברכה סדר גרף יומי שבועי חודשי'],
         [titles.tablePrefs, { kind: 'tablePrefs' }, 'צפיפות כותרות גלילה החלקה ריווח'],
         [titles.appearance, { kind: 'appearance' }, 'גודל כתב גופן נגישות'],
+        [titles.mobile, { kind: 'mobile' }, 'נייד מקלדת ניווט חלונות אגודל מחוות שמירה ביטול הגנה'],
       ],
     ],
     [

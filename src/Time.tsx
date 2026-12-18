@@ -1,7 +1,7 @@
 import { PrefSwitch } from './Preferences'
 import { useState } from 'react'
 import { Clock3, Target, Check, Coffee } from 'lucide-react'
-import { Badge, Dialog, useLife } from './common'
+import { Badge, Dialog, LeaveButton, useLife } from './common'
 import { timed, clock, pad, sum, range, type Activity, type Stats } from '../model.ts'
 export function TimeSettings() {
   const { user, open, busy, act } = useLife()
@@ -34,10 +34,10 @@ export function TimeSettings() {
         }}
       >
         <section>
-          <button type="button" onClick={() => open({ kind: 'timeGoals' })} className="text-btn">
+          <LeaveButton type="button" onClick={() => open({ kind: 'timeGoals' })} className="text-btn">
             <Target size={18} />
             הגדרת יעדי זמן לפעילויות
-          </button>
+          </LeaveButton>
           <small>אפשר לבחור דקות ליום או לשבוע לכל פעילות עם סטופר.</small>
         </section>
         <section>

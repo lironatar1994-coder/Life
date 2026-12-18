@@ -1,0 +1,121 @@
+nav .hand-action,
+nav .short-label {
+  display: none;
+}
+.leave-prompt {
+  width: min(370px, 92vw);
+}
+.leave-prompt h2 {
+  font-size: 20px;
+  text-align: center;
+}
+.leave-prompt .text-btn {
+  min-height: 42px;
+}
+.empty-start p {
+  font-size: 17px;
+  color: var(--ink);
+}
+@media (max-width: 700px) {
+  .nav-bottom {
+    --nav-gap: 62px;
+    padding-bottom: calc(var(--nav-gap) + env(safe-area-inset-bottom));
+  }
+  html:has(.nav-bottom) {
+    scroll-padding-bottom: calc(75px + env(safe-area-inset-bottom));
+  }
+  .nav-bottom .top-inner {
+    padding-block: 9px;
+  }
+  .nav-bottom nav {
+    position: fixed;
+    z-index: 6;
+    inset-inline: 0;
+    bottom: 0;
+    height: calc(var(--nav-gap) + env(safe-area-inset-bottom));
+    padding-bottom: env(safe-area-inset-bottom);
+    border-top: 1px solid var(--line);
+    box-shadow: 0 -4px 22px #1a2a610a;
+    background: var(--paper);
+  }
+  .nav-bottom nav button {
+    flex-direction: column;
+    gap: 4px;
+    font-size: 14px;
+    line-height: 1.2;
+  }
+  .nav-bottom nav button[aria-current]::after {
+    inset: 0 20% auto;
+    border-radius: 0 0 4px 4px;
+  }
+  .nav-bottom :is(.toast, .reminder-banner) {
+    bottom: calc(12px + var(--nav-gap) + env(safe-area-inset-bottom));
+  }
+  .hand-mode .account :is(.gear, .rule),
+  .hand-mode .main-actions .add,
+  .hand-mode nav .long-label {
+    display: none;
+  }
+  .hand-mode nav .hand-action {
+    display: flex;
+  }
+  .hand-mode nav .short-label {
+    display: inline;
+  }
+  .hand-mode nav button {
+    font-size: clamp(12px, 3.44vw, 15px);
+    min-width: 0;
+    white-space: nowrap;
+  }
+  .hand-mode nav .add-mobile {
+    color: var(--brand);
+  }
+  .mobile-sheets dialog:not(.leave-prompt),
+  .sticky-save dialog.typing {
+    position: fixed;
+    inset: auto 0 0;
+    margin: 0 auto;
+    width: min(100%, 540px);
+    max-width: 100%;
+    max-height: min(93dvh, var(--usable, 100dvh));
+    border-radius: 24px 24px 0 0;
+  }
+  .mobile-sheets dialog:not(.leave-prompt) .dialog-box {
+    padding-bottom: calc(18px + env(safe-area-inset-bottom));
+  }
+  .pull-close .dialog-head {
+    position: relative;
+    padding-top: 13px;
+    margin-top: -7px;
+    user-select: none;
+    touch-action: none;
+    cursor: grab;
+  }
+  .pull-close .dialog-head:before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    margin: auto;
+    width: 42px;
+    height: 5px;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--muted) 48%, var(--paper));
+  }
+  .sticky-save dialog.typing {
+    bottom: var(--keyboard, 0px);
+    border-radius: 16px 16px 0 0;
+  }
+  .sticky-save dialog:has(form) {
+    scroll-padding-block: 15px calc(80px + env(safe-area-inset-bottom));
+  }
+  .sticky-save form.form > button.primary:not([type='button']) {
+    position: sticky;
+    z-index: 2;
+    flex-shrink: 0;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    box-shadow:
+      0 0 0 7px var(--paper),
+      0 7px 0 7px var(--paper),
+      0 -9px 19px 1px #23366524;
+  }
+}

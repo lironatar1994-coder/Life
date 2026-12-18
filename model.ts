@@ -75,6 +75,13 @@ export const switches = [
   'extendTimer',
   'highlightRun',
   'finishChoice',
+  'oneHand',
+  'bottomNav',
+  'sheets',
+  'pullClose',
+  'stickySave',
+  'guardEdits',
+  'keepScroll',
 ] as const
 export type Preferences = Partial<
   Record<(typeof switches)[number], boolean> & {

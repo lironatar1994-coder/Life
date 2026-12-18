@@ -426,6 +426,9 @@
   .wide-touch .weekly tbody th:first-child {
     grid-column: 1/6;
   }
+  .wide-touch .weekly .hide-actions tbody th:first-child {
+    grid-column: 1/-1;
+  }
   .wide-touch .weekly tr > .tools .row-actions {
     justify-content: end;
   }
@@ -440,6 +443,7 @@
   }
   .wide-touch .weekly .activity-text {
     display: flex;
+    flex: 1;
     align-items: center;
     gap: 10px;
   }
@@ -447,8 +451,8 @@
     flex-shrink: 0;
   }
   .wide-touch .weekly .activity-text strong {
-    flex-shrink: 0;
-    max-width: 70%;
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
   .wide-touch .weekly tbody tr {
     border-bottom: 1px solid var(--line);

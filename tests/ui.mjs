@@ -403,6 +403,60 @@ try {
   await wait('.density-roomy .weekly')
   assert.equal(await page.locator('.chart').count(), 0)
   console.log('Settings search, density and home preset persisted')
+  await dimensions(360, 650)
+  await click('הגדרות')
+  await click('נייד ונגישות')
+  for (const name of [
+    'מצב יד אחת',
+    'פתיחת חלונות מלמטה',
+    'שמירה ליד המקלדת',
+    'סגירה בהחלקה למטה',
+    'הגנה על שינויים שלא נשמרו',
+    'שמירת מיקום הגלילה',
+  ]) {
+    await modal.getByRole('checkbox', { name, exact: true }).click()
+    await modal.getByRole('checkbox', { name, checked: true, disabled: false }).waitFor()
+  }
+  await click('סיום', modal)
+  await waitClose()
+  await page.reload()
+  await wait('.hand-mode .weekly')
+  assert.equal(await page.locator('nav button:visible').count(), 5)
+  const navBar = await page.locator('nav').boundingBox()
+  assert.equal(navBar.y + navBar.height, 650)
+  await click('הוספת פעילות')
+  const box = await modal.boundingBox()
+  assert.equal(box.y + box.height, 650)
+  await field('name').fill('טיוטה לבדיקה')
+  await page.keyboard.press('Escape')
+  await click('המשך עריכה')
+  assert.equal(await field('name').inputValue(), 'טיוטה לבדיקה')
+  const handle = await page.locator('.dialog-head').boundingBox()
+  await page.mouse.move(handle.x + handle.width / 2, handle.y + 6)
+  await page.mouse.down()
+  await page.mouse.move(handle.x + handle.width / 2, handle.y + 94, { steps: 6 })
+  await page.mouse.up()
+  await click('יציאה ללא שמירה')
+  await waitClose()
+  await click('הגדרות')
+  await click('תצוגת הטבלה')
+  for (const name of ['שטח לחיצה מוגדל בטבלה', 'הסתרת כפתורי הפעולה בשורות']) {
+    await modal.getByRole('checkbox', { name, exact: true }).click()
+    await modal.getByRole('checkbox', { name, checked: true, disabled: false }).waitFor()
+  }
+  await click('סיום', modal)
+  await waitClose()
+  await dimensions(320, 600)
+  const firstRow = page.locator('tbody tr').first().locator('td:visible')
+  assert.equal(await firstRow.count(), 7)
+  assert.equal(
+    await firstRow.evaluateAll((cells) => new Set(cells.map((x) => x.getBoundingClientRect().top)).size),
+    1,
+  )
+  await dimensions(1280, 800)
+  assert.equal(await page.locator('nav button:visible').count(), 3)
+  assert.equal(await button('הגדרות').count(), 1)
+  console.log('One-handed navigation, sheets, edit protection, drag dismissal and desktop fallback OK')
   assert.deepEqual(errors, [])
   console.log('16 widths and browser error checks OK')
 } finally {

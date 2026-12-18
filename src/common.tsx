@@ -1,4 +1,12 @@
-import { createContext, useContext, useEffect, useRef, type ReactNode } from 'react'
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from 'react'
 import {
   BriefcaseBusiness,
   BookOpen,
@@ -66,7 +74,7 @@ export type Modal =
   | { kind: 'quick'; id: string; day: string }
   | { kind: 'taps' | 'finishTimer' }
   | { kind: 'taskEdit'; id: string }
-  | { kind: 'appearance' | 'home' | 'feedback' | 'tablePrefs' }
+  | { kind: 'appearance' | 'home' | 'feedback' | 'tablePrefs' | 'mobile' }
   | { kind: 'device' | 'daily' | 'rest' | 'timeSettings' | 'timeGoals' }
   | { kind: 'extras' | 'order' | 'weekly' | 'reminders' }
   | { kind: 'layout' | 'selectCounter' | 'tools' }
@@ -174,6 +182,50 @@ export function PeriodBar() {
     </div>
   )
 }
+// Date and editor changes can replace a form without first closing its dialog.
+export const DraftContext = createContext((go: () => void) => go())
+
+export function LeaveButton({
+  onClick,
+  ...props
+}: Omit<ComponentProps<'button'>, 'onClick'> & { onClick: () => void }) {
+  const leave = useContext(DraftContext)
+  return <button type="button" {...props} onClick={() => leave(onClick)} />
+}
+
+function LeavePrompt({ stay, leave }: { stay: () => void; leave: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    const prompt = ref.current!
+    prompt.showModal()
+    return () => prompt.close()
+  }, [])
+  return (
+    <dialog
+      ref={ref}
+      className="leave-prompt"
+      aria-labelledby="leave-title"
+      onCancel={(e) => {
+        e.preventDefault()
+        stay()
+      }}
+      onClick={(e) => {
+        if (e.target === ref.current) stay()
+      }}
+    >
+      <div className="dialog-box form">
+        <h2 id="leave-title">יש שינויים שלא נשמרו</h2>
+        <button className="primary" onClick={stay}>
+          המשך עריכה
+        </button>
+        <button className="text-btn center" onClick={leave}>
+          יציאה ללא שמירה
+        </button>
+      </div>
+    </dialog>
+  )
+}
+
 export function Dialog({
   title,
   close,
@@ -183,45 +235,132 @@ export function Dialog({
   close: () => void
   children: ReactNode
 }) {
-  const { formError } = useLife()
+  const { formError, user } = useLife()
+  const p = user.prefs
   const ref = useRef<HTMLDialogElement>(null)
+  const start = useRef<{ x: number; y: number; id: number } | null>(null)
+  const dirty = useRef(false)
+  const [pending, ask] = useState<(() => void) | null>(null)
+  const requestLeave = (go: () => void, swipe = false) => {
+    if (dirty.current && (swipe || p?.guardEdits)) ask(() => go)
+    else go()
+  }
+  const dismiss = () => requestLeave(close)
+  const restore = useRef(p?.keepScroll)
   useEffect(() => {
     const d = ref.current!
+    const y = window.scrollY
     document.documentElement.style.scrollbarGutter =
       window.innerWidth > document.documentElement.clientWidth ? 'stable' : 'auto'
     d.showModal()
     return () => {
       d.close()
       document.documentElement.style.scrollbarGutter = ''
+      if (restore.current) window.scrollTo({ top: y, behavior: 'instant' })
     }
   }, [])
+  useEffect(() => {
+    if (!p?.stickySave) return
+    const d = ref.current!
+    const viewport = window.visualViewport
+    if (!viewport) return
+    const update = () => {
+      const keyboard =
+        viewport.scale === 1 ? Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop) : 0
+      d.style.setProperty('--usable', viewport.scale === 1 ? viewport.height + 'px' : '100dvh')
+      d.style.setProperty('--keyboard', keyboard + 'px')
+      d.classList.toggle('typing', keyboard > 64)
+      const field = document.activeElement
+      if (
+        keyboard > 64 &&
+        field instanceof HTMLElement &&
+        d.contains(field) &&
+        field.matches('input,textarea,select')
+      ) {
+        field.scrollIntoView({ block: 'nearest', behavior: 'instant' })
+      }
+    }
+    update()
+    viewport.addEventListener('resize', update)
+    viewport.addEventListener('scroll', update)
+    return () => {
+      viewport.removeEventListener('resize', update)
+      viewport.removeEventListener('scroll', update)
+      d.classList.remove('typing')
+    }
+  }, [p?.stickySave])
   return (
-    <dialog
-      ref={ref}
-      aria-labelledby="dialog-heading"
-      onCancel={(e) => {
-        e.preventDefault()
-        close()
-      }}
-      onClick={(e) => {
-        if (e.target === ref.current) close()
-      }}
-    >
-      <div className="dialog-box">
-        <div className="dialog-head">
-          <h2 id="dialog-heading">{title}</h2>
-          <button className="icon" onClick={close} aria-label="סגירה">
-            <X />
-          </button>
+    <>
+      <dialog
+        ref={ref}
+        aria-labelledby="dialog-heading"
+        onChangeCapture={(e) => {
+          const t = e.target
+          if (t instanceof HTMLElement && t.closest('form,.timer-save') && !t.hasAttribute('data-instant'))
+            dirty.current = true
+        }}
+        onClickCapture={(e) => {
+          if (!(e.target instanceof Element)) return
+          if (e.target.closest('form button[aria-pressed],.ratings section button,button[data-edit]'))
+            dirty.current = true
+        }}
+        onCancel={(e) => {
+          e.preventDefault()
+          dismiss()
+        }}
+        onClick={(e) => {
+          if (e.target === ref.current) dismiss()
+        }}
+      >
+        <div className="dialog-box">
+          <div
+            className="dialog-head"
+            onPointerDown={(e) => {
+              if (
+                !p?.pullClose ||
+                !e.isPrimary ||
+                e.button !== 0 ||
+                (e.target as Element).closest('button') ||
+                !window.matchMedia('(max-width:700px)').matches
+              )
+                return
+              start.current = { x: e.clientX, y: e.clientY, id: e.pointerId }
+              e.currentTarget.setPointerCapture(e.pointerId)
+            }}
+            onPointerUp={(e) => {
+              const point = start.current
+              if (!point || point.id !== e.pointerId) return
+              start.current = null
+              const dy = e.clientY - point.y
+              if (dy > 64 && dy > 1.4 * Math.abs(e.clientX - point.x)) requestLeave(close, true)
+            }}
+            onPointerCancel={() => {
+              start.current = null
+            }}
+          >
+            <h2 id="dialog-heading">{title}</h2>
+            <button className="icon" onClick={dismiss} aria-label="סגירה">
+              <X />
+            </button>
+          </div>
+          <DraftContext.Provider value={requestLeave}>{children}</DraftContext.Provider>
+          {formError && (
+            <p className="error" role="alert">
+              {formError}
+            </p>
+          )}
         </div>
-        {children}
-        {formError && (
-          <p className="error" role="alert">
-            {formError}
-          </p>
-        )}
-      </div>
-    </dialog>
+      </dialog>
+      {pending && (
+        <LeavePrompt
+          stay={() => ask(null)}
+          leave={() => {
+            ask(null)
+            pending()
+          }}
+        />
+      )}
+    </>
   )
 }
 export const brand = (

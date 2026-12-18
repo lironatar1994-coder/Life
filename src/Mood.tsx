@@ -11,7 +11,7 @@ import {
   ChevronLeft,
   ChevronRight,
 } from 'lucide-react'
-import { Dialog, shortDate, useLife } from './common'
+import { Dialog, LeaveButton, shortDate, useLife } from './common'
 import { addDays, dateOf, range, shortDays } from '../model.ts'
 
 const faces = [Frown, Annoyed, Meh, Smile, Laugh]
@@ -49,28 +49,28 @@ export function Mood({ day }: { day: string }) {
     <Dialog title="מצב רוח ואנרגיה" close={() => open(null)}>
       <div className="ratings">
         <div className="rating-nav">
-          <button className="icon" aria-label="שבוע אחורה" onClick={() => choose(addDays(day, -7))}>
+          <LeaveButton className="icon" aria-label="שבוע אחורה" onClick={() => choose(addDays(day, -7))}>
             <ChevronRight />
-          </button>
+          </LeaveButton>
           <b>
             {day === today ? 'היום · ' : ''}
             {shortDate(day)} {day.slice(0, 4)}
           </b>
-          <button
+          <LeaveButton
             className="icon"
             aria-label="שבוע קדימה"
             disabled={days[6] >= today}
             onClick={() => choose(addDays(day, 7) > today ? today : addDays(day, 7))}
           >
             <ChevronLeft />
-          </button>
+          </LeaveButton>
         </div>
         <div className="rating-days">
           {days.map((k) => {
             const item = user.ratings?.[k]
             const Face = item ? faces[item.mood - 1] : null
             return (
-              <button
+              <LeaveButton
                 key={k}
                 aria-label={
                   shortDate(k) + (item ? ' · מצב רוח ' + item.mood + ' · אנרגיה ' + item.energy : '')
@@ -84,7 +84,7 @@ export function Mood({ day }: { day: string }) {
                 <i>
                   <i style={{ width: (item ? item.energy * 20 : 0) + '%' }} />
                 </i>
-              </button>
+              </LeaveButton>
             )
           })}
         </div>

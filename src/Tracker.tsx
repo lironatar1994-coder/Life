@@ -422,6 +422,7 @@ function Grid() {
   const duration = (id: string) => (weeklyTotal ? sum(days.map((d) => stats.time(id, d))) : stats.time(id, k))
   const [showAll, show] = useState(false)
   const focus = user.features?.focus && k === today
+  const hasActive = user.activities.some((a) => !a.archived)
   useEffect(() => show(false), [user.features?.focus, today])
   const activities =
     focus && !showAll
@@ -592,7 +593,20 @@ function Grid() {
           </tfoot>
         )}
       </table>
-      {!activities.length && (
+      {!activities.length && !hasActive && (
+        <div className="empty empty-start">
+          <p>אחרי מה נעקוב היום?</p>
+          <button className="primary" onClick={() => open({ kind: 'activity' })}>
+            הוספת פעילות ראשונה
+          </button>
+          {!!user.activities.length && (
+            <button className="text-btn" onClick={() => open({ kind: 'manage' })}>
+              החזרה מהארכיון
+            </button>
+          )}
+        </div>
+      )}
+      {!activities.length && hasActive && (
         <div className="empty">
           {focus && !showAll
             ? 'אין עוד פעילויות להיום'

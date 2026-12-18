@@ -276,11 +276,11 @@ export function TaskEdit({ id }: { id: string }) {
             <input type="date" value={day} min={today} onChange={(e) => setDay(e.target.value)} />
           </label>
           <div className="pair">
-            <button type="button" className="text-btn" onClick={() => setDay(addDays(today, 1))}>
+            <button type="button" data-edit className="text-btn" onClick={() => setDay(addDays(today, 1))}>
               <CalendarClock size={17} />
               דחייה למחר
             </button>
-            <button type="button" className="text-btn" onClick={() => setDay('')}>
+            <button type="button" data-edit className="text-btn" onClick={() => setDay('')}>
               הצגה היום
             </button>
           </div>
