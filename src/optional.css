@@ -29,6 +29,99 @@
     height: 27px;
   }
 }
+.mood-button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #fff0cf;
+  color: #ba6500;
+}
+.mood-button:hover {
+  background: #ffe2a4;
+}
+.ratings {
+  display: grid;
+  gap: 18px;
+}
+.rating-nav,
+.ratings h3,
+.rating-days,
+.ratings section > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+}
+.ratings h3 {
+  font-size: 16px;
+  margin-bottom: 8px;
+}
+.ratings h3 small {
+  font-size: 14px;
+  color: var(--brand);
+  font-weight: 500;
+}
+.rating-days button,
+.ratings section button {
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  gap: 5px;
+  font-size: 13px;
+  flex: 1;
+  min-width: 0;
+  padding: 8px 0;
+  background: var(--bg);
+  color: #5b6887;
+}
+.rating-days button {
+  font-size: 12px;
+  letter-spacing: -0.2px;
+}
+.rating-days span {
+  height: 18px;
+}
+.rating-days i {
+  background: #dde4f3;
+  border-radius: 4px;
+  width: 70%;
+  height: 4px;
+  display: block;
+}
+.rating-days i i {
+  background: var(--brand);
+}
+.ratings button[aria-pressed='true'] {
+  color: var(--brand);
+  box-shadow: inset 0 0 0 1.5px var(--brand);
+  background: var(--wash);
+  font-weight: 650;
+}
+.ratings button:disabled {
+  opacity: 0.45;
+}
+.ratings section:first-of-type button[aria-pressed='true'] {
+  color: #9c5600;
+  background: #fff3d5;
+  box-shadow: inset 0 0 0 1.5px #eca932;
+}
+@media (max-width: 420px) {
+  .rating-days {
+    gap: 2px;
+  }
+  .rating-days button {
+    font-size: 11px;
+  }
+  .mood-button {
+    width: 28px;
+    height: 28px;
+  }
+  .mood-button svg {
+    width: 20px;
+  }
+}
 .extras section {
   padding-block: 12px;
 }

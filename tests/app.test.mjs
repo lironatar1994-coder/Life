@@ -22,6 +22,19 @@ const time = new Date(2026, 11, 18, 23, 59, 50).getTime()
 const today = keyOf(new Date(time))
 const tomorrow = '2026-12-19'
 const apply = (u, op, sec, props = {}) => mutate(u, { op, ...props }, time + sec * 1000)
+test('ratings are opt-in and removable without changing activity logs', () => {
+  const u = fresh('test', today)
+  const rating = { day: today, mood: 4, energy: 2 }
+  assert.throws(() => apply(u, 'rating', 0, rating))
+  apply(u, 'feature', 0, { key: 'mood', enabled: true })
+  apply(u, 'rating', 0, rating)
+  assert.equal(u.ratings[today].energy, 2)
+  assert.throws(() => apply(u, 'rating', 0, { ...rating, mood: 6 }))
+  assert.throws(() => apply(u, 'rating', 0, { ...rating, day: tomorrow }))
+  apply(u, 'rating', 0, { day: today, remove: true })
+  assert.deepEqual(u.ratings, {})
+  assert.deepEqual(u.log, {})
+})
 test('weekly targets skip rest days and cap credit', () => {
   const u = fresh('test', '2026-12-01')
   const a = u.activities[4]

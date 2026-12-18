@@ -50,9 +50,10 @@ export type Activity = {
 }
 export type Entry = { reps?: number; done: boolean; note: string; book: string; page: string; ms: number }
 export type Timer = { id: string; start: number | null; parts: Record<string, number> }
-export const featureNames = ['order', 'weekly'] as const
+export const featureNames = ['order', 'weekly', 'mood'] as const
 export type Feature = (typeof featureNames)[number]
 export type Life = {
+  ratings?: Record<string, { mood: number; energy: number }>
   features?: Partial<Record<Feature, boolean>>
   layout?: Layout
   counterId?: string

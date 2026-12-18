@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { CalendarRange, GripVertical, ArrowUp, ArrowDown, ArrowLeft, ListOrdered } from 'lucide-react'
+import { Smile, CalendarRange, GripVertical, ArrowUp, ArrowDown, ArrowLeft, ListOrdered } from 'lucide-react'
 import { Badge, Dialog, useLife } from './common'
 import { weeklyTarget, type Feature } from '../model.ts'
 
@@ -9,10 +9,11 @@ const features = {
     name: 'יעדים שבועיים גמישים',
     hint: 'בחירת מספר ימי פעילות בלי לקבוע באילו ימים',
   },
+  mood: { icon: Smile, name: 'מצב רוח ואנרגיה', hint: 'דירוג יומי בלחיצה על הסמל ליד הכותרת' },
   order: { icon: ListOrdered, name: 'סידור פעילויות', hint: 'גרירה או הזזה בחצים לפי סדר עדיפות' },
 }
 export function Extras() {
-  const { user, open, act, busy } = useLife()
+  const { user, open, act, busy, today } = useLife()
   const enabled = user.features ?? {}
   return (
     <Dialog title="תוספות אישיות" close={() => open(null)}>
@@ -38,6 +39,12 @@ export function Extras() {
               {enabled[key] && key === 'weekly' && (
                 <button className="text-btn" onClick={() => open({ kind: 'weekly' })}>
                   בחירת יעדים
+                  <ArrowLeft size={15} />
+                </button>
+              )}
+              {enabled[key] && key === 'mood' && (
+                <button className="text-btn" onClick={() => open({ kind: 'mood', day: today })}>
+                  דירוג והיסטוריה
                   <ArrowLeft size={15} />
                 </button>
               )}

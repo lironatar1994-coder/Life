@@ -56,6 +56,23 @@ export function mutate(data, body, now) {
       data.features[body.key] = body.enabled
       return
     }
+    case 'rating': {
+      check(
+        data.features?.mood &&
+          typeof day === 'string' &&
+          day >= '1900-01-01' &&
+          day <= today &&
+          keyOf(dateOf(day)) === day,
+      )
+      data.ratings ??= {}
+      if (body.remove === true) delete data.ratings[day]
+      else {
+        const { mood, energy } = body
+        check([mood, energy].every((n) => Number.isInteger(n) && n >= 1 && n <= 5))
+        data.ratings[day] = { mood, energy }
+      }
+      return
+    }
     case 'weekly': {
       const entries = body.targets
       check(data.features?.weekly && Array.isArray(entries))

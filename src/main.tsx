@@ -21,6 +21,7 @@ import './extras.css'
 import './responsive.css'
 import './personal.css'
 import './optional.css'
+import { MoodButton } from './Mood'
 import { defaultLayout, keyOf, partsAt, statsFor, sum, type Account, type Period } from '../model.ts'
 import {
   brand,
@@ -266,7 +267,11 @@ function App() {
               {view === 'track' ? (
                 <>
                   <span>{guest ? 'היום שלי' : 'שלום ' + user.name}</span>
-                  <img src={import.meta.env.BASE_URL + 'sun.svg'} alt="" />
+                  {user.features?.mood ? (
+                    <MoodButton />
+                  ) : (
+                    <img src={import.meta.env.BASE_URL + 'sun.svg'} alt="" />
+                  )}
                 </>
               ) : view === 'stats' ? (
                 'סטטיסטיקה'
