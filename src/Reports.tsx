@@ -1,6 +1,6 @@
 import { Insights } from './Measurements'
 import { Fragment, useState } from 'react'
-import { CheckCheck, ChevronLeft, Clock3, NotebookPen, Search, Timer } from 'lucide-react'
+import { CheckCheck, ChevronLeft, Clock3, NotebookPen, Search, Timer, ListFilter, X } from 'lucide-react'
 import {
   addDays,
   defaultLayout,
@@ -18,6 +18,7 @@ import { Badge, readableTime, fullDate, PeriodBar, useLife } from './common'
 
 export function Reports() {
   const { user, today, stats, period, anchor, setDate, open } = useLife()
+  const rhythm = !user.prefs?.classicView && !user.prefs?.previousLook
   const days = range(anchor, period)
   const [mode, setMode] = useState((user.layout ?? defaultLayout).graph)
   const progressMode = mode === 'progress'
@@ -29,6 +30,11 @@ export function Reports() {
   const heights = progressMode ? progress.map((p) => ratio(p.done, p.count)) : totals
   const max = progressMode ? 100 : Math.max(...totals, 1)
   const textAt = (i: number) => (progressMode ? heights[i] + '%' : clock(totals[i]))
+  const barLabel = (i: number) => {
+    if (progressMode) return textAt(i)
+    if (totals[i] > 0 && totals[i] < 60000) return '<1′'
+    return clock(totals[i]).slice(0, -3)
+  }
   const rows = user.activities
     .map((a) => ({
       a,
@@ -93,7 +99,13 @@ export function Reports() {
                     aria-label={fullDate(k) + ' ' + textAt(i)}
                   >
                     <span className="plot">
-                      <i style={{ height: (heights[i] / max) * 100 + '%' }} />
+                      <i style={{ height: (heights[i] / max) * 100 + '%' }}>
+                        {rhythm && period === 'week' && k <= today && (
+                          <bdi aria-hidden="true" dir="ltr">
+                            {barLabel(i)}
+                          </bdi>
+                        )}
+                      </i>
                     </span>
                     <span>
                       {period === 'week' ? shortDays[dateOf(k).getDay()] : i % 5 === 0 ? i + 1 : ' '}
@@ -178,6 +190,7 @@ function donut(rows: { a: { color: string }; ms: number }[], total: number) {
 export function Journal() {
   const { user, open, today } = useLife()
   const grouped = !user.prefs?.classicView && !user.prefs?.flatJournal
+  const compact = !user.prefs?.classicView && !user.prefs?.previousLook
   const yesterday = addDays(today, -1)
   const [filter, setFilter] = useState('')
   const [search, setSearch] = useState('')
@@ -214,19 +227,30 @@ export function Journal() {
             aria-label="חיפוש ביומן"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="חיפוש בפעילויות ובהערות"
+            placeholder={compact ? 'חיפוש ביומן' : 'חיפוש בפעילויות ובהערות'}
           />
         </label>
-        <select value={filter} aria-label="סינון לפי פעילות" onChange={(e) => setFilter(e.target.value)}>
-          <option value="">כל הפעילויות</option>
-          {!!user.notes?.length && <option value="general">הערות כלליות</option>}
-          {user.activities.map((a) => (
-            <option key={a.id} value={a.id}>
-              {a.name}
-            </option>
-          ))}
-        </select>
+        <div className="kc-filter-control" title="סינון לפי פעילות">
+          {compact && <ListFilter size={19} />}
+          <select value={filter} aria-label="סינון לפי פעילות" onChange={(e) => setFilter(e.target.value)}>
+            <option value="">כל הפעילויות</option>
+            {!!user.notes?.length && <option value="general">הערות כלליות</option>}
+            {user.activities.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
+      {filter && compact && (
+        <button className="kc-clear-filter" aria-label="הסרת סינון לפי פעילות" onClick={() => setFilter('')}>
+          <span>
+            {filter === 'general' ? 'הערות כלליות' : user.activities.find((a) => a.id === filter)?.name}
+          </span>
+          <X size={15} />
+        </button>
+      )}
       {[...memos, ...notes]
         .sort((a, b) => b.day.localeCompare(a.day))
         .map((row, index, entries) => {

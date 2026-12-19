@@ -34,6 +34,7 @@ import './plans.css'
 import { CleanHome } from './CleanHome'
 import './clean.css'
 import './easy.css'
+import './rhythm.css'
 import { addTarget, addLabels, YesterdayHint } from './Instant'
 import { initialPeriod, visualClasses } from './Preferences'
 import { prepareFeedback, feedback } from './feedback'
@@ -667,6 +668,7 @@ function App() {
           playClasses(user, today) +
           (modern
             ? ' kc-shell' +
+              (user.prefs?.previousLook ? '' : ' kc-rhythm') +
               (user.prefs?.sheets === undefined ? ' mobile-sheets' : '') +
               (user.prefs?.topNavigation && !user.prefs?.oneHand ? ' kc-nav-top' : '') +
               (user.prefs?.oneHand ? ' kc-thumb' : '') +

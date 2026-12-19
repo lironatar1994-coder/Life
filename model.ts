@@ -104,6 +104,8 @@ export const switches = [
   'dayCheers',
   'fullToasts',
   'classicView',
+  'previousLook',
+  'ringStrip',
   'hideWeekStrip',
   'hideDayProgress',
   'hideRowDetails',
@@ -335,6 +337,8 @@ export const prefGroups = {
     'hideSample',
 
     'classicView',
+    'previousLook',
+    'ringStrip',
     'hideWeekStrip',
     'hideDayProgress',
     'hideRowDetails',

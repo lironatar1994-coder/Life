@@ -1,3 +1,4 @@
+import { WeekLine } from './WeekLine'
 import { useState } from 'react'
 import {
   UserRound,
@@ -61,6 +62,8 @@ export const names: Record<SwitchKey, string> = {
   dayCheers: 'חגיגה קטנה בהשלמת היום',
   fullToasts: 'הודעות הצלחה צפות',
   classicView: 'ממשק קלאסי',
+  previousLook: 'העיצוב הקודם',
+  ringStrip: 'טבעות במקום גרף שבועי',
   hideWeekStrip: 'הסתרת שורת הימים',
   hideDayProgress: 'הסתרת סיכום ההשלמות',
   hideRowDetails: 'הסתרת הערות בשורות',
@@ -300,6 +303,9 @@ export function HomeSample() {
     <div className="kc-sample" role="img" aria-label="דוגמה חיה למסך היום">
       {!p?.hideWeekStrip && (
         <div className="sample-days">
+          {!p?.previousLook && !p?.ringStrip && (
+            <WeekLine rates={[0.4, 0.95, 0.67, null, null, null, null]} />
+          )}
           {['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'].map((v, i) => (
             <span key={v} className={i === 2 ? 'selected' : ''}>
               {v}
@@ -384,11 +390,12 @@ export function InterfaceOptions() {
     <Dialog title="ממשק קצב" close={() => open(null)}>
       <div className="customize category-view kc-options">
         <HomeSample />
+        {!p?.classicView && <PrefSwitch name="previousLook" />}
         <PrefSwitch name="classicView" />
         <small>
           {p?.classicView
-            ? 'הממשק הקודם פעיל. כיבוי יחזיר את התצוגה החדשה.'
-            : 'התצוגה החדשה פעילה. אפשר לעבור לממשק הקודם בלי לשנות את היומן.'}
+            ? 'הממשק הקלאסי פעיל. כיבוי יחזיר את מסך היום.'
+            : 'שינוי העיצוב שומר על הפעילויות ועל היומן.'}
         </small>
         <Picker name="start" />
         {!p?.classicView && (
@@ -396,6 +403,7 @@ export function InterfaceOptions() {
             <details open className="adv">
               <summary>היום והטבלה</summary>
               <PrefSwitch name="hideWeekStrip" />
+              {!p?.previousLook && !p?.hideWeekStrip && <PrefSwitch name="ringStrip" />}
               <PrefSwitch name="hideDayProgress" />
               <PrefSwitch name="hideDailyTotal" />
               <PrefSwitch name="showActivityIcons" />

@@ -101,7 +101,7 @@ function sections(user: Account): Record<SectionId, Link[]> {
         'הממשק החדש והקלאסי',
         { kind: 'interface' },
         'ממשק קצב טבעות שבוע אופקי עיצוב מראה',
-        user.prefs?.classicView ? 'קלאסי' : 'חדש',
+        user.prefs?.classicView ? 'קלאסי' : user.prefs?.previousLook ? 'קודם' : 'חדש',
       ],
       [
         'התאמת המסך',
@@ -210,6 +210,8 @@ const related: Record<string, string[]> = {
   ],
   phoneHome: ['נייד חדש', 'כפתור פלוס באמצע', 'עיצוב חדש', 'פחות עומס'],
   runs: ['פירוט זמן', 'היסטוריית מדידות', 'סטופרים נפרדים'],
+  previousLook: ['עיצוב ישן', 'מראה קודם', 'ממשק קודם'],
+  ringStrip: ['תאריכים', 'קו התקדמות', 'שורת הימים'],
   fastAdd: ['הפלוס', 'הוספה מהירה', 'כפתור פלוס'],
   quietHours: ['להשתיק', 'שקט בלילה', 'בלי התראות בלילה'],
   guardEdits: ['לא לאבד שינויים', 'יציאה בלי שמירה'],
@@ -317,7 +319,7 @@ export function SettingsHub({ initial = '' }: { initial?: string }) {
         disabled={busy}
         onClick={() => (manage ? pin(title) : open(areaTarget(id)))}
       >
-        <span className="area-symbol">
+        <span className="area-symbol" data-area={id}>
           <Icon size={20} />
         </span>
         <span>
@@ -563,6 +565,7 @@ export function SettingsCategory({ id }: { id: SectionId }) {
               </>
             ) : (
               <>
+                <PrefSwitch name="previousLook" />
                 <Picker name="start" />
                 <details className="adv">
                   <summary>אפשרויות נוספות</summary>

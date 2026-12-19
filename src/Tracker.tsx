@@ -1111,7 +1111,7 @@ export function Grid({ simple = false, pendingOnly }: { simple?: boolean; pendin
                   <td key={d} className={week ? getClass(d) : ''}>
                     {d <= today && count > 0 ? (
                       <div className="complete">
-                        <b dir="ltr">
+                        <b dir="ltr" data-long={count >= 10 ? true : undefined}>
                           {done}
                           <span>/{count}</span>
                         </b>
@@ -1190,8 +1190,14 @@ export function Month() {
           <button
             key={k}
             className={k === today ? 'now' : k > today ? 'later' : ''}
+            data-complete={simple && count > 0 && done === count && k <= today ? true : undefined}
             onClick={() => setDate(k, 'day')}
-            style={i === 0 ? { gridColumnStart: dateOf(k).getDay() + 1 } : undefined}
+            style={{
+              gridColumnStart: i === 0 ? dateOf(k).getDay() + 1 : undefined,
+              ...(simple && !user.prefs?.previousLook && count && k <= today
+                ? { '--kc-completed': Math.round((22 * done) / count) + '%' }
+                : {}),
+            }}
             aria-label={
               fullDate(k) +
               (simple && k <= today ? ' · ' + done + ' מתוך ' + count + ' · ' + clock(stats.total(k)) : '')
@@ -1200,7 +1206,7 @@ export function Month() {
             <strong>{i + 1}</strong>
             {k <= today && (count > 0 || stats.total(k) > 0) && (
               <>
-                <span dir="ltr">
+                <span dir="ltr" data-long={count >= 10 ? true : undefined}>
                   {done}/{count}
                 </span>
                 {!simple && <small dir="ltr">{clock(stats.total(k))}</small>}

@@ -1,3 +1,4 @@
+import { WeekLine, markerHeight } from './WeekLine'
 import { useState, useRef, type ButtonHTMLAttributes, type ComponentProps } from 'react'
 import {
   Sunrise,
@@ -12,6 +13,8 @@ import {
   Sparkles,
   UserRound,
   Settings2,
+  ListFilter,
+  List,
 } from 'lucide-react'
 import { Context, Dialog, useLife, readableTime, caption, fullDate, hebrewDate, type View } from './common'
 import {
@@ -21,6 +24,7 @@ import {
   range,
   shift,
   shortDays,
+  weekdays,
   tableName,
   blockOrders,
   defaultLayout,
@@ -80,6 +84,29 @@ function Guest() {
   )
 }
 function SunMark() {
+  const { user } = useLife()
+  if (!user.prefs?.previousLook)
+    return (
+      <svg className="kc-dawn" width="38" height="34" viewBox="0 0 38 34" fill="none" aria-hidden="true">
+        <circle cx="22" cy="16" r="9.5" fill="#ffb536" />
+        <path
+          d="M22 1.8v2.6M22 27.6v2.6M7.8 16h2.6M33.6 16h2.6M12 6l1.9 1.9M30.1 24.1 32 26M32 6l-1.9 1.9"
+          stroke="#f69b23"
+          strokeWidth="2.2"
+          strokeLinecap="round"
+        />
+        <path
+          d="M6 31a5.4 5.4 0 0 1-.4-10.8 7.7 7.7 0 0 1 15-.3 5.6 5.6 0 1 1 2 11.1z"
+          fill="#b9d6ff"
+          stroke="var(--paper)"
+          strokeWidth="2.2"
+        />
+        <path
+          d="M2 27.8a5.4 5.4 0 0 0 4 2.1h16.8a4.5 4.5 0 0 0 4.2-3.8c-6.3 2-14 2.8-25 1.7"
+          fill="#94baff"
+        />
+      </svg>
+    )
   return (
     <svg
       className="kc-sun"
@@ -99,8 +126,56 @@ function SunMark() {
     </svg>
   )
 }
+function WeekPath() {
+  const { anchor, today, setDate, stats } = useLife()
+  const days = range(anchor, 'week').map((day, i) => {
+    const { count, done } = stats.progress(day)
+    const value = day <= today && count ? done / count : null
+    const label =
+      fullDate(day) + (day > today ? '' : count ? ' · ' + done + ' מתוך ' + count : ' · אין יעד יומי')
+    return { day, i, label, value }
+  })
+  const connected = days.some((d, index) => index > 0 && d.value !== null && days[index - 1].value !== null)
+  return (
+    <div
+      className="kc-strip kc-path"
+      role="group"
+      aria-label="ימי השבוע"
+      aria-description={connected ? 'גובה הנקודות מציין את שיעור ההשלמה בכל יום' : undefined}
+    >
+      {connected && <WeekLine rates={days.map((d) => d.value)} />}
+      {days.map(({ day, i, value, label }) => (
+        <button
+          key={day}
+          className="kc-date-point"
+          aria-label={label}
+          title={label}
+          aria-current={day === anchor ? 'date' : undefined}
+          disabled={day > today && anchor <= today}
+          onClick={() => setDate(day, 'day')}
+        >
+          <span className="short">{shortDays[i]}</span>
+          <span className="long">{weekdays[i]}</span>
+          <b>{dateOf(day).getDate()}</b>
+          {connected ? (
+            <span className="kc-stem" aria-hidden="true">
+              {value !== null && <i style={{ height: markerHeight(value) }} />}
+            </span>
+          ) : (
+            value !== null && (
+              <span className="kc-solo" aria-hidden="true">
+                <i style={{ width: value * 100 + '%' }} />
+              </span>
+            )
+          )}
+        </button>
+      ))}
+    </div>
+  )
+}
 function DayStrip() {
-  const { anchor, stats, setDate, today } = useLife()
+  const { anchor, stats, setDate, today, user } = useLife()
+  if (!user.prefs?.previousLook && !user.prefs?.ringStrip) return <WeekPath />
   return (
     <div className="kc-strip" role="group" aria-label="ימי השבוע">
       {range(anchor, 'week').map((k, i) => {
@@ -198,27 +273,21 @@ function Heading({ view, success }: Pick<Props, 'view' | 'success'>) {
   const track = view === 'track',
     day = track && period === 'day'
   const current = range(anchor, period).includes(today)
-  const title =
-    view === 'stats'
-      ? 'נתונים'
-      : view === 'journal'
-        ? 'יומן'
-        : period === 'week'
-          ? current
-            ? 'השבוע'
-            : 'שבוע'
-          : period === 'month'
-            ? 'חודש'
-            : current
-              ? p?.showGreeting && !p?.hideHello
-                ? 'שלום ' + user.name
-                : 'היום'
-              : dateOf(anchor).toLocaleDateString('he-IL', { weekday: 'long' })
+  function headingTitle() {
+    if (view === 'stats') return 'נתונים'
+    if (view === 'journal') return 'יומן'
+    if (!day && !p?.previousLook) return 'טבלה'
+    if (period === 'week') return current ? 'השבוע' : 'שבוע'
+    if (period === 'month') return 'חודש'
+    if (!current) return dateOf(anchor).toLocaleDateString('he-IL', { weekday: 'long' })
+    return p?.showGreeting && !p?.hideHello ? 'שלום ' + user.name : 'היום'
+  }
+  const title = headingTitle()
   const date =
     track && period !== 'day'
       ? caption(anchor, period)
       : dateOf(track ? anchor : today).toLocaleDateString('he-IL', {
-          weekday: 'long',
+          weekday: day && !current && !p?.previousLook ? undefined : 'long',
           day: 'numeric',
           month: 'long',
         })
@@ -247,17 +316,33 @@ function Heading({ view, success }: Pick<Props, 'view' | 'success'>) {
                 date
               )}
               {!success && hebrew ? ' · ' + hebrewDate(anchor) : ''}
+              {!success && !p?.previousLook && <ChevronDown size={14} />}
             </button>
           ) : view === 'journal' ? (
             <span className="kc-date">הערות ועמודים</span>
           ) : null)}
       </div>
-      {track && !day && (
-        <button className="kc-pill" onClick={() => setDate(anchor, period === 'month' ? 'week' : 'month')}>
-          {period === 'month' ? 'שבוע' : 'חודש'}
-          <ChevronDown size={15} />
+      {track && !day && !current && !p?.previousLook && (
+        <button className="kc-back" onClick={() => setDate(today, 'day')}>
+          חזרה להיום
         </button>
       )}
+      {track &&
+        !day &&
+        (!p?.previousLook ? (
+          <div className="kc-range segments" role="group" aria-label="תצוגת הטבלה">
+            {(['week', 'month'] as const).map((option) => (
+              <button key={option} aria-pressed={period === option} onClick={() => setDate(anchor, option)}>
+                {option === 'week' ? 'שבוע' : 'חודש'}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <button className="kc-pill" onClick={() => setDate(anchor, period === 'month' ? 'week' : 'month')}>
+            {period === 'month' ? 'שבוע' : 'חודש'}
+            <ChevronDown size={15} />
+          </button>
+        ))}
       <div className="kc-actions">
         <Guest />
         <Profile />
@@ -266,7 +351,8 @@ function Heading({ view, success }: Pick<Props, 'view' | 'success'>) {
   )
 }
 function TableHeader({ pending, toggle }: { pending?: boolean; toggle: () => void }) {
-  const { user, plan, open, anchor, period, stats, today } = useLife()
+  const { user, plan, open, anchor, period, stats, today, setDate } = useLife()
+  const browse = period !== 'day' && !user.prefs?.previousLook
   const { done, count } = stats.progress(anchor)
   const left = period === 'day' && pending !== undefined ? remaining(user, anchor).length : 0
   const finished = user.prefs?.dayCheers && count > 0 && !left && anchor === today
@@ -296,6 +382,15 @@ function TableHeader({ pending, toggle }: { pending?: boolean; toggle: () => voi
           <Sparkles size={17} />
         </button>
       )}
+      {browse && (
+        <button
+          className="kc-browse"
+          aria-label="לתקופה הקודמת"
+          onClick={() => setDate(shift(anchor, period, -1))}
+        >
+          <ChevronRight size={18} />
+        </button>
+      )}
       {!user.prefs?.hideDayProgress &&
         (pending === undefined || (!pending && !count && !left) ? (
           <span aria-live="polite">{amount}</span>
@@ -309,8 +404,19 @@ function TableHeader({ pending, toggle }: { pending?: boolean; toggle: () => voi
           >
             {finished && <Sparkles className="kc-success" size={16} />}
             <span aria-live="polite">{label}</span>
+            {!user.prefs?.previousLook &&
+              (pending ? <List size={16} /> : left > 0 && <ListFilter size={16} />)}
           </button>
         ))}
+      {browse && (
+        <button
+          className="kc-browse"
+          aria-label="לתקופה הבאה"
+          onClick={() => setDate(shift(anchor, period, 1))}
+        >
+          <ChevronLeft size={18} />
+        </button>
+      )}
     </div>
   )
 }
@@ -346,7 +452,7 @@ function Board() {
       }}
     >
       {day && !p?.hideWeekStrip && <DayStrip />}
-      {(!range(anchor, period).includes(today) || period === 'month') && (
+      {(day || p?.previousLook) && (!range(anchor, period).includes(today) || period === 'month') && (
         <div className="kc-period">
           <button
             className="icon"
@@ -378,6 +484,7 @@ function Board() {
           <Timer size={17} />
           {p?.preciseTotal ? clock(total) : readableTime(total)}
           {anchor === today ? ' היום' : ''}
+          {!p?.previousLook && <ChevronLeft size={15} />}
         </button>
       )}
     </section>
