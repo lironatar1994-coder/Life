@@ -33,6 +33,7 @@ import './refine.css'
 import './plans.css'
 import { CleanHome } from './CleanHome'
 import './clean.css'
+import './easy.css'
 import { addTarget, addLabels, YesterdayHint } from './Instant'
 import { initialPeriod, visualClasses } from './Preferences'
 import { prepareFeedback, feedback } from './feedback'
@@ -51,6 +52,7 @@ import {
   defaultLayout,
   dayAt,
   partsAt,
+  remaining,
   statsFor,
   sum,
   type Account,
@@ -420,9 +422,32 @@ function App() {
         !!(user?.prefs?.quietUI || (user?.prefs?.phoneHome && currentScreen() === 'phone' && !level)) &&
         body.op === 'tick' &&
         !payload.connection?.conflict
-      if ((!quiet && message && (!fx || (detail && !minimal))) || undo)
+      const completedToday = (u: Account) => {
+        const { count, done } = statsFor(u, {}).progress(today)
+        return !!count && done === count && remaining(u, today).length === 0
+      }
+      const celebrateDay =
+        payload.user &&
+        user?.prefs?.dayCheers &&
+        !user.prefs.classicView &&
+        level !== 'quiet' &&
+        !fx &&
+        (body.op === 'stop' || (['tick', 'entry'].includes(String(body.op)) && body.day === today)) &&
+        !completedToday(user) &&
+        completedToday(payload.user)
+      if (celebrateDay || (!quiet && message && (!fx || (detail && !minimal))) || undo)
         toast({
-          message: quiet || fx ? '' : minimal ? (body.done ? 'הושלם' : 'עודכן') : message || 'השינוי נשמר',
+          message: celebrateDay
+            ? 'כל הכבוד, סיימת להיום!'
+            : quiet || fx
+              ? undo && body.op === 'tick' && body.reps !== undefined
+                ? String(body.reps) + ' מתוך ' + (user?.activities.find((a) => a.id === body.id)?.goal || 1)
+                : ''
+              : minimal
+                ? body.done
+                  ? 'הושלם'
+                  : 'עודכן'
+                : message || 'השינוי נשמר',
           error: false,
           detail: quiet || minimal ? undefined : detail,
           brief: minimal,
@@ -482,6 +507,7 @@ function App() {
     }
   }
   function go(v: View, p: Period = v === 'track' ? initialPeriod(user) : 'week', day: string = today) {
+    if (!user?.prefs?.classicView && !notice?.error && !notice?.undo) toast(null)
     setBuild(null)
     setView(v)
     setDate(day, p, v === 'track')
@@ -509,6 +535,21 @@ function App() {
   }
   const guest = !user.username
   const modern = !user.prefs?.classicView
+  const inlineSuccess =
+    modern &&
+    !user.prefs?.fullToasts &&
+    notice &&
+    !notice.error &&
+    !notice.detail &&
+    !notice.undo &&
+    !build &&
+    !modal &&
+    view === 'track' &&
+    !user.prefs?.hideDate &&
+    window.scrollY < 40 &&
+    notice.message.length <= 26
+      ? notice.message
+      : null
   const phoneHome = user.prefs?.phoneHome
   const members = selectedPlan ? boardRows(user, selectedPlan) : []
   const plan = members.some((a) => !a.archived) ? selectedPlan : null
@@ -627,7 +668,8 @@ function App() {
           (modern
             ? ' kc-shell' +
               (user.prefs?.sheets === undefined ? ' mobile-sheets' : '') +
-              (user.prefs?.topNavigation ? ' kc-nav-top' : '') +
+              (user.prefs?.topNavigation && !user.prefs?.oneHand ? ' kc-nav-top' : '') +
+              (user.prefs?.oneHand ? ' kc-thumb' : '') +
               (user.prefs?.squareMarks ? ' kc-square' : '')
             : '')
         }
@@ -635,6 +677,8 @@ function App() {
         {gain && !modal && gameOn(user) && <GainFX key={gain.time} gain={gain} />}
         {modern ? (
           <CleanHome
+            key={user.uid}
+            success={inlineSuccess}
             view={view}
             scope={{ user: scoped, stats: tableStats }}
             addProps={addProps}
@@ -825,7 +869,7 @@ function App() {
         {!modal && alertKey && ack !== alertKey && <TimerPrompt close={() => setAck(alertKey)} />}
         {modal && <Dialogs modal={modal} key={JSON.stringify(modal)} />}
         {!build && !modal && !notice && user.features?.reminders && <ReminderBanner key={user.uid} />}
-        {notice && (
+        {notice && !inlineSuccess && (
           <div className={'toast' + (notice.error ? ' danger' : '')} role="status">
             {notice.error ? <CircleAlert /> : <Check />}
             {notice.message && <span>{notice.message}</span>}

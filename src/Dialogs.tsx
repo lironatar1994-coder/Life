@@ -24,6 +24,9 @@ import { useContext, useState, type FormEvent, type ReactNode } from 'react'
 import {
   Archive,
   Check,
+  BookOpen,
+  Minus,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Clock3,
@@ -237,8 +240,15 @@ function Detail({ id, day, close }: { id: string; day: string; close: Close }) {
   const trackingNow = !!activeTimer(user, id)
   const [error, setError] = useState('')
   const [prior] = useState(() => autofill(user, id, day, e))
-  const isBook = !!prior.book || a.icon === 'study' || a.icon === 'read' || !!(e.book || e.page)
+  const isBook =
+    !!(prior.book || prior.page || e.book || e.page) ||
+    a.icon === 'read' ||
+    (a.icon === 'study' && (!clean || user.prefs?.fullEntry || /לימוד|לקרוא|ספר|תורה/.test(a.name)))
   const [book, setBook] = useState(isBook)
+  const quick = clean && !user.prefs?.fullEntry
+  const workout = quick && a.icon === 'weight'
+  const [expanded, expand] = useState(false)
+  const [bookName, rename] = useState(prior.book || '')
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const fields = Object.fromEntries(new FormData(event.currentTarget))
@@ -277,6 +287,217 @@ function Detail({ id, day, close }: { id: string; day: string; close: Close }) {
       close()
     }
   }
+  const recordFields = (
+    <div className="record-top">
+      {counted(a) ? (
+        <div className={quick ? 'kc-stepper' : 'entry-actions'}>
+          {quick && (
+            <button
+              type="button"
+              data-edit
+              aria-label="הוספת יחידה"
+              disabled={reps >= 999999}
+              onClick={() => setReps(reps + 1)}
+            >
+              <Plus />
+            </button>
+          )}
+          <label>
+            {a.unit || 'פעמים'} מתוך {a.goal}
+            <input
+              type="number"
+              required
+              min={0}
+              max={999999}
+              value={reps}
+              onChange={(e) => setReps(+e.target.value)}
+            />
+          </label>
+          {quick && (
+            <button
+              type="button"
+              data-edit
+              aria-label="הפחתת יחידה"
+              disabled={!reps}
+              onClick={() => setReps(reps - 1)}
+            >
+              <Minus />
+            </button>
+          )}
+        </div>
+      ) : (
+        <label className="tick">
+          <input type="checkbox" checked={done} onChange={(e) => setDone(e.target.checked)} />
+          הושלם
+        </label>
+      )}
+      {(timed(a) || !!e.ms) && (
+        <button
+          type="button"
+          className="text-btn"
+          onClick={() => {
+            if (quick && book) expand(true)
+            if (clean && !editTime && minutes !== '' && Number(minutes) !== Math.floor(e.ms / 60000))
+              setDuration(clock(+minutes * 60000))
+            if (clean && editTime) setMinutes(String(Math.floor(e.ms / 60000)))
+            setEditTime(!editTime)
+          }}
+          disabled={trackingNow}
+          aria-label="עריכת זמן"
+        >
+          <Clock3 size={17} />
+          <b dir="ltr">{clock(stats.time(id, day))}</b>
+          {!trackingNow && <Pencil size={14} />}
+        </button>
+      )}
+    </div>
+  )
+  const preciseFields = (
+    <>
+      {' '}
+      {editTime && (
+        <label>
+          זמן כולל ליום הזה (שעות, דקות, שניות)
+          <input
+            dir="ltr"
+            value={duration}
+            onChange={(e) => {
+              setError('')
+              setDuration(e.target.value)
+            }}
+            maxLength={8}
+          />
+          {error && <span className="error">{error}</span>}
+        </label>
+      )}
+    </>
+  )
+  const distanceField = (
+    <>
+      {' '}
+      {(a.distance || !!e.km) && (
+        <label>
+          מרחק בק״מ
+          <input
+            type="number"
+            inputMode="decimal"
+            min="0"
+            max="99999"
+            step="0.001"
+            name="km"
+            placeholder="0"
+            defaultValue={e.km || ''}
+          />
+        </label>
+      )}
+    </>
+  )
+  const bookField = (
+    <label>
+      ספר או נושא
+      <input
+        name="book"
+        value={bookName}
+        onChange={(e) => rename(e.target.value)}
+        maxLength={160}
+        placeholder="שם הספר"
+      />
+    </label>
+  )
+  const pageField = (
+    <label>
+      עד איזה עמוד הגעת?
+      <input
+        name="page"
+        autoComplete="off"
+        data-initial={quick && isBook && !user.prefs?.manualFocus ? 'page' : undefined}
+        defaultValue={prior.page}
+        maxLength={100}
+        placeholder="למשל 32–40"
+      />
+    </label>
+  )
+  const bookFields = (
+    <>
+      {' '}
+      {book ? (
+        <div className="pair">
+          <label>
+            ספר או נושא
+            <input name="book" defaultValue={prior.book} maxLength={160} placeholder="שם הספר" />
+          </label>
+          <label>
+            עמוד או פרק
+            <input name="page" defaultValue={prior.page} maxLength={100} placeholder="למשל 32–40" />
+          </label>
+        </div>
+      ) : (
+        <button className="text-btn" type="button" onClick={() => setBook(true)}>
+          <Plus size={16} />
+          הוספת ספר ועמוד
+        </button>
+      )}
+    </>
+  )
+  const noteField = (
+    <label>
+      {workout ? 'מה עשית באימון?' : clean ? 'הערה' : book ? 'סיכום והערות' : 'הערות'}
+      <textarea
+        name="note"
+        rows={clean ? 3 : 4}
+        defaultValue={prior.note}
+        maxLength={4000}
+        placeholder={book ? 'נקודות שחשוב לי לזכור…' : 'מה עשיתי היום?'}
+      />
+    </label>
+  )
+  const minuteField = (
+    <>
+      {' '}
+      {clean && !editTime && !trackingNow && (timed(a) || e.ms > 0) && (
+        <label>
+          {workout ? 'משך האימון בדקות' : 'דקות שנמדדו'}
+          <input
+            type="number"
+            min="0"
+            max="1440"
+            value={minutes}
+            onChange={(e) => setMinutes(e.target.value)}
+          />
+        </label>
+      )}
+    </>
+  )
+  const actions = (
+    <div className={clean ? 'kc-extra-actions' : 'entry-actions'}>
+      {clean && day === today && (
+        <details className="kc-entry-date">
+          <summary>שינוי תאריך</summary>
+          <EntryDate day={day} id={id} />
+        </details>
+      )}
+      {clean && day === today && !a.archived && timed(a) && (
+        <LeaveButton
+          type="button"
+          className="text-btn center"
+          onClick={() => {
+            if (user.timer?.id === id) return open({ kind: 'fullWatch' })
+            close()
+            play(id)
+          }}
+        >
+          <Clock3 size={17} />
+          {user.timer?.id === id ? 'מדידה פעילה' : 'מדידה'}
+        </LeaveButton>
+      )}
+      {!a.archived && (
+        <LeaveButton type="button" className="text-btn center" onClick={() => open({ kind: 'activity', id })}>
+          <Settings2 size={17} />
+          {clean ? 'עריכה' : 'עריכת הפעילות'}
+        </LeaveButton>
+      )}
+    </div>
+  )
   return (
     <Dialog
       title={
@@ -288,7 +509,7 @@ function Detail({ id, day, close }: { id: string; day: string; close: Close }) {
       close={close}
     >
       <form
-        className={clean ? 'form kc-detail' : 'form'}
+        className={quick ? 'form kc-detail kc-brief' : clean ? 'form kc-detail' : 'form'}
         data-draft={user.prefs?.drafts ? draftKey(user, day, id) : undefined}
         onSubmit={submit}
         onInput={(event) => {
@@ -331,146 +552,90 @@ function Detail({ id, day, close }: { id: string; day: string; close: Close }) {
         {(user.features?.continue || user.shortcuts?.some((x) => x.id === id && x.action === 'entry')) && (
           <Previous id={id} day={day} />
         )}
-        <div className="record-top">
-          {counted(a) ? (
-            <label>
-              {a.unit || 'פעמים'} מתוך {a.goal}
-              <input
-                type="number"
-                required
-                min={0}
-                max={999999}
-                value={reps}
-                onChange={(e) => setReps(+e.target.value)}
-              />
-            </label>
-          ) : (
-            <label className="tick">
-              <input type="checkbox" checked={done} onChange={(e) => setDone(e.target.checked)} />
-              הושלם
-            </label>
-          )}
-          {(timed(a) || !!e.ms) && (
-            <button
-              type="button"
-              className="text-btn"
-              onClick={() => {
-                if (clean && !editTime && minutes !== '' && Number(minutes) !== Math.floor(e.ms / 60000))
-                  setDuration(clock(+minutes * 60000))
-                if (clean && editTime) setMinutes(String(Math.floor(e.ms / 60000)))
-                setEditTime(!editTime)
-              }}
-              disabled={trackingNow}
-              aria-label="עריכת זמן"
+        {quick ? (
+          <>
+            {book && (
+              <>
+                {prior.book ? (
+                  <button
+                    className="kc-book"
+                    type="button"
+                    onClick={(e) => {
+                      const form = e.currentTarget.form
+                      expand(true)
+                      requestAnimationFrame(() =>
+                        form?.querySelector<HTMLInputElement>('input[name="book"]')?.focus(),
+                      )
+                    }}
+                  >
+                    <BookOpen size={20} />
+                    {bookName || 'ספר או נושא'}
+                    <Pencil size={15} />
+                  </button>
+                ) : (
+                  bookField
+                )}
+                {pageField}
+              </>
+            )}
+            {(!book || counted(a)) && recordFields}
+            {!book && (
+              <>
+                {preciseFields}
+                {minuteField}
+              </>
+            )}
+            {distanceField}
+            {noteField}
+            <details
+              className="kc-more"
+              open={expanded}
+              onToggle={(e) => expand(e.currentTarget.open)}
+              onInvalidCapture={(e) => (e.currentTarget.open = true)}
             >
-              <Clock3 size={17} />
-              <b dir="ltr">{clock(stats.time(id, day))}</b>
-              {!trackingNow && <Pencil size={14} />}
-            </button>
-          )}
-        </div>
-        {editTime && (
-          <label>
-            זמן כולל ליום הזה (שעות, דקות, שניות)
-            <input
-              dir="ltr"
-              value={duration}
-              onChange={(e) => {
-                setError('')
-                setDuration(e.target.value)
-              }}
-              maxLength={8}
-            />
-            {error && <span className="error">{error}</span>}
-          </label>
-        )}
-        {(a.distance || !!e.km) && (
-          <label>
-            מרחק בק״מ
-            <input
-              type="number"
-              inputMode="decimal"
-              min="0"
-              max="99999"
-              step="0.001"
-              name="km"
-              placeholder="0"
-              defaultValue={e.km || ''}
-            />
-          </label>
-        )}
-        {book ? (
-          <div className="pair">
-            <label>
-              ספר או נושא
-              <input name="book" defaultValue={prior.book} maxLength={160} placeholder="שם הספר" />
-            </label>
-            <label>
-              עמוד או פרק
-              <input name="page" defaultValue={prior.page} maxLength={100} placeholder="למשל 32–40" />
-            </label>
-          </div>
-        ) : (
-          <button className="text-btn" type="button" onClick={() => setBook(true)}>
-            <Plus size={16} />
-            הוספת ספר ועמוד
-          </button>
-        )}
-        <label>
-          {clean ? 'הערה' : book ? 'סיכום והערות' : 'הערות'}
-          <textarea
-            name="note"
-            rows={clean ? 3 : 4}
-            defaultValue={prior.note}
-            maxLength={4000}
-            placeholder={book ? 'נקודות שחשוב לי לזכור…' : 'מה עשיתי היום?'}
-          />
-        </label>
-        {clean && !editTime && !trackingNow && (timed(a) || e.ms > 0) && (
-          <label>
-            דקות שנמדדו
-            <input
-              type="number"
-              min="0"
-              max="1440"
-              value={minutes}
-              onChange={(e) => setMinutes(e.target.value)}
-            />
-          </label>
-        )}
-        <Save>שמירה</Save>
-        <div className={clean ? 'kc-extra-actions' : 'entry-actions'}>
-          {clean && day === today && (
-            <details className="kc-entry-date">
-              <summary>שינוי תאריך</summary>
-              <EntryDate day={day} id={id} />
+              <summary>
+                {book ? 'זמן ופרטי הספר' : 'אפשרויות נוספות'}
+                <ChevronDown size={16} />
+              </summary>
+              <div className="form">
+                {book && (
+                  <>
+                    {prior.book && bookField}
+                    {!counted(a) && recordFields}
+                    {preciseFields}
+                    {minuteField}
+                  </>
+                )}
+                {!book && (
+                  <button
+                    type="button"
+                    className="text-btn"
+                    onClick={() => {
+                      setBook(true)
+                      expand(false)
+                    }}
+                  >
+                    <Plus size={16} />
+                    הוספת ספר ועמוד
+                  </button>
+                )}
+                {actions}
+              </div>
             </details>
-          )}
-          {clean && day === today && !a.archived && timed(a) && (
-            <LeaveButton
-              type="button"
-              className="text-btn center"
-              onClick={() => {
-                if (user.timer?.id === id) return open({ kind: 'fullWatch' })
-                close()
-                play(id)
-              }}
-            >
-              <Clock3 size={17} />
-              {user.timer?.id === id ? 'מדידה פעילה' : 'מדידה'}
-            </LeaveButton>
-          )}
-          {!a.archived && (
-            <LeaveButton
-              type="button"
-              className="text-btn center"
-              onClick={() => open({ kind: 'activity', id })}
-            >
-              <Settings2 size={17} />
-              {clean ? 'עריכה' : 'עריכת הפעילות'}
-            </LeaveButton>
-          )}
-        </div>
+            <Save>שמירה</Save>
+          </>
+        ) : (
+          <>
+            {recordFields}
+            {preciseFields}
+            {distanceField}
+            {bookFields}
+            {noteField}
+            {minuteField}
+            <Save>שמירה</Save>
+            {actions}
+          </>
+        )}
       </form>
     </Dialog>
   )
@@ -520,6 +685,22 @@ const colorNames = [
   'אינדיגו',
   'חול',
 ]
+const iconRules: [RegExp, Activity['icon']][] = [
+  [/שתייה|שתיה|מים|water/i, 'water'],
+  [/קריא|ספר|read|book/i, 'read'],
+  [/לימוד|ללמוד|שיעור|תורה|study/i, 'study'],
+  [/ריצה|צעדים|הליכה|ללכת|walk|run/i, 'walk'],
+  [/אימון|כושר|משקולות|ספורט|מתיחות|gym|workout/i, 'weight'],
+  [/שינה|לישון|מנוחה|sleep/i, 'rest'],
+  [/שחרית|בוקר/, 'dawn'],
+  [/מנחה|צהריים/, 'sun'],
+  [/ערבית|לילה/, 'moon'],
+  [/תכנון|כתיבה|יומן|write|plan/i, 'pen'],
+  [/קפה|coffee/i, 'coffee'],
+  [/מוזיקה|נגינה|music/i, 'music'],
+  [/עבודה|work/i, 'work'],
+  [/מדיטציה|נשימות|בריאות/, 'heart'],
+]
 function EditActivity({
   id,
   copyFrom,
@@ -533,12 +714,16 @@ function EditActivity({
 }) {
   const { user, act, open, today, plan } = useLife()
   const a = user.activities.find((x) => x.id === (id || copyFrom))
-  const [tracking, setTracking] = useState(a?.tracking ?? initial ?? 'timer')
+  const compact = !a && !user.prefs?.classicView && !user.prefs?.fullAdd
+  const [tracking, setTracking] = useState(a?.tracking ?? initial ?? (compact ? 'check' : 'timer'))
+  const [picked, pick] = useState(false)
   const [icon, setIcon] = useState<Activity['icon']>(a?.icon || 'target')
   const [color, setColor] = useState<Activity['color']>(a?.color || 'blue')
   const [days, setDays] = useState(a?.days || allDays)
   const [monthly, setMonthly] = useState(a?.monthly || 1)
-  const [schedule, setSchedule] = useState(a?.monthly ? 'month' : days.length === 7 ? 'daily' : 'week')
+  const [schedule, setSchedule] = useState(
+    a?.once ? 'once' : a?.monthly ? 'month' : days.length === 7 ? 'daily' : 'week',
+  )
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
@@ -558,19 +743,196 @@ function EditActivity({
           pinned: user.prefs?.pinRows ? form.has('pinned') : undefined,
           days: schedule === 'week' ? days : allDays,
           tracking,
-          unit: form.get('unit'),
+          unit: form.get('unit') || 'פעמים',
           goal: Number(form.get('goal') || 1),
           monthly: schedule === 'month' ? monthly : null,
+          once: schedule === 'once',
         },
         id ? 'הפעילות עודכנה' : 'הפעילות נוספה',
       )
     )
       close()
   }
+  const decoration = (
+    <>
+      {' '}
+      <div className="choices">
+        {icons
+          .filter((i, n) => user.prefs?.moreIcons || n < 16 || icon === i)
+          .map((i) => {
+            const Icon = pictures[i]
+            return (
+              <button
+                type="button"
+                key={i}
+                className="icon"
+                aria-label={iconNames[icons.indexOf(i)]}
+                aria-pressed={icon === i}
+                onClick={() => {
+                  pick(true)
+                  setIcon(i)
+                }}
+              >
+                <Icon />
+              </button>
+            )
+          })}
+      </div>
+      <div className="choices">
+        {colors
+          .filter((c, n) => user.prefs?.moreIcons || n < 8 || color === c)
+          .map((c) => (
+            <button
+              type="button"
+              key={c}
+              className={'swatch ' + c}
+              aria-label={colorNames[colors.indexOf(c)]}
+              aria-pressed={color === c}
+              onClick={() => setColor(c)}
+            >
+              {color === c && <Check />}
+            </button>
+          ))}
+      </div>
+    </>
+  )
+  const scheduleFields = (
+    <>
+      {' '}
+      <label className={compact ? 'kc-frequency' : undefined}>
+        {a && weeklyTarget(user, a, today)
+          ? 'תכנון רגיל כשהיעד הגמיש כבוי'
+          : compact
+            ? 'תדירות'
+            : 'מתי לעקוב?'}
+        <select value={schedule} onChange={(e) => setSchedule(e.target.value)}>
+          <option value="daily">כל יום</option>
+          {(!id || a?.once) && (
+            <option value="once">{id && a?.once !== today ? 'חד־פעמי · ' + a?.once : 'רק היום'}</option>
+          )}
+          <option value="week">בימים קבועים בשבוע</option>
+          <option value="month">פעם בחודש</option>
+        </select>
+      </label>
+      {schedule === 'week' && (
+        <div className="days">
+          {allDays.map((n) => (
+            <button
+              type="button"
+              key={n}
+              aria-pressed={days.includes(n)}
+              onClick={() =>
+                setDays(
+                  days.includes(n) ? (days.length > 1 ? days.filter((x) => x !== n) : days) : [...days, n],
+                )
+              }
+            >
+              {shortDays[n]}
+            </button>
+          ))}
+        </div>
+      )}
+      {schedule === 'month' && (
+        <label>
+          יום בחודש
+          <select value={monthly} onChange={(e) => setMonthly(+e.target.value)}>
+            {Array.from({ length: 31 }, (_, i) => (
+              <option key={i}>{i + 1}</option>
+            ))}
+          </select>
+          {monthly > 28 && <small>בחודש קצר הפעילות תופיע ביום האחרון.</small>}
+        </label>
+      )}
+    </>
+  )
+  const advanced = (
+    <>
+      {' '}
+      {user.prefs?.pinRows && (
+        <label className="tick">
+          נעיצה בראש הטבלה
+          <input type="checkbox" name="pinned" defaultChecked={a?.pinned} />
+        </label>
+      )}
+      {user.prefs?.groups && (
+        <label>
+          תיקייה
+          <input
+            name="folder"
+            list="folders"
+            maxLength={32}
+            defaultValue={a?.folder}
+            placeholder="למשל בריאות"
+          />
+          <datalist id="folders">
+            {[...new Set(user.activities.map((x) => x.folder).filter(Boolean))].map((f) => (
+              <option value={f} key={f} />
+            ))}
+          </datalist>
+        </label>
+      )}
+      {user.prefs?.dayParts && (
+        <label>
+          זמן ביום
+          <select name="slot" defaultValue={a?.slot || 'all'}>
+            <option value="all">כל היום</option>
+            <option value="morning">בוקר · 05–12</option>
+            <option value="noon">צהריים · 12–18</option>
+            <option value="night">ערב ולילה · 18–05</option>
+          </select>
+        </label>
+      )}
+    </>
+  )
+  const method = (
+    <>
+      {' '}
+      <div className="method">
+        <span>איך לעקוב?</span>
+        <div className="segments" role="group" aria-label="אופן המעקב">
+          {(['check', 'timer', 'count'] as const).map((v, i) => (
+            <button type="button" key={v} aria-pressed={v === tracking} onClick={() => setTracking(v)}>
+              {compact ? (
+                <>
+                  {[<Check size={16} />, <Clock3 size={16} />, <Plus size={16} />][i]}
+                  {['סימון', 'זמן', 'כמות'][i]}
+                </>
+              ) : (
+                ['סימון וי', 'סטופר', 'כמות'][i]
+              )}
+            </button>
+          ))}
+        </div>
+      </div>
+      {tracking !== 'check' && (
+        <div className={tracking === 'count' ? 'pair' : ''}>
+          <label>
+            {tracking === 'count' ? 'יעד יומי' : 'מספר פעמים ביום'}
+            <input type="number" name="goal" min={1} max={999999} required defaultValue={a?.goal || 1} />
+          </label>
+          {tracking === 'count' && (
+            <label>
+              יחידה
+              <input
+                name="unit"
+                maxLength={16}
+                defaultValue={a?.unit}
+                required={!compact}
+                placeholder={compact ? 'פעמים' : 'כוסות, עמודים…'}
+              />
+            </label>
+          )}
+        </div>
+      )}
+    </>
+  )
   return (
-    <Dialog title={copyFrom ? 'שכפול פעילות' : a ? 'עריכת פעילות' : 'הוספת פעילות'} close={close}>
-      {!a && <PlanLink />}
-      <form className="form" onSubmit={submit}>
+    <Dialog
+      title={copyFrom ? 'שכפול פעילות' : a ? 'עריכת פעילות' : compact ? 'פעילות חדשה' : 'הוספת פעילות'}
+      close={close}
+    >
+      {!a && !compact && <PlanLink />}
+      <form className={compact ? 'form kc-create' : 'form'} onSubmit={submit}>
         {!id && plan && <small>הפעילות תתווסף גם לטבלה ״{tableName(user, plan)}״</small>}
         <label>
           שם הפעילות
@@ -578,151 +940,44 @@ function EditActivity({
             <Badge item={{ icon, color }} />
             <input
               name="name"
+              data-initial={compact && !user.prefs?.manualFocus ? 'name' : undefined}
+              onChange={(event) => {
+                if (compact && !picked && !user.prefs?.manualIcons)
+                  setIcon(iconRules.find(([re]) => re.test(event.target.value))?.[1] || 'target')
+              }}
               required
               defaultValue={copyFrom ? a?.name.slice(0, 40) + ' · עותק' : a?.name}
               maxLength={48}
-              placeholder="למשל הליכה"
+              placeholder={compact ? 'למשל, מתיחות בבוקר' : 'למשל הליכה'}
             />
           </span>
         </label>
-        <div className="choices">
-          {icons
-            .filter((i, n) => user.prefs?.moreIcons || n < 16 || icon === i)
-            .map((i) => {
-              const Icon = pictures[i]
-              return (
-                <button
-                  type="button"
-                  key={i}
-                  className="icon"
-                  aria-label={iconNames[icons.indexOf(i)]}
-                  aria-pressed={icon === i}
-                  onClick={() => setIcon(i)}
-                >
-                  <Icon />
-                </button>
-              )
-            })}
-        </div>
-        <div className="choices">
-          {colors
-            .filter((c, n) => user.prefs?.moreIcons || n < 8 || color === c)
-            .map((c) => (
-              <button
-                type="button"
-                key={c}
-                className={'swatch ' + c}
-                aria-label={colorNames[colors.indexOf(c)]}
-                aria-pressed={color === c}
-                onClick={() => setColor(c)}
-              >
-                {color === c && <Check />}
-              </button>
-            ))}
-        </div>
-        <label>
-          {a && weeklyTarget(user, a, today) ? 'תכנון רגיל כשהיעד הגמיש כבוי' : 'מתי לעקוב?'}
-          <select value={schedule} onChange={(e) => setSchedule(e.target.value)}>
-            <option value="daily">כל יום</option>
-            <option value="week">בימים קבועים בשבוע</option>
-            <option value="month">פעם בחודש</option>
-          </select>
-        </label>
-        {schedule === 'week' && (
-          <div className="days">
-            {allDays.map((n) => (
-              <button
-                type="button"
-                key={n}
-                aria-pressed={days.includes(n)}
-                onClick={() =>
-                  setDays(
-                    days.includes(n) ? (days.length > 1 ? days.filter((x) => x !== n) : days) : [...days, n],
-                  )
-                }
-              >
-                {shortDays[n]}
-              </button>
-            ))}
-          </div>
-        )}
-        {schedule === 'month' && (
-          <label>
-            יום בחודש
-            <select value={monthly} onChange={(e) => setMonthly(+e.target.value)}>
-              {Array.from({ length: 31 }, (_, i) => (
-                <option key={i}>{i + 1}</option>
-              ))}
-            </select>
-            {monthly > 28 && <small>בחודש קצר הפעילות תופיע ביום האחרון.</small>}
-          </label>
-        )}
-        {user.prefs?.pinRows && (
-          <label className="tick">
-            נעיצה בראש הטבלה
-            <input type="checkbox" name="pinned" defaultChecked={a?.pinned} />
-          </label>
-        )}
-        {user.prefs?.groups && (
-          <label>
-            תיקייה
-            <input
-              name="folder"
-              list="folders"
-              maxLength={32}
-              defaultValue={a?.folder}
-              placeholder="למשל בריאות"
-            />
-            <datalist id="folders">
-              {[...new Set(user.activities.map((x) => x.folder).filter(Boolean))].map((f) => (
-                <option value={f} key={f} />
-              ))}
-            </datalist>
-          </label>
-        )}
-        {user.prefs?.dayParts && (
-          <label>
-            זמן ביום
-            <select name="slot" defaultValue={a?.slot || 'all'}>
-              <option value="all">כל היום</option>
-              <option value="morning">בוקר · 05–12</option>
-              <option value="noon">צהריים · 12–18</option>
-              <option value="night">ערב ולילה · 18–05</option>
-            </select>
-          </label>
-        )}
-        <div className="method">
-          <span>איך לעקוב?</span>
-          <div className="segments" role="group" aria-label="אופן המעקב">
-            {(['check', 'timer', 'count'] as const).map((v, i) => (
-              <button type="button" key={v} aria-pressed={v === tracking} onClick={() => setTracking(v)}>
-                {['סימון וי', 'סטופר', 'כמות'][i]}
-              </button>
-            ))}
-          </div>
-        </div>
-        {tracking !== 'check' && (
-          <div className={tracking === 'count' ? 'pair' : ''}>
-            <label>
-              {tracking === 'count' ? 'יעד יומי' : 'מספר פעמים ביום'}
-              <input type="number" name="goal" min={1} max={999999} required defaultValue={a?.goal || 1} />
-            </label>
-            {tracking === 'count' && (
-              <label>
-                יחידה
-                <input
-                  name="unit"
-                  maxLength={16}
-                  defaultValue={a?.unit}
-                  required
-                  placeholder="כוסות, עמודים…"
-                />
-              </label>
-            )}
-          </div>
+        {compact ? (
+          <>
+            {method}
+            {scheduleFields}
+            <details className="kc-more" onInvalidCapture={(ev) => (ev.currentTarget.open = true)}>
+              <summary>
+                אפשרויות נוספות
+                <ChevronDown size={16} />
+              </summary>
+              <div className="form">
+                {decoration}
+                {advanced}
+                <PlanLink />
+              </div>
+            </details>
+          </>
+        ) : (
+          <>
+            {decoration}
+            {scheduleFields}
+            {advanced}
+            {method}
+          </>
         )}
         {copyFrom && <small>יועתקו גם יעדים ושעות תזכורת. היומן החדש יתחיל ריק.</small>}
-        <Save>{id ? 'שמירת שינויים' : 'הוספת פעילות'}</Save>
+        <Save>{id ? 'שמירת שינויים' : compact ? 'הוספה' : 'הוספת פעילות'}</Save>
         {id && user.features?.duplicate && (
           <LeaveButton
             type="button"

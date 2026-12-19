@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { fresh } from '../model.ts'
+import { fresh, scheduled, quickPrefs } from '../model.ts'
 import { mutate } from '../server/actions.mjs'
 test('optional settings reject unknown values, presets preserve activity records', () => {
   const data = fresh('UI', '2026-12-18', true)
@@ -59,6 +59,46 @@ test('new and classic views can be chosen independently per device without chang
   mutate(data, { op: 'resetPrefs', key: 'home', screen: 'phone' }, now)
   for (const key of flags) assert.equal(data.screens.phone.prefs[key], undefined)
   assert.deepEqual({ log: data.log, activities: data.activities }, snapshot)
+})
+test('picking four unique quick settings is validated and independent of diary content', () => {
+  const data = fresh('Mobile', '2026-12-19', true)
+  const before = structuredClone(data.log)
+  const pick = (val) => mutate(data, { op: 'choice', key: 'quickPrefs', val }, Date.now())
+  const set = quickPrefs.slice(-4)
+  pick(set)
+  for (const invalid of [
+    [],
+    set.slice(1),
+    [...set, 'unknown'],
+    Array(4).fill('density'),
+    ['bogus', ...set.slice(1)],
+  ])
+    assert.throws(() => pick(invalid))
+  assert.deepEqual(data.options.quickPrefs, set)
+  assert.deepEqual(data.log, before)
+})
+test('a one-day activity uses the local day and does not recur next week', () => {
+  const data = fresh('Mobile', '2026-12-19')
+  const now = +new Date('2026-12-19T12:00:00')
+  const create = {
+    op: 'activity',
+    name: 'Once',
+    icon: 'sun',
+    color: 'blue',
+    tracking: 'check',
+    days: [0, 1, 2, 3, 4, 5, 6],
+    monthly: null,
+    once: true,
+  }
+  mutate(data, create, now)
+  const a = data.activities.at(-1)
+  assert.equal(scheduled(a, '2026-12-19'), true)
+  assert.equal(scheduled(a, '2026-12-26'), false)
+  mutate(data, { ...create, id: a.id }, now + 86400000)
+  assert.equal(scheduled(a, '2026-12-20'), false)
+  assert.throws(() => mutate(data, { ...create, id: a.id, monthly: 19 }, now))
+  mutate(data, { ...create, id: a.id, once: false }, now)
+  assert.equal(scheduled(a, '2026-12-26'), true)
 })
 test('per-activity actions, shortcuts, distance and task dates are scoped and checked', () => {
   const u = fresh('user', '2026-12-01')

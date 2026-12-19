@@ -880,7 +880,7 @@ html:not(.night) .kc-shell.palette-classic {
   bottom: calc(var(--kc-floor) + var(--kc-timer) + 12px);
 }
 .kc-shell .settings-sheet:has(.kc-hub.settings-hub) {
-  height: min(555px, 93dvh);
+  height: min(604px, 93dvh);
 }
 .kc-shell .kc-hub .area-symbol {
   background: none;

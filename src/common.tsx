@@ -148,6 +148,15 @@ export const Context = createContext<Session | null>(null)
 export function useLife() {
   return useContext(Context)!
 }
+export function readableTime(ms: number) {
+  if (ms < 3600000) return ms ? shortDuration(ms) : '0 דק׳'
+  const hours = Math.floor(ms / 3600000),
+    minutes = Math.floor(ms / 60000) % 60
+  return (
+    (hours === 1 ? 'שעה' : hours === 2 ? 'שעתיים' : hours + ' שעות') +
+    (minutes ? ' ו־' + minutes + ' דק׳' : '')
+  )
+}
 export function shortDuration(ms: number) {
   return ms >= 3600000
     ? clock(ms)
@@ -305,6 +314,11 @@ export function Dialog({
     document.documentElement.style.scrollbarGutter =
       window.innerWidth > document.documentElement.clientWidth ? 'stable' : 'auto'
     d.showModal()
+    const initial = d.querySelector<HTMLInputElement>('input[data-initial]')
+    if (initial) {
+      initial.focus({ preventScroll: true })
+      initial.select()
+    }
     return () => {
       d.close()
       document.documentElement.style.scrollbarGutter = ''
@@ -312,8 +326,8 @@ export function Dialog({
     }
   }, [])
   useEffect(() => {
-    if (!p?.stickySave) return
     const d = ref.current!
+    if (!p?.stickySave && !d.querySelector('.kc-create,.kc-brief')) return
     const viewport = window.visualViewport
     if (!viewport) return
     const update = () => {

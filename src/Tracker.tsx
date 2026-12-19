@@ -442,7 +442,7 @@ function Toggle({ a, k, simple = false }: { a: Activity; k: string; simple?: boo
       }}
       onClick={(ev) => {
         if (suppress.current && ev.detail) return
-        if (simple && ctx.period === 'day' && counted(a) && !a.tap && !ctx.busy) {
+        if (simple && user.prefs?.tapGoal && ctx.period === 'day' && counted(a) && !a.tap && !ctx.busy) {
           if (e.done && (previousCount.current === null || reps > goal))
             return open({ kind: 'entry', id: a.id, day: k })
           const value = e.done ? (previousCount.current ?? 0) : goal
@@ -626,7 +626,14 @@ function ActivityName({
     return 'בפעם האחרונה · ' + [last.book, pageLabel(last.page)].filter(Boolean).join(' · ')
   }, [simple, dayView, user.log, a.id, a.icon, k, today, e.book, e.page, e.note, user.prefs?.hideRowDetails])
   const text =
-    [e.km ? e.km + ' ק״מ' : '', e.book, pageLabel(e.page), e.note].filter(Boolean).join(' · ') || previousBook
+    [
+      e.km ? e.km + ' ק״מ' : '',
+      e.book,
+      pageLabel(e.page),
+      simple && (e.book || e.page) && !user.prefs?.bookNotes ? '' : e.note,
+    ]
+      .filter(Boolean)
+      .join(' · ') || previousBook
   const line = simple
     ? counted(a)
       ? repetitions(e) + ' מתוך ' + (a.goal || 1) + ' ' + (a.unit || 'פעמים')
@@ -729,6 +736,8 @@ function DailyAction({ a, day }: { a: Activity; day: string }) {
   const parallel = user.others?.some((t) => t.id === a.id)
   const showTime = () => open({ kind: user.prefs?.runs ? 'runs' : 'entry', id: a.id, day })
   const timer = timed(a) && !a.archived && day === today && (!e.done || active || parallel)
+  const again =
+    timed(a) && day === today && !a.archived && !user.prefs?.timeDetails && e.done && !active && !parallel
   const count = counted(a) && !e.done
   return (
     <div className="kc-buttons">
@@ -745,7 +754,17 @@ function DailyAction({ a, day }: { a: Activity; day: string }) {
           </span>
         </button>
       )}
-      {timer ? (
+      {again ? (
+        <button
+          className="kc-minutes kc-again"
+          disabled={busy}
+          aria-label={'מדידה נוספת · ' + a.name}
+          onClick={() => play(a.id)}
+        >
+          {time > 0 && user.layout?.summary !== false && <bdi>{shortDuration(time)}</bdi>}
+          <Play size={15} fill="currentColor" />
+        </button>
+      ) : timer ? (
         <button
           disabled={busy}
           className="kc-action kc-play"
@@ -768,7 +787,7 @@ function DailyAction({ a, day }: { a: Activity; day: string }) {
     </div>
   )
 }
-export function Grid({ simple = false }: { simple?: boolean } = {}) {
+export function Grid({ simple = false, pendingOnly }: { simple?: boolean; pendingOnly?: boolean } = {}) {
   const ctx = useLife()
   const { user, stats, today, anchor, period, setDate, open, go } = ctx
   const p = user.prefs || {}
@@ -786,16 +805,16 @@ export function Grid({ simple = false }: { simple?: boolean } = {}) {
   const weeklyTotal = week && k !== today
   const duration = (id: string) => (weeklyTotal ? sum(days.map((d) => stats.time(id, d))) : stats.time(id, k))
   const [showAll, show] = useState(false)
-  const focus = user.features?.focus && k === today
+  const focus = pendingOnly === undefined && user.features?.focus && k === today
   const hasActive = user.activities.some((a) => !a.archived)
   useEffect(() => show(false), [user.features?.focus, today])
   const scheduledRows =
-    focus && !showAll
-      ? remaining(user, today)
+    pendingOnly || (focus && !showAll)
+      ? remaining(user, k)
       : user.activities.filter((a) =>
           days.some(
             (d) =>
-              (!a.archived && week) ||
+              (!a.archived && week && !a.once) ||
               available(user, a, d) ||
               !!user.log[d]?.[a.id] ||
               (user.timer?.id === a.id && d === today),
@@ -1141,22 +1160,27 @@ export function Grid({ simple = false }: { simple?: boolean } = {}) {
       )}
       {!activities.length && hasActive && (
         <div className="empty">
-          {focus && !showAll
-            ? 'אין עוד פעילויות להיום'
+          {pendingOnly || (focus && !showAll)
+            ? k === today
+              ? 'אין עוד פעילויות להיום'
+              : 'אין עוד פעילויות ליום הזה'
             : 'אין פעילויות מתוכננות ' + (week ? 'לשבוע הזה' : 'ליום הזה')}
-          <button className="text-btn" onClick={() => open({ kind: 'manage' })}>
-            ניהול פעילויות
-          </button>
+          {!pendingOnly && (
+            <button className="text-btn" onClick={() => open({ kind: 'manage' })}>
+              ניהול פעילויות
+            </button>
+          )}
         </div>
       )}
     </div>
   )
 }
 export function Month() {
-  const { anchor, stats, today, setDate } = useLife()
+  const { user, anchor, stats, today, setDate } = useLife()
+  const simple = !user.prefs?.classicView && !user.prefs?.monthTimes
   const days = range(anchor, 'month')
   return (
-    <div className="month">
+    <div className={simple ? 'month kc-month' : 'month'}>
       {weekdays.map((d) => (
         <b key={d}>{d}</b>
       ))}
@@ -1168,7 +1192,10 @@ export function Month() {
             className={k === today ? 'now' : k > today ? 'later' : ''}
             onClick={() => setDate(k, 'day')}
             style={i === 0 ? { gridColumnStart: dateOf(k).getDay() + 1 } : undefined}
-            aria-label={fullDate(k)}
+            aria-label={
+              fullDate(k) +
+              (simple && k <= today ? ' · ' + done + ' מתוך ' + count + ' · ' + clock(stats.total(k)) : '')
+            }
           >
             <strong>{i + 1}</strong>
             {k <= today && (count > 0 || stats.total(k) > 0) && (
@@ -1176,7 +1203,7 @@ export function Month() {
                 <span dir="ltr">
                   {done}/{count}
                 </span>
-                <small dir="ltr">{clock(stats.total(k))}</small>
+                {!simple && <small dir="ltr">{clock(stats.total(k))}</small>}
               </>
             )}
           </button>

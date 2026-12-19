@@ -1,4 +1,4 @@
-import { useRef, type ButtonHTMLAttributes, type ComponentProps } from 'react'
+import { useState, useRef, type ButtonHTMLAttributes, type ComponentProps } from 'react'
 import {
   Sunrise,
   Table2,
@@ -13,8 +13,19 @@ import {
   UserRound,
   Settings2,
 } from 'lucide-react'
-import { Context, Dialog, useLife, shortDuration, caption, fullDate, hebrewDate, type View } from './common'
-import { dateOf, range, shift, shortDays, tableName, blockOrders, defaultLayout, sum } from '../model.ts'
+import { Context, Dialog, useLife, readableTime, caption, fullDate, hebrewDate, type View } from './common'
+import {
+  clock,
+  remaining,
+  dateOf,
+  range,
+  shift,
+  shortDays,
+  tableName,
+  blockOrders,
+  defaultLayout,
+  sum,
+} from '../model.ts'
 import { Tracker, Grid, Month, Stopwatch, Chart, MainTool } from './Tracker'
 import { Journal, Reports } from './Reports'
 import { ScoreBadge, TravelBar } from './Journey'
@@ -31,6 +42,7 @@ const tabs = [
 ] as const
 type Props = ComponentProps<typeof Tracker> & {
   view: View
+  success: string | null
   addProps: ButtonHTMLAttributes<HTMLButtonElement>
 }
 
@@ -180,7 +192,7 @@ export function CalendarDialog() {
     </Dialog>
   )
 }
-function Heading({ view }: { view: View }) {
+function Heading({ view, success }: Pick<Props, 'view' | 'success'>) {
   const { user, anchor, period, today, setDate, open } = useLife()
   const p = user.prefs
   const track = view === 'track',
@@ -227,8 +239,14 @@ function Heading({ view }: { view: View }) {
         {(!track || !p?.hideDate) &&
           (track ? (
             <button className="kc-date" aria-label="מעבר לתאריך" onClick={() => open({ kind: 'calendar' })}>
-              {date}
-              {hebrew ? ' · ' + hebrewDate(anchor) : ''}
+              {success ? (
+                <span className="kc-feedback" role="status">
+                  ✓ {success}
+                </span>
+              ) : (
+                date
+              )}
+              {!success && hebrew ? ' · ' + hebrewDate(anchor) : ''}
             </button>
           ) : view === 'journal' ? (
             <span className="kc-date">הערות ועמודים</span>
@@ -247,9 +265,12 @@ function Heading({ view }: { view: View }) {
     </div>
   )
 }
-function TableHeader() {
-  const { user, plan, open, anchor, period, stats } = useLife()
+function TableHeader({ pending, toggle }: { pending?: boolean; toggle: () => void }) {
+  const { user, plan, open, anchor, period, stats, today } = useLife()
   const { done, count } = stats.progress(anchor)
+  const left = period === 'day' && pending !== undefined ? remaining(user, anchor).length : 0
+  const finished = user.prefs?.dayCheers && count > 0 && !left && anchor === today
+  const label = pending ? 'הצגת הכול' : left ? 'נותרו ' + left + ' מתוך ' + (left + done) : 'הכול הושלם'
   const amount =
     period === 'day'
       ? count
@@ -275,7 +296,21 @@ function TableHeader() {
           <Sparkles size={17} />
         </button>
       )}
-      {!user.prefs?.hideDayProgress && <span aria-live="polite">{amount}</span>}
+      {!user.prefs?.hideDayProgress &&
+        (pending === undefined || (!pending && !count && !left) ? (
+          <span aria-live="polite">{amount}</span>
+        ) : (
+          <button
+            className="kc-remaining"
+            disabled={!pending && !left}
+            aria-pressed={pending}
+            onClick={toggle}
+            title={pending ? 'הצגת כל הפעילויות' : left ? 'הצגת מה שנשאר' : 'הכול הושלם'}
+          >
+            {finished && <Sparkles className="kc-success" size={16} />}
+            <span aria-live="polite">{label}</span>
+          </button>
+        ))}
     </div>
   )
 }
@@ -284,6 +319,11 @@ function Board() {
   const touch = useRef<[number, number] | null>(null)
   const p = user.prefs,
     day = period === 'day'
+  const [filter, filterBy] = useState<boolean>()
+  const pending =
+    day && anchor <= today && !p?.hideDayProgress && !p?.staticProgress
+      ? (filter ?? (!!user.features?.focus && anchor === today))
+      : undefined
   const total = stats.total(anchor)
   const detailed = period === 'week' && p?.detailedWeek
   return (
@@ -327,16 +367,17 @@ function Board() {
           </button>
         </div>
       )}
-      <TableHeader />
+      <TableHeader pending={pending} toggle={() => filterBy(!pending)} />
       {period === 'month' ? (
         <Month />
       ) : (
-        <Grid simple={!detailed} key={period + anchor + String(p?.delayDone)} />
+        <Grid pendingOnly={pending} simple={!detailed} key={period + anchor + String(p?.delayDone)} />
       )}
       {day && total > 0 && !p?.hideDailyTotal && (
         <button className="kc-total" onClick={() => go('stats', 'day', anchor)}>
           <Timer size={17} />
-          {shortDuration(total)} של פעילות{anchor === today ? ' היום' : ''}
+          {p?.preciseTotal ? clock(total) : readableTime(total)}
+          {anchor === today ? ' היום' : ''}
         </button>
       )}
     </section>
@@ -365,7 +406,7 @@ function Track({ scope }: Pick<Props, 'scope'>) {
         part === 'board'
           ? showBoard && (
               <Context.Provider key={part} value={{ ...ctx, ...scope }}>
-                <Board />
+                <Board key={period + ctx.anchor + plan + String(user.features?.focus)} />
               </Context.Provider>
             )
           : part === 'chart'
@@ -379,21 +420,25 @@ function Track({ scope }: Pick<Props, 'scope'>) {
     </div>
   )
 }
-export function CleanHome({ view, scope, addProps, build, cancel }: Props) {
+export function CleanHome({ view, scope, addProps, build, cancel, success }: Props) {
   const { user, period, go, today, anchor, connection, open } = useLife()
   const hasWatch = view === 'track' && !build && ['timer', 'countdown'].includes(visibleTool(user))
   const tab = view === 'track' ? (period === 'day' && !build ? 'today' : 'week') : view
+  const scrolls = useRef<Record<string, number>>({})
   function navigate(which: (typeof tabs)[number][0]) {
+    const save = user.prefs?.keepScroll && !build
+    if (save) scrolls.current[tab] = window.scrollY
+    const target = save && which !== tab ? scrolls.current[which] || 0 : 0
     if (which === 'week')
       go('track', 'week', tab === 'week' && period === 'week' ? today : view === 'track' ? anchor : today)
     else if (which === 'today') go('track', 'day', today)
     else go(which)
-    window.scrollTo({ top: 0, behavior: 'instant' })
+    requestAnimationFrame(() => window.scrollTo({ top: target, behavior: 'instant' }))
   }
   return (
     <>
       <main className={'kc-main' + (view === 'stats' ? ' kc-report' : '') + (build ? ' kc-building' : '')}>
-        {!build && <Heading view={view} />}
+        {!build && <Heading view={view} success={success} />}
         {(connection.offline || connection.pending > 0) && (
           <button className="network" onClick={() => open({ kind: 'device' })}>
             {connection.conflict

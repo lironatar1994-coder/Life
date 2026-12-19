@@ -85,6 +85,24 @@ export const optionValues = {
   messages: ['all', 'useful', 'quiet'],
 } as const
 export const switches = [
+  'staticProgress',
+  'preciseTotal',
+  'flatJournal',
+  'monthTimes',
+  'fullSearch',
+  'hideQuickPrefs',
+  'hideSample',
+  'tapGoal',
+  'timeDetails',
+  'bookNotes',
+  'fixedSpacing',
+  'plusRight',
+  'manualFocus',
+  'fullAdd',
+  'fullEntry',
+  'manualIcons',
+  'dayCheers',
+  'fullToasts',
   'classicView',
   'hideWeekStrip',
   'hideDayProgress',
@@ -230,6 +248,7 @@ export type Activity = {
   weeklyTargets?: Record<string, number>
   goal?: number
   monthly: number | null
+  once?: string
   since: string
   archived?: string
 }
@@ -274,7 +293,27 @@ export type Rest = { key: string; id: string; from: string; to: string }
 export const addActions = ['check', 'play', 'amount', 'note', 'minutes', 'task', 'activity'] as const
 export type AddAction = (typeof addActions)[number]
 export const allSwipe = ['none', 'check', 'play', 'note', 'amount', 'minutes'] as const
+export const quickPrefs = [
+  'hideWeekStrip',
+  'hideRowDetails',
+  'hideDailyTotal',
+  'density',
+  'hideDayProgress',
+  'hideDate',
+  'squareMarks',
+  'showActivityIcons',
+  'watchCard',
+  'dayChart',
+  'plusRight',
+  'swipe',
+  'vibrate',
+  'keepScroll',
+  'stickySave',
+  'dayCheers',
+] as const
+export type QuickPref = (typeof quickPrefs)[number]
 export type Settings = {
+  quickPrefs?: QuickPref[]
   add?: AddAction[]
   primary?: AddAction | 'menu'
   right?: (typeof allSwipe)[number]
@@ -287,6 +326,14 @@ export type Settings = {
 }
 export const prefGroups = {
   home: [
+    'staticProgress',
+    'preciseTotal',
+    'flatJournal',
+    'monthTimes',
+    'fullSearch',
+    'hideQuickPrefs',
+    'hideSample',
+
     'classicView',
     'hideWeekStrip',
     'hideDayProgress',
@@ -314,6 +361,10 @@ export const prefGroups = {
   ],
   appearance: ['palette', 'font', 'preview', 'moreIcons'],
   tablePrefs: [
+    'tapGoal',
+    'timeDetails',
+    'bookNotes',
+
     'directRows',
     'density',
     'spacious',
@@ -328,6 +379,10 @@ export const prefGroups = {
     'bare',
   ],
   mobile: [
+    'fixedSpacing',
+    'plusRight',
+    'manualFocus',
+
     'phoneHome',
     'switchSwipe',
     'oneHand',
@@ -343,7 +398,7 @@ export const prefGroups = {
     'swipeRows',
     'launch',
   ],
-  feedback: ['skipBuild', 'quietUI', 'messages', 'motion', 'vibrate', 'tones'],
+  feedback: ['dayCheers', 'fullToasts', 'skipBuild', 'quietUI', 'messages', 'motion', 'vibrate', 'tones'],
   watches: [
     'floatTimer',
     'timerEdit',
@@ -355,7 +410,7 @@ export const prefGroups = {
     'autoSwitch',
     'parallel',
   ],
-  quickAdd: ['fastAdd', 'typical', 'increments'],
+  quickAdd: ['fullAdd', 'fullEntry', 'manualIcons', 'fastAdd', 'typical', 'increments'],
   personal: ['autofill', 'yesterday', 'dayParts', 'drafts', 'pinRows', 'groups', 'sortDone', 'delayDone'],
   notifications: ['notifyActions', 'bundle', 'quietHours', 'snoozeCustom'],
   reports: ['averages', 'comparison', 'popularHours', 'records', 'heatmap', 'forecast', 'insights'],
@@ -518,6 +573,7 @@ export function shift(key: string, p: Period, direction: number) {
   return keyOf(d)
 }
 export function scheduled(a: Activity, k: string) {
+  if (a.once) return a.once === k
   const day = dateOf(k)
   if (a.monthly) {
     const last = new Date(day.getFullYear(), day.getMonth() + 1, 0).getDate()
@@ -532,7 +588,7 @@ export function weekStart(day: string) {
   return addDays(day, -dateOf(day).getDay())
 }
 export function weeklyTarget(data: Life, a: Activity, day: string) {
-  if (!data.features?.weekly || !a.weeklyTargets || (a.archived && a.archived <= day)) return 0
+  if (a.once || !data.features?.weekly || !a.weeklyTargets || (a.archived && a.archived <= day)) return 0
   const start = weekStart(day)
   const latest = Object.keys(a.weeklyTargets)
     .filter((d) => d <= start)

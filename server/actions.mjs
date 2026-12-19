@@ -24,6 +24,7 @@ import {
   allSwipe,
   displayProfile,
   displayFields,
+  quickPrefs,
   applyProfile,
   prefGroups,
   activeTimer,
@@ -411,6 +412,14 @@ export function mutate(data, body, now, operationId) {
             val.length <= 4 &&
             val.every((n) => Number.isInteger(n) && n > 0 && n <= (key === 'times' ? 1440 : 999999)),
           'יש לבחור עד ארבעה מספרים חיוביים',
+        )
+      else if (key === 'quickPrefs')
+        check(
+          Array.isArray(val) &&
+            val.length === 4 &&
+            new Set(val).size === 4 &&
+            val.every((k) => quickPrefs.includes(k)),
+          'יש לבחור ארבע הגדרות שונות',
         )
       else if (key === 'pins')
         check(
@@ -855,6 +864,10 @@ export function mutate(data, body, now, operationId) {
         }
       }
       const props = { tracking, unit, goal, name, icon, color, days: [...new Set(days)], monthly }
+      if (body.once !== undefined) {
+        check(typeof body.once === 'boolean' && (!body.once || (!monthly && (!a || a.once))))
+        props.once = body.once ? a?.once || today : undefined
+      }
       if (body.folder !== undefined) props.folder = value(body.folder, 32)
       if (body.slot !== undefined) {
         check(['all', 'morning', 'noon', 'night'].includes(body.slot))

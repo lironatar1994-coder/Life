@@ -16,6 +16,8 @@ import {
   PanelsTopLeft,
 } from 'lucide-react'
 import {
+  quickPrefs,
+  type QuickPref,
   optionValues,
   toolNames,
   type Feature,
@@ -40,6 +42,24 @@ const titles = {
   mobile: 'נייד ונגישות',
 }
 export const names: Record<SwitchKey, string> = {
+  staticProgress: 'סיכום ללא סינון',
+  preciseTotal: 'זמן יומי בשעות, דקות ושניות',
+  flatJournal: 'תאריך נפרד בכל רשומה ביומן',
+  monthTimes: 'זמנים בתצוגה החודשית',
+  fullSearch: 'כל תוצאות החיפוש מיד',
+  hideQuickPrefs: 'הסתרת ההגדרות המהירות',
+  hideSample: 'הסתרת דוגמה חיה',
+  tapGoal: 'השלמת כל היעד בלחיצה יומית',
+  timeDetails: 'פתיחת פרטים בלחיצה על הזמן',
+  bookNotes: 'הערת קריאה לצד שם הספר',
+  fixedSpacing: 'מרווחים קבועים בנייד',
+  plusRight: 'כפתור ההוספה בצד ימין',
+  manualFocus: 'פתיחת מקלדת ידנית',
+  fullAdd: 'טופס הוספה מפורט',
+  fullEntry: 'חלונית פעילות מפורטת',
+  manualIcons: 'בחירת סמל ידנית בלבד',
+  dayCheers: 'חגיגה קטנה בהשלמת היום',
+  fullToasts: 'הודעות הצלחה צפות',
   classicView: 'ממשק קלאסי',
   hideWeekStrip: 'הסתרת שורת הימים',
   hideDayProgress: 'הסתרת סיכום ההשלמות',
@@ -165,6 +185,9 @@ export function initialPeriod(user: Account | null | undefined): Period {
 }
 export function visualClasses(p?: Preferences) {
   return [
+    p?.plusRight && 'plus-right',
+    p?.fixedSpacing && 'fixed-spacing',
+    p?.fullToasts && 'floating-notices',
     p?.phoneHome && 'phone-home',
     p?.directRows && 'direct-rows',
     p?.dockWatch && 'clock-dock',
@@ -189,17 +212,45 @@ export function visualClasses(p?: Preferences) {
     .filter(Boolean)
     .join(' ')
 }
+const positive: Partial<Record<SwitchKey, string>> = {
+  hideWeekStrip: 'שורת הימים',
+  hideDayProgress: 'סיכום ההשלמות',
+  hideRowDetails: 'פרטים מתחת לשם הפעילות',
+  hideDailyTotal: 'סך הזמן היומי',
+  hideQuickPrefs: 'הגדרות מהירות',
+  hideSample: 'תצוגה מקדימה חיה',
+  hideActions: 'כפתורי פעולה בשורות',
+  hideTool: 'הצגת הכלי הראשי',
+  hideBoard: 'הצגת הטבלה',
+  hideDate: 'הצגת התאריך',
+  manualIcons: 'סמל אוטומטי לפי שם הפעילות',
+  manualFocus: 'פתיחה ישירה בשדה להקלדה',
+  fixedSpacing: 'ריווח אוטומטי לפי גובה המסך',
+  staticProgress: 'סינון בלחיצה על סיכום היום',
+  timeDetails: 'מדידה נוספת בלחיצה על הזמן',
+  fullEntry: 'חלונית מותאמת לפעילות',
+  fullAdd: 'טופס הוספה מקוצר',
+  flatJournal: 'קיבוץ היומן לפי ימים',
+  fullSearch: 'שלוש תוצאות מובילות בחיפוש',
+}
+export function prefOn(p: Preferences | undefined, key: SwitchKey) {
+  const enabled = p?.[key] ?? (key === 'sheets' && !p?.classicView)
+  return !p?.classicView && positive[key] ? !enabled : enabled
+}
+export const preferenceName = (key: SwitchKey) => positive[key] || names[key]
 export function PrefSwitch({ name }: { name: SwitchKey }) {
   const { user, act, busy } = useLife()
+  const invert = !user.prefs?.classicView && !!positive[name]
+  const checked = prefOn(user.prefs, name)
   return (
     <label className="tick">
-      <span>{names[name]}</span>
+      <span>{invert ? positive[name] : names[name]}</span>
       <input
         disabled={busy}
         type="checkbox"
         data-instant
-        checked={user.prefs?.[name] ?? (name === 'sheets' && !user.prefs?.classicView)}
-        onChange={(e) => act({ op: 'pref', key: name, val: e.target.checked })}
+        checked={checked}
+        onChange={(e) => act({ op: 'pref', key: name, val: invert ? !e.target.checked : e.target.checked })}
       />
     </label>
   )
@@ -241,12 +292,98 @@ export function Picker({ name }: { name: keyof typeof optionValues }) {
     </label>
   )
 }
+export function HomeSample() {
+  const { user } = useLife(),
+    p = user.prefs
+  if (p?.classicView || p?.hideSample) return null
+  return (
+    <div className="kc-sample" role="img" aria-label="דוגמה חיה למסך היום">
+      {!p?.hideWeekStrip && (
+        <div className="sample-days">
+          {['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'].map((v, i) => (
+            <span key={v} className={i === 2 ? 'selected' : ''}>
+              {v}
+            </span>
+          ))}
+        </div>
+      )}
+      <div className="sample-row">
+        <i>
+          <Check size={15} />
+        </i>
+        {p?.showActivityIcons && <ListChecks size={18} />}
+        <span>קריאה{!p?.hideRowDetails && <small>הרגלים אטומיים · עמ׳ 55</small>}</span>
+        {!p?.hideActions && <bdi>15 דק׳</bdi>}
+      </div>
+      {!p?.hideDailyTotal && (
+        <small>
+          <Timer size={14} />
+          {p?.preciseTotal ? '01:45:00' : 'שעה ו־45 דק׳'} היום
+        </small>
+      )}
+    </div>
+  )
+}
+export function QuickSettings() {
+  const { user, busy, act } = useLife()
+  const keys = user.options?.quickPrefs || quickPrefs.slice(0, 4)
+  const label = (key: QuickPref) => (key === 'density' ? 'שורות צפופות' : preferenceName(key))
+  const [edit, setEdit] = useState(false)
+  function swap(index: number, key: QuickPref) {
+    const next = [...keys],
+      prior = next.indexOf(key)
+    if (prior >= 0) next[prior] = keys[index]
+    next[index] = key
+    act({ op: 'choice', key: 'quickPrefs', val: next })
+  }
+  return (
+    <details className="kc-fast customize">
+      <summary>
+        הגדרות מהירות
+        <ChevronLeft size={17} />
+      </summary>
+      <HomeSample />
+      {keys.map((name, index) =>
+        edit ? (
+          <label className="choice-line" key={index}>
+            בחירה {index + 1}
+            <select value={name} disabled={busy} onChange={(e) => swap(index, e.target.value as QuickPref)}>
+              {quickPrefs.map((k) => (
+                <option key={k} value={k}>
+                  {label(k)}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : name === 'density' ? (
+          <label key={name} className="tick">
+            {label(name)}
+            <input
+              type="checkbox"
+              disabled={busy}
+              checked={user.prefs?.density === 'compact'}
+              onChange={(e) =>
+                act({ op: 'pref', key: 'density', val: e.target.checked ? 'compact' : 'normal' })
+              }
+            />
+          </label>
+        ) : (
+          <PrefSwitch name={name} key={name} />
+        ),
+      )}
+      <button className="text-btn" onClick={() => setEdit(!edit)}>
+        {edit ? 'סיום' : 'בחירת ארבע הגדרות'}
+      </button>
+    </details>
+  )
+}
 export function InterfaceOptions() {
   const { user, open } = useLife()
   const p = user.prefs
   return (
     <Dialog title="ממשק קצב" close={() => open(null)}>
       <div className="customize category-view kc-options">
+        <HomeSample />
         <PrefSwitch name="classicView" />
         <small>
           {p?.classicView
@@ -265,6 +402,21 @@ export function InterfaceOptions() {
               <PrefSwitch name="hideRowDetails" />
               <PrefSwitch name="squareMarks" />
               <PrefSwitch name="detailedWeek" />
+              <PrefSwitch name="monthTimes" />
+              <PrefSwitch name="preciseTotal" />
+              <PrefSwitch name="flatJournal" />
+              <PrefSwitch name="bookNotes" />
+            </details>
+            <details className="adv">
+              <summary>פעולות וטפסים</summary>
+              <PrefSwitch name="staticProgress" />
+              <PrefSwitch name="tapGoal" />
+              <PrefSwitch name="timeDetails" />
+              <PrefSwitch name="fullAdd" />
+              <PrefSwitch name="manualIcons" />
+              <PrefSwitch name="fullEntry" />
+              <PrefSwitch name="manualFocus" />
+              <PrefSwitch name="stickySave" />
             </details>
             <details className="adv">
               <summary>כלים ומשחקיות</summary>
@@ -288,6 +440,16 @@ export function InterfaceOptions() {
               <PrefSwitch name="showGreeting" />
               <PrefSwitch name="hideDate" />
               <PrefSwitch name="topNavigation" />
+              <PrefSwitch name="plusRight" />
+              <PrefSwitch name="fixedSpacing" />
+              <PrefSwitch name="swipe" />
+              <PrefSwitch name="keepScroll" />
+            </details>
+            <details className="adv">
+              <summary>תפריט ההגדרות</summary>
+              <PrefSwitch name="hideQuickPrefs" />
+              <PrefSwitch name="hideSample" />
+              <PrefSwitch name="fullSearch" />
               <PrefSwitch name="wideSettings" />
             </details>
           </>
@@ -382,8 +544,17 @@ export function PreferencesDialog({ kind }: { kind: Page }) {
               </button>
               <Picker name="start" />
               <Picker name="order" />
-              <PrefSwitch name="hideChart" />
-              <PrefSwitch name="hideHello" />
+              {prefs?.classicView ? (
+                <>
+                  <PrefSwitch name="hideChart" />
+                  <PrefSwitch name="hideHello" />
+                </>
+              ) : (
+                <>
+                  <PrefSwitch name="dayChart" />
+                  <PrefSwitch name="showGreeting" />
+                </>
+              )}
               <PrefSwitch name="hideDate" />
               <Scenes />
             </section>
@@ -421,8 +592,15 @@ export function PreferencesDialog({ kind }: { kind: Page }) {
         )}
         {kind === 'appearance' && (
           <>
-            <PrefSwitch name="preview" />
-            {prefs?.preview && (
+            {prefs?.classicView ? (
+              <PrefSwitch name="preview" />
+            ) : (
+              <>
+                <HomeSample />
+                <PrefSwitch name="hideSample" />
+              </>
+            )}
+            {prefs?.classicView && prefs?.preview && (
               <div className="demo-view">
                 <b>היום שלי</b>
                 <span>קריאה</span>
@@ -444,6 +622,12 @@ export function PreferencesDialog({ kind }: { kind: Page }) {
         {kind === 'feedback' && (
           <>
             <section>
+              {!prefs?.classicView && (
+                <>
+                  <PrefSwitch name="dayCheers" />
+                  <PrefSwitch name="fullToasts" />
+                </>
+              )}
               <PrefSwitch name="quietUI" />
               <Picker name="messages" />
               <Picker name="motion" />
@@ -461,13 +645,27 @@ export function PreferencesDialog({ kind }: { kind: Page }) {
             <section>
               <h3>מסך וניווט</h3>
               <PrefSwitch name="phoneHome" />
-              <small>כותרת קצרה וניווט תחתון עם פלוס במרכז. התצוגה במחשב נשארת כמו שהיא.</small>
+              {prefs?.classicView ? (
+                <small>כותרת קצרה וניווט תחתון עם פלוס במרכז. התצוגה במחשב נשארת כמו שהיא.</small>
+              ) : (
+                <>
+                  <PrefSwitch name="plusRight" />
+                  <PrefSwitch name="fixedSpacing" />
+                  <PrefSwitch name="manualFocus" />
+                </>
+              )}
               {!prefs?.phoneHome && (
                 <>
                   <PrefSwitch name="oneHand" />
-                  <small>במצב יד אחת גם ההוספה וההגדרות עוברות לתחתית.</small>
-                  {!prefs?.oneHand && <PrefSwitch name="bottomNav" />}
-                  <PrefSwitch name="shrink" />
+                  <small>במצב יד אחת ההוספה וההגדרות זמינות בתחתית המסך.</small>
+                  {prefs?.classicView ? (
+                    <>
+                      {!prefs?.oneHand && <PrefSwitch name="bottomNav" />}
+                      <PrefSwitch name="shrink" />
+                    </>
+                  ) : (
+                    !prefs?.oneHand && <PrefSwitch name="topNavigation" />
+                  )}
                 </>
               )}
               <PrefSwitch name="retap" />
@@ -475,6 +673,7 @@ export function PreferencesDialog({ kind }: { kind: Page }) {
             </section>
             <section>
               <h3>מחוות וחלונות</h3>
+              {!prefs?.classicView && <PrefSwitch name="swipe" />}
               <PrefSwitch name="swipeRows" />
               {prefs?.swipeRows && <SwipeOptions />}
               {prefs?.parallel && <PrefSwitch name="switchSwipe" />}

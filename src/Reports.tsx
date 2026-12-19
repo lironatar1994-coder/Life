@@ -1,7 +1,8 @@
 import { Insights } from './Measurements'
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { CheckCheck, ChevronLeft, Clock3, NotebookPen, Search, Timer } from 'lucide-react'
 import {
+  addDays,
   defaultLayout,
   timed,
   planned,
@@ -13,7 +14,7 @@ import {
   sum,
   shortDays,
 } from '../model.ts'
-import { Badge, fullDate, PeriodBar, useLife } from './common'
+import { Badge, readableTime, fullDate, PeriodBar, useLife } from './common'
 
 export function Reports() {
   const { user, today, stats, period, anchor, setDate, open } = useLife()
@@ -175,7 +176,9 @@ function donut(rows: { a: { color: string }; ms: number }[], total: number) {
 }
 
 export function Journal() {
-  const { user, open } = useLife()
+  const { user, open, today } = useLife()
+  const grouped = !user.prefs?.classicView && !user.prefs?.flatJournal
+  const yesterday = addDays(today, -1)
   const [filter, setFilter] = useState('')
   const [search, setSearch] = useState('')
   const memos = (user.notes || []).filter(
@@ -226,58 +229,76 @@ export function Journal() {
       </div>
       {[...memos, ...notes]
         .sort((a, b) => b.day.localeCompare(a.day))
-        .map((row) => {
+        .map((row, index, entries) => {
+          const heading =
+            grouped && entries[index - 1]?.day !== row.day ? (
+              <h2 className="kc-log-date">
+                {row.day === today ? 'היום' : row.day === yesterday ? 'אתמול' : fullDate(row.day)}
+              </h2>
+            ) : null
           if ('text' in row)
             return (
-              <button
-                key={row.id}
-                className="journal-entry"
-                onClick={() => open({ kind: 'instant', memo: row.id, action: 'note' })}
-              >
-                <NotebookPen size={21} />
-                <div>
-                  <h3>
-                    הערה כללית <small>{fullDate(row.day)}</small>
-                  </h3>
-                  <p>{row.text}</p>
-                </div>
-                <span />
-                <ChevronLeft />
-              </button>
+              <Fragment key={row.id}>
+                {heading}
+                <button
+                  className="journal-entry"
+                  onClick={() => open({ kind: 'instant', memo: row.id, action: 'note' })}
+                >
+                  <NotebookPen size={21} />
+                  <div>
+                    <h3>הערה כללית {!grouped && <small>{fullDate(row.day)}</small>}</h3>
+                    <p>{row.text}</p>
+                  </div>
+                  <span />
+                  <ChevronLeft />
+                </button>
+              </Fragment>
             )
           const { a, day, e } = row
           return (
-            <button
-              key={day + a.id}
-              className="journal-entry"
-              onClick={() => open({ kind: 'entry', id: a.id, day })}
-            >
-              <Badge item={a} />
-              <div>
-                <h3>
-                  {a.name} <small>{fullDate(day)}</small>
-                </h3>
-                {(e.book || e.page) && <strong>{[e.book, e.page].filter(Boolean).join(' · ')}</strong>}
-                {e.note && <p>{e.note}</p>}
-                {e.runs
-                  ?.filter((r) => !!r.note)
-                  .map((r) => (
-                    <p key={r.key}>
-                      {r.note} · <bdi>{clock(r.ms)}</bdi>
-                    </p>
-                  ))}
-              </div>
-              <span>
-                {timed(a) || e.ms ? (
-                  <bdi>{clock(e.ms)}</bdi>
-                ) : a.tracking === 'count' ? (
-                  (e.reps || 0) + ' ' + a.unit
-                ) : (
-                  ''
-                )}
-              </span>
-              <ChevronLeft />
-            </button>
+            <Fragment key={day + a.id}>
+              {heading}
+              <button className="journal-entry" onClick={() => open({ kind: 'entry', id: a.id, day })}>
+                <Badge item={a} />
+                <div>
+                  <h3>
+                    {a.name} {!grouped && <small>{fullDate(day)}</small>}
+                  </h3>
+                  {(e.book || e.page) && (
+                    <strong>
+                      {e.book}
+                      {e.book && e.page ? ' · ' : ''}
+                      {e.page && (
+                        <>
+                          {grouped ? 'עמ׳ ' : ''}
+                          <bdi dir={/^\s*\d/.test(e.page) ? 'ltr' : 'auto'}>{e.page}</bdi>
+                        </>
+                      )}
+                    </strong>
+                  )}
+                  {e.note && <p>{e.note}</p>}
+                  {e.runs
+                    ?.filter((r) => !!r.note)
+                    .map((r) => (
+                      <p key={r.key}>
+                        {r.note} · <bdi>{clock(r.ms)}</bdi>
+                      </p>
+                    ))}
+                </div>
+                <span>
+                  {timed(a) || e.ms ? (
+                    <bdi title={clock(e.ms)}>
+                      {grouped && !user.prefs?.preciseTotal ? readableTime(e.ms) : clock(e.ms)}
+                    </bdi>
+                  ) : a.tracking === 'count' ? (
+                    (e.reps || 0) + ' ' + a.unit
+                  ) : (
+                    ''
+                  )}
+                </span>
+                <ChevronLeft />
+              </button>
+            </Fragment>
           )
         })}
       {!memos.length && !notes.length && (

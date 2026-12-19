@@ -20,6 +20,9 @@ import { optionValues, prefGroups, type Account, type Preferences, type Feature 
 import { Dialog, useLife, type Modal } from './common'
 import {
   names,
+  QuickSettings,
+  preferenceName,
+  prefOn,
   selectTitles,
   values,
   searchOptions,
@@ -192,6 +195,7 @@ const related: Record<string, string[]> = {
     'גופן',
     'פונט',
   ],
+  dayChart: ['לא רוצה גרף', 'להסתיר גרף', 'בלי גרף', 'להוריד את הגרף', 'הסתרת הגרף'],
   hideChart: ['לא רוצה גרף', 'להסתיר גרף', 'בלי גרף', 'להוריד את הגרף', 'הסתרת הגרף'],
   bottomNav: ['להעביר למטה', 'ניווט למטה', 'תפריט תחתון', 'להוריד את התפריט'],
   density: ['יותר מקום', 'צפוף', 'צפיפות', 'להקטין שורות', 'יותר שורות', 'ריווח', 'קומפקטית'],
@@ -235,6 +239,7 @@ export function SettingsHub({ initial = '' }: { initial?: string }) {
   const [recent, setRecent] = useState(() => stored(key))
   const [focused, focus] = useState(false)
   const q = tidy(search)
+  const [expanded, expand] = useState(false)
   const pins = user.options?.pins || []
   const compact = compactMenu(user.prefs)
   const displayAreas = compact ? compactAreas : areas
@@ -274,7 +279,10 @@ export function SettingsHub({ initial = '' }: { initial?: string }) {
     tidy(text).includes(q) ||
     (!!k && related[k]?.some((term) => term === q || (q.length >= 3 && term.includes(q))))
   const flags = (Object.keys(names) as Flag[]).filter(
-    (k) => match(names[k], k) && (!active || user.prefs?.[k]),
+    (k) =>
+      (match(names[k], k) || match(preferenceName(k))) &&
+      (!active || prefOn(user.prefs, k)) &&
+      (!compact || !['hideChart', 'hideHello', 'preview'].includes(k)),
   )
   const controls = (Object.keys(selectTitles) as PickKey[]).filter(
     (k) =>
@@ -295,7 +303,7 @@ export function SettingsHub({ initial = '' }: { initial?: string }) {
   const path = (id: SectionId) => (
     <button className="search-path" onClick={() => open(areaTarget(id))}>
       הגדרות <ChevronLeft size={12} />
-      {areas[id][1]}
+      {displayAreas[id][1]}
     </button>
   )
   function areaRow(id: SectionId) {
@@ -324,6 +332,77 @@ export function SettingsHub({ initial = '' }: { initial?: string }) {
       </button>
     )
   }
+  function rank(title: string, k?: string) {
+    const name = tidy(title)
+    if (name === q) return 0
+    if (q === 'סטופר' && title === 'פתיחת הסטופר') return 0.5
+    if (name.startsWith(q)) return 1
+    if (k && related[k]?.includes(q)) return 2
+    return name.includes(q) ? 3 : 4
+  }
+  function searchResults() {
+    const list = [
+      ...controls.map((k) => ({
+        rank: rank(selectTitles[k], k),
+        node: (
+          <div key={'ctl' + k}>
+            {!active && path(flagArea(k))}
+            <Picker name={k} />
+          </div>
+        ),
+      })),
+      ...flags.map((k) => ({
+        rank: rank(preferenceName(k), k),
+        node: (
+          <div key={'flag' + k}>
+            {!active && path(flagArea(k))}
+            <PrefSwitch name={k} />
+          </div>
+        ),
+      })),
+      ...features.map(([k, name, target]) => ({
+        rank: rank(name),
+        node: (
+          <div key={'item' + k}>
+            {!active && path(featureArea[k] || 'activities')}
+            <FeatureToggle name={name} k={k} />
+            {user.features?.[k] && target && <Line item={['הגדרת ' + name, target]} />}
+          </div>
+        ),
+      })),
+      ...acts.map((a) => ({
+        rank: rank(a.name),
+        node: <Line key={a.id} item={['עריכת ' + a.name, { kind: 'activity', id: a.id }]} />,
+      })),
+      ...results.map(({ id, item }) => ({
+        rank: rank(item[0]),
+        node: (
+          <div key={item[0]}>
+            {path(id)}
+            <Line item={item} />
+          </div>
+        ),
+      })),
+      ...areasFound.map((id) => ({ rank: rank(displayAreas[id][1]), node: areaRow(id) })),
+    ]
+    const brief = !user.prefs?.classicView && !active && !user.prefs?.fullSearch
+    if (brief) list.sort((a, b) => a.rank - b.rank)
+    return (
+      <>
+        {list.slice(0, brief && !expanded ? 3 : undefined).map((r) => r.node)}
+        {brief && list.length > 3 && (
+          <button className="text-btn kc-show-all" aria-expanded={expanded} onClick={() => expand(!expanded)}>
+            {expanded ? 'הצגת שלוש תוצאות' : 'הצגת הכול · ' + list.length}
+          </button>
+        )}
+        {!list.length && (
+          <p role="status">
+            {active ? 'אין הגדרות פעילות שתואמות לסינון.' : 'אין התאמה. אפשר לנסות ״גודל טקסט״ או ״סטופר״.'}
+          </p>
+        )}
+      </>
+    )
+  }
   return (
     <Dialog title="הגדרות" close={() => open(null)}>
       <div className={compact ? 'settings-hub kc-hub' : 'settings-hub'}>
@@ -338,6 +417,7 @@ export function SettingsHub({ initial = '' }: { initial?: string }) {
             onFocus={() => focus(true)}
             onChange={(e) => {
               filter(e.target.value)
+              expand(false)
               edit(false)
             }}
             onKeyDown={(e) => {
@@ -389,6 +469,7 @@ export function SettingsHub({ initial = '' }: { initial?: string }) {
             </button>
           </div>
         )}
+        {compact && !active && !manage && !q && !user.prefs?.hideQuickPrefs && <QuickSettings />}
         {!active && !q && !manage && pins.length > 0 && (
           <div className="quick-values pins">
             {pins.map((k) => {
@@ -423,49 +504,7 @@ export function SettingsHub({ initial = '' }: { initial?: string }) {
           </div>
         ) : (
           <div className="query-results customize" onClickCapture={remember} onChangeCapture={remember}>
-            {controls.map((k) => (
-              <div key={k}>
-                {!active && path(flagArea(k))}
-                <Picker name={k} />
-              </div>
-            ))}
-            {flags.map((k) => (
-              <div key={k}>
-                {!active && path(flagArea(k))}
-                <PrefSwitch name={k} />
-              </div>
-            ))}
-            {features.map(([k, name, target]) => (
-              <div key={k}>
-                {!active && path(featureArea[k] || 'activities')}
-                <FeatureToggle name={name} k={k} />
-                {user.features?.[k] && target && <Line item={['הגדרת ' + name, target]} />}
-              </div>
-            ))}
-            {acts.map((a) => (
-              <Line key={a.id} item={['עריכת ' + a.name, { kind: 'activity', id: a.id }]} />
-            ))}
-            {results.map(({ id, item }) => (
-              <div key={item[0]}>
-                {path(id)}
-                <Line item={item} />
-              </div>
-            ))}
-            {areasFound.map(areaRow)}
-            {!(
-              controls.length +
-              flags.length +
-              features.length +
-              results.length +
-              areasFound.length +
-              acts.length
-            ) && (
-              <p role="status">
-                {active
-                  ? 'אין הגדרות פעילות שתואמות לסינון.'
-                  : 'אין התאמה. אפשר לנסות ״גודל טקסט״ או ״סטופר״.'}
-              </p>
-            )}
+            {searchResults()}
           </div>
         )}
       </div>
@@ -506,7 +545,11 @@ export function SettingsCategory({ id }: { id: SectionId }) {
         )}
         {id === 'alerts' && <FeatureToggle k="reminders" name="תזכורות אישיות" />}
         {sections(user)
-          [id].filter((item) => item[0] !== 'בחירת שעות ופעילויות' || user.features?.reminders)
+          [id].filter(
+            (item) =>
+              (!compact || id !== 'look' || !['styles', 'layout', 'home'].includes(item[1].kind)) &&
+              (item[0] !== 'בחירת שעות ופעילויות' || user.features?.reminders),
+          )
           .map((item) => (
             <Line key={item[0]} item={item} />
           ))}
@@ -523,10 +566,11 @@ export function SettingsCategory({ id }: { id: SectionId }) {
                 <Picker name="start" />
                 <details className="adv">
                   <summary>אפשרויות נוספות</summary>
-                  <PrefSwitch name="watchCard" />
-                  <PrefSwitch name="dayChart" />
+                  {compact &&
+                    sections(user)
+                      .look.filter((item) => ['styles', 'layout', 'home'].includes(item[1].kind))
+                      .map((item) => <Line key={item[0]} item={item} />)}
                   <PrefSwitch name="phoneHome" />
-                  <PrefSwitch name="classicView" />
                 </details>
               </>
             )}
@@ -535,6 +579,17 @@ export function SettingsCategory({ id }: { id: SectionId }) {
         {id === 'activities' && <Advanced part="personal" />}
         {id === 'quick' && (
           <>
+            {!p.classicView && (
+              <details className="adv">
+                <summary>פעולות במסך היום</summary>
+                <PrefSwitch name="tapGoal" />
+                <PrefSwitch name="timeDetails" />
+                <PrefSwitch name="staticProgress" />
+                <PrefSwitch name="fullEntry" />
+                <PrefSwitch name="fullAdd" />
+                <PrefSwitch name="manualIcons" />
+              </details>
+            )}
             <PrefSwitch name="directRows" />
             <small>לחיצה על כמות פותחת בחירה מהירה. לחיצה ארוכה על שם הפעילות פותחת עריכה.</small>
             <FeatureToggle k="quick" name="תפריט בלחיצה ארוכה על תא" />
