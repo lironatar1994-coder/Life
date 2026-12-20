@@ -143,7 +143,7 @@ function sections(user: Account): Record<SectionId, Link[]> {
         user.features?.reminders ? { kind: 'reminders' } : areaTarget('alerts'),
         'תזכורות',
       ],
-      ['משוב ותנועה', { kind: 'feedback' }, 'צלילים רטט אנימציות', label(user.prefs, 'motion')],
+      ['משוב ותנועה', { kind: 'feedback' }, 'צלילים רטט אנימציות סימון וי', label(user.prefs, 'motion')],
     ],
     game: [
       [

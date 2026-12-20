@@ -555,8 +555,7 @@
   scroll-behavior: auto !important;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .motion-soft .checkcell.done .box svg,
-  .motion-soft .checkcell .quantity,
+  .motion-soft .checkcell:not(.done) .quantity,
   .motion-soft .counter-value > span {
     animation: life-tick 0.18s ease-out;
   }

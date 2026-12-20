@@ -923,23 +923,6 @@ html:not(.night) .kc-shell.palette-classic {
     outline: 3px solid var(--kc-soft);
   }
 }
-@media (prefers-reduced-motion: no-preference) {
-  .kc-shell:not(.motion-reduce) .kc-disk {
-    transition: transform 0.16s ease-out;
-  }
-  .kc-shell:not(.motion-reduce) .kc-check:active .kc-disk {
-    transform: scale(0.9);
-  }
-  .kc-shell:not(.motion-reduce) .kc-disk.full svg {
-    animation: kc-tick 0.19s ease-out;
-  }
-  @keyframes kc-tick {
-    from {
-      opacity: 0;
-      transform: scale(0.5);
-    }
-  }
-}
 @media (max-width: 799px) {
   .kc-shell.kc-nav-top {
     --kc-floor: env(safe-area-inset-bottom);

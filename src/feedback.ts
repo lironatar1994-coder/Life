@@ -1,4 +1,26 @@
+import { useState } from 'react'
 import type { Preferences } from '../model.ts'
+
+export type CheckMark = { key: string }
+
+// UI-only marks can overlap when several activities are checked in quick succession.
+export function useCheckMotion(motion?: Preferences['motion']) {
+  const [marks, setMarks] = useState<CheckMark[]>([])
+  const draw = (key: string, done: boolean) => {
+    if (!done || motion === 'reduce' || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setMarks((active) => (active.some((m) => m.key === key) ? active.filter((m) => m.key !== key) : active))
+      return
+    }
+    const current = { key }
+    setMarks((active) => [...active.filter((m) => m.key !== key), current])
+    window.setTimeout(
+      () => setMarks((active) => active.filter((m) => m !== current)),
+      motion === 'soft' ? 210 : 640,
+    )
+  }
+  return [marks, draw] as const
+}
+
 let audio: AudioContext | undefined
 export function prepareFeedback() {
   try {

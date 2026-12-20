@@ -16,10 +16,11 @@ import {
   Undo2,
 } from 'lucide-react'
 import { newPalettes, optionValues, shortDays, wallpapers } from '../model.ts'
-import { Dialog, useLife } from './common'
+import { CheckStroke, Dialog, useLife } from './common'
 import { SunMark } from './CleanHome'
 import { WeekLine, markerHeight } from './WeekLine'
 import { ModePicker, useTheme } from './Appearance'
+import { useCheckMotion } from './feedback'
 import { WallpaperArt } from './Wallpaper'
 import {
   colors,
@@ -54,6 +55,7 @@ function Sample({
   const { user } = useLife()
   const { wallpaper, intensity } = useTheme()
   const [done, mark] = useState([true, true, false, true, true, false])
+  const [marks, drawCheck] = useCheckMotion(user.prefs?.motion)
   const left = done.filter((v) => !v).length
   const point = useRef<{ x: number; y: number } | null>(null)
   const swiped = useRef(false)
@@ -134,10 +136,14 @@ function Sample({
               className={'demo-task' + (i === 2 || i === 5 ? ' demo-featured' : '')}
               aria-label={'דוגמה · ' + name}
               aria-pressed={finished}
-              onClick={() => mark((d) => d.map((v, n) => (i === n ? !v : v)))}
+              data-ink={(finished && marks.some((m) => m.key === name)) || undefined}
+              onClick={() => {
+                drawCheck(name, !finished)
+                mark((d) => d.map((v, n) => (i === n ? !v : v)))
+              }}
             >
               <i className={finished ? 'marked' : i === 2 ? 'water' : ''}>
-                {finished && <Check size={15} strokeWidth={2.7} />}
+                {finished && <CheckStroke size={15} />}
               </i>
               <span>
                 {name}

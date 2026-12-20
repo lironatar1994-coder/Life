@@ -37,9 +37,10 @@ import './easy.css'
 import './rhythm.css'
 import { Appearance, currentScreen } from './Appearance'
 import './themes.css'
+import './check.css'
 import { addTarget, addLabels, YesterdayHint } from './Instant'
 import { initialPeriod } from './Preferences'
-import { prepareFeedback, feedback } from './feedback'
+import { prepareFeedback, feedback, useCheckMotion } from './feedback'
 import { request, cacheShell, type ResponseData, type Connection } from './connection'
 import { TimerPrompt } from './Time'
 import { ReminderBanner } from './Reminders'
@@ -82,6 +83,7 @@ function profile(raw: Account) {
 function App() {
   const [connection, setConnection] = useState<Connection>({ enabled: false, pending: 0, offline: false })
   const [user, setUser] = useState<Account | null>()
+  const [marks, drawCheck] = useCheckMotion(user?.prefs?.motion)
   const [now, setNow] = useState(Date.now())
   const [view, setView] = useState<View>('track')
   const [period, setPeriod] = useState<Period>('week')
@@ -356,6 +358,19 @@ function App() {
       }
       if (endpoint === 'logout' || (body.op === 'pref' && body.key === 'rememberQueries' && !body.val))
         localStorage.removeItem('life-queries-' + user?.uid)
+      // Reopening a week, adding a partial count or syncing another device must not replay the stroke.
+      if (
+        endpoint === 'action' &&
+        (body.op === 'tick' || body.op === 'entry') &&
+        user &&
+        payload.user?.uid === user.uid
+      ) {
+        const { day, id } = body
+        if (typeof day === 'string' && typeof id === 'string') {
+          const done = !!payload.user.log[day]?.[id]?.done
+          if (done !== !!user.log[day]?.[id]?.done) drawCheck(day + ':' + id, done)
+        }
+      }
       sync(payload)
       if (endpoint === 'register' && payload.user) {
         if (body.chosen && isPlan(body.template) && !body.copy) {
@@ -613,6 +628,7 @@ function App() {
     <Context.Provider
       value={{
         user: homeUser,
+        marks,
         connection,
         plan: view === 'track' && !build ? plan : null,
         previewPlan: (key, difficulty) => {

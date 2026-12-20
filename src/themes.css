@@ -935,19 +935,14 @@ html .appearance.custom-theme:not(.kc-shell) {
   .appearance:not(.motion-reduce, .motion-soft) :is(.page-wall, .demo-wall) .wall-art svg {
     animation: wall-arrive 0.46s cubic-bezier(0.22, 0.78, 0.26, 1);
   }
-  .appearance:not(.motion-reduce, .motion-soft) .wall-choice[aria-pressed='true'] .wall-art svg,
-  .appearance:not(.motion-reduce, .motion-soft) .demo-task .marked svg {
+  .appearance:not(.motion-reduce, .motion-soft) .wall-choice[aria-pressed='true'] .wall-art svg {
     animation: wall-arrive 0.32s ease-out;
   }
-  .appearance:not(.motion-reduce, .motion-soft)
-    :is(.tone-choice, .wall-choice, .wall-tools button, .demo-task i) {
+  .appearance:not(.motion-reduce, .motion-soft) :is(.tone-choice, .wall-choice, .wall-tools button) {
     transition: transform 0.18s ease;
   }
   .appearance:not(.motion-reduce, .motion-soft) :is(.tone-choice, .wall-choice, .wall-tools button):active {
     transform: scale(0.96);
-  }
-  .appearance:not(.motion-reduce, .motion-soft) .demo-task:active i {
-    transform: scale(0.85);
   }
   .appearance:not(.motion-reduce, .motion-soft) .wall-tools button:first-child svg {
     transition: transform 0.3s;

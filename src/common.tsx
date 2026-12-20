@@ -133,6 +133,7 @@ type Session = {
   inSettings?: boolean
   formError: string
   user: Account
+  marks: import('./feedback').CheckMark[]
   today: string
   stats: Stats
   elapsed: number
@@ -149,6 +150,26 @@ export const Context = createContext<Session | null>(null)
 export function useLife() {
   return useContext(Context)!
 }
+// Draw from the short downstroke to the long upstroke at every marker size.
+export function CheckStroke({ size }: { size: number }) {
+  return (
+    <svg
+      className="check-stroke"
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="3"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path pathLength="1" d="M4 12.2 9.1 17.3 20 6.3" />
+    </svg>
+  )
+}
+
 export function readableTime(ms: number) {
   if (ms < 3600000) return ms ? shortDuration(ms) : '0 דק׳'
   const hours = Math.floor(ms / 3600000),

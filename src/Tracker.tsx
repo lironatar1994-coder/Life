@@ -1,5 +1,4 @@
 import {
-  Check,
   CirclePlay,
   NotebookPen,
   StickyNote,
@@ -56,7 +55,17 @@ import {
   type Activity,
 } from '../model.ts'
 import { Counter, Tasks, Progress, ToolTitle } from './Tools'
-import { Context, Badge, fullDate, PeriodBar, pictures, shortDuration, shortDate, useLife } from './common'
+import {
+  Context,
+  CheckStroke,
+  Badge,
+  fullDate,
+  PeriodBar,
+  pictures,
+  shortDuration,
+  shortDate,
+  useLife,
+} from './common'
 
 export function Stopwatch({
   compact = false,
@@ -372,7 +381,7 @@ export function Chart() {
     </section>
   )
 }
-function Toggle({ a, k, simple = false }: { a: Activity; k: string; simple?: boolean }) {
+function Toggle({ a, k, ink, simple = false }: { a: Activity; k: string; ink: boolean; simple?: boolean }) {
   const ctx = useLife()
   const { stats, today, open, user } = ctx
   const e = stats.entry(a.id, k)
@@ -415,6 +424,7 @@ function Toggle({ a, k, simple = false }: { a: Activity; k: string; simple?: boo
       className={`${simple ? 'kc-check' : 'checkcell'}${e.done ? ' done' : ''}${off ? ' off' : ''}${!e.done && activeBusy(user, k) && lightDone(a, e) ? ' partial-hit' : ''}`}
       type="button"
       disabled={future}
+      data-ink={(ink && e.done) || undefined}
       aria-pressed={e.done}
       aria-label={counted(a) ? title + ' · ' + reps + ' מתוך ' + goal : title}
       title={
@@ -462,7 +472,7 @@ function Toggle({ a, k, simple = false }: { a: Activity; k: string; simple?: boo
           <span className="kc-off">–</span>
         ) : e.done ? (
           <span className="kc-disk full">
-            <Check size={16} strokeWidth={3} />
+            <CheckStroke size={16} />
           </span>
         ) : counted(a) && reps > 0 ? (
           ctx.period === 'week' ? (
@@ -508,7 +518,7 @@ function Toggle({ a, k, simple = false }: { a: Activity; k: string; simple?: boo
                       : reps + '/' + goal}
               </b>
             ) : e.done ? (
-              <Check size={17} strokeWidth={3.2} />
+              <CheckStroke size={17} />
             ) : off ? (
               '–'
             ) : null}
@@ -808,18 +818,25 @@ export function Grid({ simple = false, pendingOnly }: { simple?: boolean; pendin
   const focus = pendingOnly === undefined && user.features?.focus && k === today
   const hasActive = user.activities.some((a) => !a.archived)
   useEffect(() => show(false), [user.features?.focus, today])
-  const scheduledRows =
-    pendingOnly || (focus && !showAll)
-      ? remaining(user, k)
-      : user.activities.filter((a) =>
-          days.some(
-            (d) =>
-              (!a.archived && week && !a.once) ||
-              available(user, a, d) ||
-              !!user.log[d]?.[a.id] ||
-              (user.timer?.id === a.id && d === today),
-          ),
-        )
+  // Keep a newly completed row in the filtered list just long enough to see the
+  // stroke. Exclude older marks when switching views or returning to this board.
+  const [onOpen] = useState(ctx.marks)
+  const recent = ctx.marks.filter((mark) => !onOpen.includes(mark))
+  const ink = (a: Activity, day: string) => recent.some((mark) => mark.key === day + ':' + a.id)
+  const pendingRows = pendingOnly || (focus && !showAll) ? new Set(remaining(user, k)) : null
+  const scheduledRows = pendingRows
+    ? user.activities.filter(
+        (a) => pendingRows.has(a) || (!a.archived && ink(a, k) && stats.entry(a.id, k).done),
+      )
+    : user.activities.filter((a) =>
+        days.some(
+          (d) =>
+            (!a.archived && week && !a.once) ||
+            available(user, a, d) ||
+            !!user.log[d]?.[a.id] ||
+            (user.timer?.id === a.id && d === today),
+        ),
+      )
   const hour = new Date().getHours()
   const slot = hour >= 5 && hour < 12 ? 'morning' : hour >= 12 && hour < 18 ? 'noon' : 'night'
   const bySlot = p.dayParts && k === today && scheduledRows.some((a) => a.slot && a.slot !== 'all')
@@ -838,7 +855,11 @@ export function Grid({ simple = false, pendingOnly }: { simple?: boolean; pendin
     p.pinRows && a.pinned ? 'נעוצות' : folders ? a.folder || 'ללא תיקייה' : ''
   const titles = [...new Set(activities.map(divider))]
   const done = (a: Activity) =>
-    Number(p.sortDone && k === today && (p.delayDone ? snapshot.has(a.id) : stats.entry(a.id, k).done))
+    Number(
+      p.sortDone &&
+        k === today &&
+        (p.delayDone ? snapshot.has(a.id) : !ink(a, k) && stats.entry(a.id, k).done),
+    )
   activities.sort(
     (a, b) =>
       (Number(!!b.pinned) - Number(!!a.pinned)) * Number(!!p.pinRows) ||
@@ -1023,7 +1044,7 @@ export function Grid({ simple = false, pendingOnly }: { simple?: boolean; pendin
                       <>
                         {!week && (
                           <td className="kc-first">
-                            <Toggle a={a} k={k} simple />
+                            <Toggle a={a} k={k} simple ink={ink(a, k)} />
                           </td>
                         )}
                         <th scope="row">
@@ -1032,7 +1053,7 @@ export function Grid({ simple = false, pendingOnly }: { simple?: boolean; pendin
                         {week
                           ? days.map((day) => (
                               <td key={day} className={getClass(day)}>
-                                <Toggle a={a} k={day} simple />
+                                <Toggle a={a} k={day} simple ink={ink(a, day)} />
                               </td>
                             ))
                           : !p.hideActions &&
@@ -1049,7 +1070,7 @@ export function Grid({ simple = false, pendingOnly }: { simple?: boolean; pendin
                         </th>
                         {days.map((day) => (
                           <td key={day} className={week ? getClass(day) : ''}>
-                            <Toggle a={a} k={day} />
+                            <Toggle a={a} k={day} ink={ink(a, day)} />
                           </td>
                         ))}
                         {layout.summary && (

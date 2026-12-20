@@ -528,25 +528,6 @@
 .home-progress {
   display: none;
 }
-.checkcell.done .box {
-  animation: tick-in 0.14s ease-out;
-}
-@keyframes tick-in {
-  from {
-    transform: scale(0.85);
-  }
-  to {
-    transform: scale(1);
-  }
-}
-.motion-reduce .checkcell.done .box {
-  animation: none;
-}
-@media (prefers-reduced-motion: reduce) {
-  .checkcell.done .box {
-    animation: none;
-  }
-}
 @media (max-width: 700px) {
   .direct-rows .weekly .has-value {
     position: relative;
