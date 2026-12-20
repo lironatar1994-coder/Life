@@ -481,12 +481,6 @@
     padding: 9px 4px;
   }
 }
-.text-large {
-  --scale: 1.12;
-}
-.text-larger {
-  --scale: 1.24;
-}
 .appearance:is(.text-large, .text-larger)
   :is(
     .preferences h3,

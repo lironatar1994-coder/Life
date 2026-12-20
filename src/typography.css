@@ -1,0 +1,60 @@
+/* Signature pairs Rubik headings with Heebo copy. Keep clocks and counters tabular. */
+:root {
+  --heebo: 'Heebo Variable', sans-serif;
+  --rubik: 'Rubik Variable', sans-serif;
+  --frank: 'Frank Ruhl Libre Variable', serif;
+  --digits: 'DM Sans Variable';
+  --heading: var(--rubik);
+  --numbers: var(--digits), var(--heebo);
+  font: 16px/1.42 var(--heebo);
+}
+.appearance[data-face='heebo'],
+.font-picker [data-font='heebo'] {
+  --face: var(--heebo);
+}
+.appearance[data-face='rubik'],
+.font-picker [data-font='rubik'],
+.font-picker [data-font='signature'] {
+  --face: var(--rubik);
+}
+.appearance[data-face='frank'],
+.font-picker [data-font='frank'] {
+  --face: var(--frank);
+}
+.appearance[data-face]:not([data-face='signature']) {
+  --heading: var(--face);
+  --numbers: var(--digits), var(--face);
+  font-family: var(--numbers);
+}
+.appearance[data-face='frank'] .kc-main .kc-label strong {
+  font-weight: 700;
+  font-size: calc(19px * var(--scale, 1));
+}
+.text-large {
+  --scale: 1.12;
+}
+.text-larger {
+  --scale: 1.24;
+}
+.appearance {
+  --title-weight: 780;
+  --title-size: calc(26px * var(--scale, 1));
+  --date-size: calc(14px * var(--scale, 1));
+  --custom-title-size: calc(22px * var(--scale, 1));
+}
+@media (max-width: 480px) {
+  .appearance {
+    --custom-title-size: calc(19px * var(--scale, 1));
+  }
+}
+@media (max-width: 360px) {
+  .appearance {
+    --custom-title-size: calc(17px * var(--scale, 1));
+  }
+}
+@media (max-width: 359px) {
+  .appearance {
+    --title-size: calc(21px * var(--scale, 1));
+    --date-size: calc(12px * var(--scale, 1));
+  }
+}

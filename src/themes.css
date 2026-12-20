@@ -503,7 +503,7 @@ html .appearance.custom-theme:not(.kc-shell) {
   margin-inline-end: auto;
 }
 .demo-heading strong {
-  font-size: 28px;
+  font-size: var(--title-size);
   line-height: 1.18;
   letter-spacing: -0.8px;
   font-weight: 720;
@@ -743,7 +743,7 @@ html .appearance.custom-theme:not(.kc-shell) {
     padding: 9px 14px 4px;
   }
   .theme-studio:not(.show-all) .demo-heading strong {
-    font-size: 22px;
+    font-size: calc(22px * var(--scale, 1));
   }
   .theme-studio:not(.show-all) .kc-dawn {
     width: 26px;

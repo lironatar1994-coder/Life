@@ -12,9 +12,10 @@ import { useLife } from './common'
 import { visualClasses } from './Preferences'
 import { colors, isNew, swatch } from './themeColors'
 import { WallpaperArt } from './Wallpaper'
-import { horizonOn, colorSchemes, type Preferences } from '../model.ts'
+import { horizonOn, sceneMotionOn, colorSchemes, type Preferences } from '../model.ts'
 
 const query = matchMedia('(prefers-color-scheme: dark)')
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
 // Account preferences now own the scheme, including per-device overrides.
 try {
   localStorage.removeItem('ketzev-theme')
@@ -29,7 +30,7 @@ type Look = Required<
 >
 type Change = { [K in keyof Look]: { key: K; val: Look[K] } }[keyof Look]
 type Write = Change & { screen: string }
-type ThemeState = Look & { dark: boolean; saving: boolean; choose: (value: Change) => void }
+type ThemeState = Look & { reduced: boolean; dark: boolean; saving: boolean; choose: (value: Change) => void }
 const ThemeContext = createContext<ThemeState | null>(null)
 export const useTheme = () => useContext(ThemeContext)!
 export function currentScreen() {
@@ -48,13 +49,17 @@ initialMode()
 export function Appearance({ children, className }: { children: ReactNode; className: string }) {
   const { user, act, busy } = useLife()
   const [system, setSystem] = useState(query.matches)
+  const [reduce, setReduce] = useState(reducedMotion.matches)
   const [queue, enqueue] = useState<Write[]>([])
   const writing = useRef(false)
   useEffect(() => {
     const media = () => setSystem(query.matches)
+    const motion = () => setReduce(reducedMotion.matches)
     query.addEventListener('change', media)
+    reducedMotion.addEventListener('change', motion)
     return () => {
       query.removeEventListener('change', media)
+      reducedMotion.removeEventListener('change', motion)
     }
   }, [])
 
@@ -82,6 +87,7 @@ export function Appearance({ children, className }: { children: ReactNode; class
     return () => window.clearTimeout(timer)
   }, [queue, act, busy])
   const p = user.prefs
+  const reduced = reduce || p?.motion === 'reduce'
   const look: Look = {
     palette: p?.palette ?? 'classic',
     scheme: p?.scheme ?? 'light',
@@ -89,7 +95,7 @@ export function Appearance({ children, className }: { children: ReactNode; class
     intensity: p?.intensity ?? 55,
     liveWaves: p?.liveWaves ?? false,
     lighting: p?.lighting ?? 'auto',
-    sceneMotion: !!p?.sceneMotion,
+    sceneMotion: sceneMotionOn(p),
     wallBottom: !!p?.wallBottom,
   }
   for (const w of queue) if (!p?.separate || w.screen === screen) Object.assign(look, { [w.key]: w.val })
@@ -100,7 +106,7 @@ export function Appearance({ children, className }: { children: ReactNode; class
     return initialMode
   }, [dark, palette])
   return (
-    <ThemeContext.Provider value={{ ...look, dark, choose, saving: queue.length > 0 }}>
+    <ThemeContext.Provider value={{ ...look, reduced, dark, choose, saving: queue.length > 0 }}>
       <div
         className={
           'appearance ' +

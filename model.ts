@@ -295,6 +295,8 @@ export function adoptHorizon(data: Life) {
   return true
 }
 export const horizonOn = (p?: Preferences) => !!p?.horizon && !p.classicView && !p.previousLook
+// Motion is part of Horizon artwork. Never override a saved pause or enable legacy wallpapers.
+export const sceneMotionOn = (p?: Preferences) => p?.sceneMotion ?? horizonOn(p)
 export const presetsUI = {
   minimal: { tool: 'none', start: 'week', hideChart: true, hideHello: true, hideDate: true, summary: false },
   daily: { tool: 'tasks', start: 'day', hideChart: false, hideHello: false, hideDate: false, summary: true },

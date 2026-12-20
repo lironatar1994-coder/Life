@@ -3,11 +3,13 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { migrateAppearance } from '../server/app.mjs'
 import { mutate } from '../server/actions.mjs'
+import { displayOptions, todayTitle } from '../src/displayText.ts'
 import {
   appearanceVersion,
   defaultLook,
   fresh,
   horizonOn,
+  sceneMotionOn,
   displayProfile,
   currentDesign,
   looks,
@@ -150,4 +152,32 @@ test('Color presets and Hebrew text settings are validated, independent and rese
     assert.throws(() => apply({ op: 'headline', key: 'custom', text }))
   apply({ op: 'look', key: 'reset' })
   assert.deepEqual(data.prefs, defaultLook)
+})
+
+test('Horizon artwork honors the same pause across all looks without changing other display choices', () => {
+  const data = fresh('לירון', '2026-12-20', true)
+  assert.equal(sceneMotionOn(data.prefs), true)
+  assert.equal(sceneMotionOn({ classicView: true }), false)
+  mutate(data, { op: 'pref', key: 'sceneMotion', val: false })
+  for (const key of Object.keys(looks)) {
+    mutate(data, { op: 'look', key })
+    assert.equal(sceneMotionOn(data.prefs), false)
+    assert.ok(!data.prefs.liveWaves)
+  }
+})
+test('Shared display options and headings agree for personal, custom, private and completed days', () => {
+  for (const [key, labels] of Object.entries(displayOptions)) {
+    assert.equal(labels.length, optionValues[key].length)
+    assert.ok(labels.every(Boolean))
+  }
+  const date = new Date(2026, 11, 20)
+  const title = (prefs, done = true, username = 'liron') =>
+    todayTitle({ name: 'לירון שם', username, prefs }, date, done)
+  assert.equal(title({}), 'סיימת להיום')
+  assert.match(title({ hideDayProgress: true }), /, לירון$/)
+  assert.doesNotMatch(title({}, false, null), /לירון/)
+  assert.equal(title({ headline: 'weekday' }), 'יום ראשון')
+  assert.equal(title({ headline: 'custom', headlineText: 'הדרך שלי' }), 'הדרך שלי')
+  assert.equal(title({ hideHello: true }), 'היום')
+  assert.equal(title({ showGreeting: false }), 'היום')
 })

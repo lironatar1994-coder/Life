@@ -49,6 +49,7 @@ export async function exerciseHorizon(browser, url) {
   const tab = async (name) => click(name, page.locator('.kc-tabs'))
   const row = (name) => page.locator('.kc-list tr').filter({ has: page.getByText(name, { exact: true }) })
 
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.goto(url)
   await wait('.hz.kc-shell .hz-scene[data-land="sea"]')
   await btn('כניסה / הרשמה').waitFor()
@@ -57,8 +58,67 @@ export async function exerciseHorizon(browser, url) {
   const scene = page.locator('.kc-heading .hz-scene')
   await click('עריכת המראה')
   assert.equal(await menu.locator('.look-scenes button').count(), 6)
-  await click('רכס', menu)
+  const liveTiles = menu.locator('.look-thumb [data-moving=true]')
+  assert.equal(await liveTiles.count(), 6)
+  assert.ok(
+    await liveTiles.evaluateAll((tiles) =>
+      tiles.every((tile) => tile.getAnimations({ subtree: true }).some((a) => a.playState === 'running')),
+    ),
+  )
+  const route = scene.locator('.hz-flock')
+  const journey = await scene.locator('.voyage').getAttribute('style')
+  const motion = ['.hz-sailing', '.boat', '.hz-flock', '.hz-wings']
+  const frame = await scene.evaluate(
+    (root, names) => names.map((name) => getComputedStyle(root.querySelector(name)).transform),
+    motion,
+  )
+  await page.waitForFunction(
+    ({ motion, frame }) =>
+      motion.every((key, i) => {
+        const value = getComputedStyle(document.querySelector('.kc-heading .hz-scene ' + key)).transform
+        return value !== 'none' && value !== frame[i]
+      }),
+    { motion, frame },
+  )
+  assert.equal(await scene.locator('.voyage').getAttribute('style'), journey)
+  // Finish only the first flight and confirm a new pass is scheduled after a rest.
+  await route.evaluate((el) => el.getAnimations()[0].finish())
+  await page.waitForFunction(
+    () => parseFloat(document.querySelector('.kc-heading .hz-flock').style.animationDelay) > 0,
+  )
+
+  await click('עצירת התנועה במראות', menu)
+  await wait('.kc-heading .hz-scene[data-moving=false]')
+  assert.equal(await liveTiles.count(), 0)
+  await click('שחר', menu)
+  await wait('.kc-heading [data-land=dunes][data-moving=false]')
+  await page.reload()
+  await wait('.kc-heading [data-land=dunes][data-moving=false]')
+  await click('עריכת המראה')
+  await click('הפעלת התנועה במראות', menu)
+  await wait('.kc-heading [data-land=dunes][data-moving=true] .hz-palm')
+  for (const [name, selector] of [
+    ['גן ורדים', '.hz-butterfly'],
+    ['גלקסיה', '.hz-satellite'],
+    ['חוף', '.hz-sailing'],
+    ['רכס', '.hz-flag'],
+  ]) {
+    await click(name, menu)
+    await wait('.kc-heading [data-moving=true] ' + selector)
+  }
   await wait('.palette-lavender .kc-heading .hz-scene[data-land="peaks"]')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await wait('.kc-heading [data-still=true][data-moving=false]')
+  assert.equal(await liveTiles.count(), 0)
+  assert.equal(
+    await menu
+      .locator('.look-thumb')
+      .evaluateAll((tiles) => tiles.flatMap((tile) => tile.getAnimations({ subtree: true })).length),
+    0,
+  )
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await wait('.kc-heading [data-moving=true]')
+  console.log('Live artwork: six previews, sailing, wingbeats, new flight, saved pause and reduced motion OK')
   await click('צבעים', menu)
   assert.equal(await menu.locator('.look-paints button').count(), 17)
   await click('ורד עתיק', menu)
@@ -78,7 +138,7 @@ export async function exerciseHorizon(browser, url) {
   assert.equal(await scene.getAttribute('data-land'), 'peaks')
   await click('עריכת המראה')
   await click('נייר', menu)
-  await wait('.palette-mono:not(.paper-on)')
+  await wait('.palette-mono:not(.paper-on) .kc-heading .hz-ink[data-moving=true]')
   await size(320, 640)
   await click('איפוס', menu)
   await click('איפוס למראה אופק', menu)
@@ -155,6 +215,12 @@ export async function exerciseHorizon(browser, url) {
   await click('מראה וערכות נושא', modal)
   await click('טפטים', modal)
   const saved = () => wait('.theme-state[data-saving=false]')
+  await click('עצירת התנועה במראות', modal)
+  await wait('.tone-demo [data-moving=false]')
+  await saved()
+  await click('הפעלת התנועה במראות', modal)
+  await wait('.tone-demo [data-moving=true]')
+  await saved()
   for (const [name, id] of [
     ['פריחה', 'bloom'],
     ['מסלולים', 'orbit'],
@@ -180,6 +246,7 @@ export async function exerciseHorizon(browser, url) {
   await page.reload()
   await wait('html.night .hz-scene[data-phase=sunset][data-finished=true]')
   assert.equal(await boat.evaluate((el) => getComputedStyle(el).transitionDuration), '0s')
+  assert.equal(await scene.evaluate((el) => el.getAnimations({ subtree: true }).length), 0)
   assert.equal(await page.locator('.kc-check.done').count(), 6)
   await size(375, 750)
   await size(1024, 760)

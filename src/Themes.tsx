@@ -1,28 +1,25 @@
 import { useRef, useState, type PointerEvent } from 'react'
 import {
-  ChartNoAxesColumn,
   Check,
   ChevronDown,
   ChevronsUpDown,
   Dices,
   Maximize2,
   Minimize2,
-  Notebook,
   Play,
   Pause,
   Plus,
-  Sunrise,
-  Table2,
   Timer,
   Undo2,
 } from 'lucide-react'
-import { TextOptions, titleChoice } from './Personalize'
-import { greeting } from './horizon'
+import { TextOptions } from './Personalize'
+import { sections, titleChoice, todayTitle } from './displayText'
 import { horizonOn, optionValues, shortDays, wallpapers } from '../model.ts'
 import { CheckStroke, Dialog, useLife } from './common'
-import { HorizonScene, SceneControls, useScene } from './HorizonScene'
+import { HorizonScene, SceneControls, useScene, MotionChoice, MotionButton } from './HorizonScene'
+import { InkStroke } from './Living'
 import { PrefSwitch } from './Preferences'
-import { SunMark } from './CleanHome'
+import { homeTabs, SunMark } from './CleanHome'
 import { WeekLine, markerHeight } from './WeekLine'
 import { ModePicker, useTheme } from './Appearance'
 import { useCheckMotion } from './feedback'
@@ -73,17 +70,8 @@ function Sample({
   const [done, mark] = useState([true, true, false, true, true, false])
   const [marks, drawCheck] = useCheckMotion(user.prefs?.motion)
   const left = done.filter((v) => !v).length
-  const heading = titleChoice(user.prefs)
-  const example =
-    heading === 'custom'
-      ? user.prefs?.headlineText
-      : heading === 'weekday'
-        ? 'יום שבת'
-        : heading === 'today'
-          ? 'היום'
-          : left
-            ? greeting(user.username ? user.name : '')
-            : 'סיימת להיום'
+  const exampleDate = new Date(2026, 11, 19)
+  const example = todayTitle(user, exampleDate, left === 0)
   const point = useRef<{ x: number; y: number } | null>(null)
   const swiped = useRef(false)
   function up(e: PointerEvent) {
@@ -127,15 +115,23 @@ function Sample({
           <div>
             <strong>
               {horizonOn(user.prefs) ? (
-                example
+                <>
+                  {example}
+                  <InkStroke />
+                </>
               ) : (
                 <>
-                  היום <SunMark sample />
+                  {sections.today} <SunMark sample />
                 </>
               )}
             </strong>
             <span>
-              יום שבת, 19 בדצמבר <ChevronDown size={13} />
+              {exampleDate.toLocaleDateString('he-IL', {
+                weekday: horizonOn(user.prefs) && titleChoice(user.prefs) === 'weekday' ? undefined : 'long',
+                day: 'numeric',
+                month: 'long',
+              })}{' '}
+              <ChevronDown size={13} />
             </span>
           </div>
           <span className="demo-initial">{user.username ? user.name.charAt(0) : 'ל'}</span>
@@ -211,10 +207,10 @@ function Sample({
         </div>
       </div>
       <div className="demo-bottom" aria-hidden="true">
-        {[Sunrise, Table2, Notebook, ChartNoAxesColumn].map((Icon, i) => (
-          <span key={i}>
+        {homeTabs.map(([key, label, Icon]) => (
+          <span key={key}>
             <Icon size={18} />
-            {['היום', 'טבלה', 'יומן', 'נתונים'][i]}
+            {label}
           </span>
         ))}
         <b>
@@ -278,7 +274,10 @@ export function Themes({
 }) {
   const [textTab, setTextTab] = useState(startOnText)
   const { open, user } = useLife()
-  const { palette, wallpaper, intensity, liveWaves, choose, saving } = useTheme()
+  const { palette, wallpaper, intensity, liveWaves, wallBottom, choose, saving } = useTheme()
+  const header = horizonOn(user.prefs) && !user.prefs?.showLandscape && !wallBottom
+  const waves = !header && wallpaper === 'sea'
+  const showMotion = header && (wallpaper === 'none' ? palette === 'mono' : intensity > 0)
   const [walls, showWalls] = useState(startOnWalls)
   const [landscape, setLandscape] = useState(false)
   function tab(wall: boolean, scene = false) {
@@ -344,9 +343,12 @@ export function Themes({
               ) : user.prefs?.showLandscape ? (
                 <p>כדי לראות את הנוף בראש המסך, אפשר לכבות את נוף המסע בהגדרות.</p>
               ) : wallpaper === 'none' ? (
-                <button className="text-btn" onClick={() => tab(true)}>
-                  בחירת טפט לנוף היומי
-                </button>
+                <>
+                  <button className="text-btn" onClick={() => tab(true)}>
+                    בחירת טפט לנוף היומי
+                  </button>
+                  {palette === 'mono' && <MotionChoice />}
+                </>
               ) : (
                 <SceneControls />
               )}
@@ -378,10 +380,11 @@ export function Themes({
                 {prior !== undefined && (
                   <button onClick={() => select(prior)} aria-label="חזרה לטפט הקודם" title="חזרה לטפט הקודם">
                     <Undo2 size={17} />
-                    {wallpaper !== 'sea' && 'הקודם'}
+                    {!waves && !showMotion && 'הקודם'}
                   </button>
                 )}
-                {wallpaper === 'sea' && (
+                {showMotion && <MotionButton toolbar />}
+                {waves && (
                   <button
                     type="button"
                     className="live-waves"
@@ -420,7 +423,7 @@ export function Themes({
           <div className="theme-state" role="status" data-saving={saving}>
             {saving ? (
               'שומר…'
-            ) : wallpaper === 'sea' && liveWaves ? (
+            ) : waves && liveWaves ? (
               <>
                 <span className="waves-status">
                   {intensity ? paletteNames[palette] + ' · גלים חיים' : 'הגבירו את העוצמה כדי לראות את הגלים'}

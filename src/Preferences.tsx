@@ -1,4 +1,5 @@
-import { faces, headlines, paletteNames, themeTitle, themeSearch } from './themeColors'
+import { paletteNames, themeTitle, themeSearch } from './themeColors'
+import { displayLabels, displayOptions } from './displayText'
 import { WeekLine } from './WeekLine'
 import { useState } from 'react'
 import {
@@ -19,6 +20,7 @@ import {
 } from 'lucide-react'
 import {
   horizonOn,
+  sceneMotionOn,
   quickPrefs,
   type QuickPref,
   optionValues,
@@ -47,7 +49,7 @@ const titles = {
 export const names: Record<SwitchKey, string> = {
   horizon: 'עיצוב אופק',
   wallBottom: 'טפט בתחתית המסך',
-  sceneMotion: 'תנועה עדינה בנוף',
+  sceneMotion: displayLabels.sceneMotion,
   externalClock: 'סטופר נפרד במקום בשורה',
   smartNext: 'הדגשת הפעולה הבאה',
   readingPrompt: 'עדכון עמוד והערה אחרי קריאה או לימוד',
@@ -161,9 +163,7 @@ export const names: Record<SwitchKey, string> = {
   keepScroll: 'שמירת מיקום הגלילה',
 }
 export const values = {
-  typeface: faces,
-  headline: headlines,
-  lighting: ['לפי השעה', 'בוקר', 'יום', 'שקיעה', 'לילה'],
+  ...displayOptions,
   start: ['שבועי', 'יומי', 'חודשי', 'כמו בפעם האחרונה'],
   order: [
     'סדר רגיל',
@@ -176,20 +176,19 @@ export const values = {
   ],
   watchSize: ['מלא', 'קומפקטי', 'אוטומטי'],
   density: ['רגילה', 'קומפקטית', 'מרווחת'],
-  font: ['רגיל', 'גדול', 'גדול מאוד'],
   motion: ['לפי המכשיר', 'אנימציות עדינות', 'הפחתת תנועה'],
   messages: ['כל ההודעות', 'רק שמירה ושינויים חשובים', 'רק שגיאות וביטול'],
   palette: optionValues.palette.map((id) => paletteNames[id]),
 }
 export const selectTitles = {
-  typeface: 'סגנון הכתב',
-  headline: 'כותרת היום',
-  lighting: 'תאורה בנוף',
+  typeface: displayLabels.typeface,
+  headline: displayLabels.headline,
+  lighting: displayLabels.lighting,
   start: 'תצוגה בפתיחה',
   order: 'סדר הרכיבים',
   watchSize: 'גודל הסטופר',
   density: 'צפיפות הטבלה',
-  font: 'גודל טקסט',
+  font: displayLabels.font,
   motion: 'תנועה',
   messages: 'הודעות הצלחה',
   palette: 'צבע מוביל',
@@ -252,6 +251,7 @@ const positive: Partial<Record<SwitchKey, string>> = {
   fullSearch: 'שלוש תוצאות מובילות בחיפוש',
 }
 export function prefOn(p: Preferences | undefined, key: SwitchKey) {
+  if (key === 'sceneMotion') return sceneMotionOn(p)
   if (key === 'showGreeting' && horizonOn(p)) return !p?.hideHello && p?.showGreeting !== false
   const enabled = p?.[key] ?? (key === 'sheets' && !p?.classicView)
   return !p?.classicView && positive[key] ? !enabled : enabled
@@ -290,7 +290,7 @@ export function Picker({ name }: { name: keyof typeof optionValues }) {
   if (name === 'headline')
     return (
       <button className="setting-line" onClick={() => open({ kind: 'themes', text: true })}>
-        כותרת היום
+        {displayLabels.headline}
         <ChevronLeft size={17} />
       </button>
     )

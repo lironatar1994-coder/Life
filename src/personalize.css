@@ -1,25 +1,3 @@
-/* Keep the numeric face for clocks and use the selected Hebrew face for words. */
-.appearance[data-face='heebo'],
-.font-picker [data-font='heebo'] {
-  --face: 'Heebo Variable', sans-serif;
-}
-.appearance[data-face='rubik'],
-.font-picker [data-font='rubik'] {
-  --face: 'Rubik Variable', sans-serif;
-}
-.appearance[data-face='frank'],
-.font-picker [data-font='frank'] {
-  --face: 'Frank Ruhl Libre Variable', serif;
-}
-.appearance[data-face]:not([data-face='signature']) {
-  --heading: var(--face);
-  --numbers: 'DM Sans Variable', var(--face);
-  font-family: var(--numbers);
-}
-.appearance[data-face='frank'] .kc-main .kc-label strong {
-  font-weight: 700;
-  font-size: calc(19px * var(--scale, 1));
-}
 .appearance .kc-heading .look-trigger {
   display: grid;
   place-items: center;
@@ -124,8 +102,11 @@
   font-size: 13px;
   color: var(--tone-sub);
 }
-.look-top > button {
+.look-top > button:first-of-type {
   margin-inline-start: auto;
+}
+.look-top > button {
+  flex-shrink: 0;
   width: 40px;
   height: 40px;
   display: grid;
@@ -218,7 +199,7 @@
   position: absolute;
   inset: 0;
   background: linear-gradient(var(--tone-chart), transparent);
-  font-family: 'Frank Ruhl Libre Variable', serif;
+  font-family: var(--frank);
 }
 .look-paints {
   display: grid;
@@ -271,8 +252,7 @@
   color: var(--tone-title);
 }
 .font-picker [data-font='signature'] b {
-  font-family: 'Rubik Variable', sans-serif;
-  font-weight: 780;
+  font-weight: var(--title-weight);
 }
 .look-heading button {
   min-height: 42px;
@@ -329,6 +309,7 @@
 }
 .tone-demo .demo-heading strong {
   font-family: var(--heading);
+  font-weight: var(--title-weight);
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -387,12 +368,9 @@
   overflow-wrap: anywhere;
   line-height: 1.13;
   max-height: 2.32em;
-  font-size: calc(22px * var(--scale, 1));
+  font-size: var(--custom-title-size);
 }
 @media (max-width: 480px) {
-  .appearance.hz .kc-main .kc-heading[data-custom] .kc-title h1 button {
-    font-size: calc(19px * var(--scale, 1));
-  }
   .hz.kc-shell .kc-main .kc-heading[data-custom] .kc-guest button span {
     display: none;
   }
@@ -414,10 +392,5 @@
     grid-row: 2;
     grid-column: 1/-1;
     justify-self: start;
-  }
-}
-@media (max-width: 360px) {
-  .appearance.hz .kc-main .kc-heading[data-custom] .kc-title h1 button {
-    font-size: calc(17px * var(--scale, 1));
   }
 }

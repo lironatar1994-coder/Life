@@ -1,18 +1,15 @@
 import { useState } from 'react'
 import { Check, ChevronLeft, Palette, RotateCcw, X } from 'lucide-react'
-import { horizonOn, looks, optionValues, type Preferences } from '../model.ts'
+import { horizonOn, looks, optionValues } from '../model.ts'
 import { useLife } from './common'
 import { ModePicker, useTheme } from './Appearance'
 import { useDropdown } from './Dropdown'
-import { HorizonScene } from './HorizonScene'
-import { colors, paletteNames, swatch, faces, headlines } from './themeColors'
+import { HorizonScene, MotionButton } from './HorizonScene'
+import { InkStroke } from './Living'
+import { colors, paletteNames, swatch } from './themeColors'
+import { displayLabels, displayOptions, titleChoice } from './displayText'
 
-const sizeNames = ['רגיל', 'גדול', 'גדול מאוד']
 const tabs = ['מראות', 'צבעים', 'טקסט']
-export function titleChoice(p?: Preferences) {
-  if (p?.hideHello || p?.showGreeting === false) return 'today'
-  return p?.headline === 'today' ? 'personal' : (p?.headline ?? 'personal')
-}
 
 export function TextOptions() {
   const { user, act, busy } = useLife()
@@ -22,7 +19,7 @@ export function TextOptions() {
   const [editing, edit] = useState(active === 'custom')
   return (
     <div className="text-options">
-      <div className="font-picker" role="group" aria-label="סגנון הכתב">
+      <div className="font-picker" role="group" aria-label={displayLabels.typeface}>
         {optionValues.typeface.map((face, i) => (
           <button
             key={face}
@@ -32,11 +29,11 @@ export function TextOptions() {
             onClick={() => act({ op: 'pref', key: 'typeface', val: face })}
           >
             <b aria-hidden="true">אב</b>
-            {faces[i]}
+            {displayOptions.typeface[i]}
           </button>
         ))}
       </div>
-      <div className="look-sizes" role="group" aria-label="גודל טקסט">
+      <div className="look-sizes" role="group" aria-label={displayLabels.font}>
         {optionValues.font.map((size, i) => (
           <button
             key={size}
@@ -44,13 +41,13 @@ export function TextOptions() {
             aria-pressed={(p?.font ?? 'normal') === size}
             onClick={() => act({ op: 'pref', key: 'font', val: size })}
           >
-            {sizeNames[i]}
+            {displayOptions.font[i]}
           </button>
         ))}
       </div>
       {horizonOn(p) && (
         <>
-          <div className="look-sizes look-heading" role="group" aria-label="כותרת היום">
+          <div className="look-sizes look-heading" role="group" aria-label={displayLabels.headline}>
             {optionValues.headline.map((key, i) => (
               <button
                 key={key}
@@ -61,7 +58,7 @@ export function TextOptions() {
                   if (key !== 'custom') void act({ op: 'headline', key })
                 }}
               >
-                {headlines[i]}
+                {displayOptions.headline[i]}
               </button>
             ))}
           </div>
@@ -123,6 +120,7 @@ function Presets() {
               {look.wallpaper === 'none' ? (
                 <span className="look-paper" aria-hidden="true">
                   אב
+                  <InkStroke sample />
                 </span>
               ) : (
                 <HorizonScene rate={0.5} sample={look} />
@@ -195,6 +193,7 @@ export function Personalize() {
           <div className="look-top">
             <strong>המראה שלי</strong>
             <small aria-live="polite">{busy || saving ? 'שומר…' : paletteNames[palette]}</small>
+            {section === 0 && <MotionButton />}
             <button onClick={menu.close} aria-label="סגירת העיצוב">
               <X size={18} />
             </button>

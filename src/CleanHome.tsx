@@ -1,6 +1,8 @@
 import { HorizonScene, useScene } from './HorizonScene'
-import { Personalize, titleChoice } from './Personalize'
-import { greeting, dayProgress } from './horizon'
+import { InkStroke } from './Living'
+import { Personalize } from './Personalize'
+import { sections, titleChoice, todayTitle } from './displayText'
+import { dayProgress } from './horizon'
 import { BoardPicker } from './Plans'
 import { useDropdown } from './Dropdown'
 import { WeekLine, markerHeight } from './WeekLine'
@@ -43,11 +45,11 @@ import { InstallButton } from './Install'
 import { AddButton, YesterdayHint } from './Instant'
 import { MoodButton } from './Mood'
 
-const tabs = [
-  ['today', 'היום', Sunrise],
-  ['week', 'טבלה', Table2],
-  ['journal', 'יומן', Notebook],
-  ['stats', 'נתונים', ChartNoAxesColumn],
+export const homeTabs = [
+  ['today', sections.today, Sunrise],
+  ['week', sections.week, Table2],
+  ['journal', sections.journal, Notebook],
+  ['stats', sections.stats, ChartNoAxesColumn],
 ] as const
 type Props = ComponentProps<typeof Tracker> & {
   view: View
@@ -280,19 +282,14 @@ function Heading({ view, success, scope }: Pick<Props, 'view' | 'success' | 'sco
   const scene = useScene()
   const { rate } = dayProgress(scope.user, scope.stats, day ? anchor : today)
   function headingTitle() {
-    if (view === 'stats') return 'נתונים'
-    if (view === 'journal') return 'יומן'
-    if (!day && !p?.previousLook) return 'טבלה'
+    if (view === 'stats') return sections.stats
+    if (view === 'journal') return sections.journal
+    if (!day && !p?.previousLook) return sections.week
     if (period === 'week') return current ? 'השבוע' : 'שבוע'
     if (period === 'month') return 'חודש'
     if (!current) return dateOf(anchor).toLocaleDateString('he-IL', { weekday: 'long' })
-    if (horizon && titleChoice(p) === 'custom' && p?.headlineText) return p.headlineText
-    if (horizon && titleChoice(p) === 'weekday')
-      return dateOf(anchor).toLocaleDateString('he-IL', { weekday: 'long' })
-    if (horizon && titleChoice(p) === 'today') return 'היום'
-    if (horizon && rate === 1 && !p?.hideDayProgress) return 'סיימת להיום'
-    if (horizon && !p?.hideHello && p?.showGreeting !== false) return greeting(user.username ? user.name : '')
-    return p?.showGreeting && !p?.hideHello ? 'שלום ' + user.name : 'היום'
+    if (horizon) return todayTitle(user, dateOf(anchor), rate === 1)
+    return p?.showGreeting && !p?.hideHello ? 'שלום ' + user.name : sections.today
   }
   const title = headingTitle()
   const date =
@@ -321,6 +318,7 @@ function Heading({ view, success, scope }: Pick<Props, 'view' | 'success' | 'sco
           {track ? (
             <button aria-label="בחירת תאריך" title="בחירת תאריך" {...calendar.trigger}>
               {title}
+              {day && horizon && <InkStroke />}
             </button>
           ) : (
             title
@@ -567,7 +565,7 @@ export function CleanHome({ view, scope, build, cancel, success }: Props) {
   const hasWatch = view === 'track' && !build && ['timer', 'countdown'].includes(visibleTool(user))
   const tab = view === 'track' ? (period === 'day' && !build ? 'today' : 'week') : view
   const scrolls = useRef<Record<string, number>>({})
-  function navigate(which: (typeof tabs)[number][0]) {
+  function navigate(which: (typeof homeTabs)[number][0]) {
     const save = user.prefs?.keepScroll && !build
     if (save) scrolls.current[tab] = window.scrollY
     const target = save && which !== tab ? scrolls.current[which] || 0 : 0
@@ -616,7 +614,7 @@ export function CleanHome({ view, scope, build, cancel, success }: Props) {
           קצב{!user.username && <span>הדגמה</span>}
         </div>
         <div className="kc-tabs">
-          {tabs.map(([k, title, Icon]) => (
+          {homeTabs.map(([k, title, Icon]) => (
             <button key={k} aria-current={k === tab ? 'page' : undefined} onClick={() => navigate(k)}>
               <Icon size={22} strokeWidth={k === tab ? 2.2 : 1.8} />
               {title}

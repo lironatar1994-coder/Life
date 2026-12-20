@@ -1,7 +1,10 @@
 import { useEffect, useId, useState } from 'react'
+import { Pause, Play } from 'lucide-react'
 import { horizonOn, optionValues, type looks } from '../model.ts'
 import { useTheme } from './Appearance'
 import { useLife } from './common'
+import { displayLabels, displayOptions } from './displayText'
+import { Passage, Sailing, usePlayback } from './Living'
 
 function daylight() {
   const h = new Date().getHours()
@@ -20,8 +23,42 @@ export function useScene() {
   )
 }
 
+export function MotionButton({ toolbar = false }: { toolbar?: boolean }) {
+  const { choose, sceneMotion, reduced } = useTheme()
+  if (reduced) return null
+  const label = sceneMotion ? 'עצירת התנועה במראות' : 'הפעלת התנועה במראות'
+  return (
+    <button
+      type="button"
+      className={toolbar ? 'live-waves' : undefined}
+      aria-label={label}
+      title={label}
+      onClick={() => choose({ key: 'sceneMotion', val: !sceneMotion })}
+    >
+      {sceneMotion ? <Pause size={16} /> : <Play size={16} />}
+      {toolbar && (sceneMotion ? 'עצירה' : 'הפעלה')}
+    </button>
+  )
+}
+
+export function MotionChoice() {
+  const { choose, sceneMotion, reduced } = useTheme()
+  return (
+    <label className="tick">
+      {reduced ? 'התנועה כבויה במצב הפחתת תנועה' : displayLabels.sceneMotion}
+      <input
+        data-instant
+        type="checkbox"
+        disabled={reduced}
+        checked={!reduced && sceneMotion}
+        onChange={(e) => choose({ key: 'sceneMotion', val: e.target.checked })}
+      />
+    </label>
+  )
+}
+
 export function SceneControls() {
-  const { wallpaper, wallBottom, lighting, choose, sceneMotion } = useTheme()
+  const { wallpaper, wallBottom, lighting, choose } = useTheme()
   const { user } = useLife()
   if (!horizonOn(user.prefs) || wallpaper === 'none' || user.prefs?.showLandscape) return null
   return (
@@ -36,26 +73,18 @@ export function SceneControls() {
       </div>
       {!wallBottom && (
         <>
-          <div className="segments" role="group" aria-label="תאורת הנוף">
+          <div className="segments" role="group" aria-label={displayLabels.lighting}>
             {optionValues.lighting.map((val, i) => (
               <button
                 key={val}
                 aria-pressed={lighting === val}
                 onClick={() => choose({ key: 'lighting', val })}
               >
-                {['לפי השעה', 'בוקר', 'יום', 'שקיעה', 'לילה'][i]}
+                {displayOptions.lighting[i]}
               </button>
             ))}
           </div>
-          <label className="tick">
-            תנועה עדינה בנוף
-            <input
-              data-instant
-              type="checkbox"
-              checked={sceneMotion}
-              onChange={(e) => choose({ key: 'sceneMotion', val: e.target.checked })}
-            />
-          </label>
+          <MotionChoice />
         </>
       )}
     </div>
@@ -69,44 +98,38 @@ export function HorizonScene({
   rate: number
   sample?: (typeof looks)[keyof typeof looks]
 }) {
-  const { user } = useLife()
+  const playback = usePlayback<HTMLDivElement>()
   const theme = useTheme()
   const { wallpaper: name, lighting } = sample ?? theme
-  const { sceneMotion, liveWaves, dark } = theme
+  const { dark } = theme
   const intensity = sample ? 55 : theme.intensity
   const id = useId()
   const url = (s: string) => 'url(#' + id + s + ')'
   const [phase, setPhase] = useState(daylight)
-  const [visible, setVisible] = useState(!document.hidden)
   useEffect(() => {
-    if (sample) return
-    const update = () => {
-      setVisible(!document.hidden)
-      setPhase(daylight())
-    }
+    if (lighting !== 'auto') return
+    const update = () => setPhase(daylight())
+    update()
     document.addEventListener('visibilitychange', update)
     const interval = window.setInterval(update, 60000)
     return () => {
       document.removeEventListener('visibilitychange', update)
       clearInterval(interval)
     }
-  }, [sample])
+  }, [lighting])
   const light = lighting === 'auto' ? phase : lighting
-  const reduced = !!sample || user.prefs?.motion === 'reduce'
-  const moving = !reduced && visible && (sceneMotion || (name === 'sea' && liveWaves))
   return (
     <div
       className="hz-scene"
       aria-hidden="true"
       data-phase={light}
       data-dark={dark}
-      data-moving={moving}
-      data-still={reduced}
+      {...playback}
       data-land={name}
       data-finished={rate === 1}
       style={{
         opacity: Math.min(1, intensity / 55),
-        filter: 'saturate(' + (0.55 + intensity * 0.0082) + ')',
+        filter: intensity === 55 ? undefined : 'saturate(' + (0.55 + intensity * 0.0082) + ')',
       }}
     >
       <svg className="coast" viewBox="0 0 400 186" preserveAspectRatio="none" aria-hidden="true">
@@ -166,16 +189,9 @@ export function HorizonScene({
             d="M47 62h.2m36-33h.2m12 32h.2m77-40h.2m28 52h.2m31-28h.2M164 43h.2M20 54h.2M240 92h.2"
           />
         )}
+        {(name === 'peaks' || name === 'dunes') && <Passage kind="flock" />}
         {name === 'sea' && (
           <>
-            <path
-              className="birds"
-              d="m164 57q4-2 7 2 2-5 7-5m-24-5q3 0 5 2 1-3 4-4m17 18q3-1 5 2 2-3 5-3"
-              stroke="var(--rock)"
-              strokeWidth="1.3"
-              strokeLinecap="round"
-              fill="none"
-            />
             <path
               fill="var(--far)"
               d="M0 91 39 86 72 103 97 98 116 103 145 112 168 104 181 106 212 93 222 95 244 90 273 97 290 100 316 91 328 92 350 83 361 81 386 83 400 78V129H0Z"
@@ -186,6 +202,7 @@ export function HorizonScene({
               d="m168 104 13 2 31-13-17 10-10 5-30 3Zm182-21-32 18 49-15 18-3-24-2Z"
             />
             <path fill={url('haze')} d="M0 0H400V127H0Z" />
+            <Passage kind="flock" />
             <path
               fill="var(--mid)"
               opacity=".74"
@@ -200,6 +217,7 @@ export function HorizonScene({
             <path fill={url('ocean')} d="M0 121H400V186H0Z" />
             <path
               fill="var(--light)"
+              className="hz-glitter"
               opacity=".63"
               d="M63 122h128l-68 2Zm48 4h54l-34 2Zm-13 4h75l-42 1.8Zm15 5h44l-14 1.6Zm-15 4h59l-30 2Zm28 6h46l-32 2Zm-15 6h36l-14 1.6Z"
             />
@@ -229,6 +247,7 @@ export function HorizonScene({
               <path d="M-17 1V-7h10V1" fill="var(--tower)" />
               <path d="m-20-6 8-6 8 6z" fill="var(--roof)" />
               <circle className="beacon" cy="-25" r="39" fill={url('glow')} />
+              {light === 'night' && <circle className="hz-lantern" cy="-25" r="20" fill={url('glow')} />}
             </g>
             <path
               fill={url('rock')}
@@ -250,15 +269,30 @@ export function HorizonScene({
               <use href={'#' + id + 'pine'} transform="translate(377 114) scale(.36)" />
             </g>
             <g className="voyage" style={{ transform: `translate(${337 - rate * 201}px,141px)` }}>
-              <g className="boat">
-                <path d="M-18 1h39l-6 5h-26Z" fill="var(--near)" />
-                <path d="M0-34V2" stroke="var(--near)" strokeWidth="1.2" />
-                <path fill="#fff9e8" d="M-2-30-16-2h14Z" />
-                <path fill="var(--sail)" d="M2-33Q17-15 18-2H2Z" />
-                <path fill="#fff2da" opacity=".45" d="M2-33Q6-16 18-2H2Z" />
-                <path fill="#e47d4a" d="M0-34h-8l8 3Z" />
-              </g>
-              <path d="M-13 8h29m-19 3h26M-8 14H7" stroke="var(--rock)" opacity=".4" strokeLinecap="round" />
+              <Sailing>
+                <g className="boat">
+                  <path d="M-18 1h39l-6 5h-26Z" fill="var(--near)" />
+                  <path d="M0-34V2" stroke="var(--near)" strokeWidth="1.2" />
+                  <path fill="#fff9e8" d="M-2-30-16-2h14Z" />
+                  <path className="hz-canvas" fill="var(--sail)" d="M2-33Q17-15 18-2H2Z" />
+                  <path fill="#fff2da" opacity=".45" d="M2-33Q6-16 18-2H2Z" />
+                  <path className="hz-flag" fill="#e47d4a" d="M0-34h-8l8 3Z" />
+                </g>
+                <path
+                  className="hz-reflection"
+                  d="M-13 8h29m-19 3h26M-8 14H7"
+                  stroke="var(--rock)"
+                  opacity=".4"
+                  strokeLinecap="round"
+                />
+                <path
+                  className="hz-wake"
+                  d="M13 6h19m-11 3h19"
+                  stroke="var(--light)"
+                  opacity="0"
+                  strokeLinecap="round"
+                />
+              </Sailing>
             </g>
           </>
         )}
@@ -273,6 +307,12 @@ export function HorizonScene({
             <path
               fill="var(--light)"
               d="M40 77 72 58 102 82 120 78 137 90 118 86 97 92 86 78 75 83 70 68 62 85 58 75Z"
+            />
+            <path
+              className="hz-mist"
+              fill="var(--light)"
+              opacity=".28"
+              d="M-12 108 Q36 99 87 112T243 114Q165 132 64 118Z"
             />
             <path fill="var(--near)" d="M0 110Q108 155 200 126T400 108V174H0Z" />
             {Array.from({ length: 32 }, (_, i) => (
@@ -305,19 +345,13 @@ export function HorizonScene({
             />
             <circle className="beacon" cx="72" cy="62" r="33" fill={url('glow')} />
             <path stroke="var(--near)" d="M72 59V42" />
-            <path fill="var(--roof)" d="M72 42l16 5-16 4Z" />
+            <g transform="translate(72 42)">
+              <path className="hz-flag" fill="var(--roof)" d="M0 0l16 5-16 4Z" />
+            </g>
           </>
         )}
         {name === 'dunes' && (
           <>
-            <path
-              className="birds"
-              d="m164 57q4-2 7 2 2-5 7-5m-24-5q3 0 5 2 1-3 4-4m17 18q3-1 5 2 2-3 5-3"
-              stroke="var(--rock)"
-              strokeWidth="1.3"
-              strokeLinecap="round"
-              fill="none"
-            />
             <path fill="var(--far)" d="M0 92Q48 67 129 112T320 109Q353 88 400 91V164H0Z" />
             <path fill="var(--mid)" d="M0 120Q99 126 201 104T400 126V156H0Z" />
             <path fill="var(--gold)" d="M400 122Q348 83 226 110Q309 103 400 151Z" />
@@ -326,11 +360,15 @@ export function HorizonScene({
             <path
               fill="none"
               stroke="var(--light)"
+              className="hz-sand"
               opacity=".52"
               d="M3 136q69-14 143-2m42 12q114 24 184-6M32 123q108-2 178-18"
             />
             <g transform="translate(66 127) rotate(-7)" fill="var(--near)">
-              <path d="M0 0Q3-18 0-36Q7-17 4 0ZM0-36q-15-11-23 0 8-5 23 0-15-1-19 13 7-9 19-13-3-12-15-15 13-1 15 15 2-17 18-15-10 2-18 15 14-10 23 2-11-5-23-2 15 2 14 15-5-9-14-15" />
+              <path
+                className="hz-palm"
+                d="M0 0Q3-18 0-36Q7-17 4 0ZM0-36q-15-11-23 0 8-5 23 0-15-1-19 13 7-9 19-13-3-12-15-15 13-1 15 15 2-17 18-15-10 2-18 15 14-10 23 2-11-5-23-2 15 2 14 15-5-9-14-15"
+              />
             </g>
           </>
         )}
@@ -345,37 +383,44 @@ export function HorizonScene({
               const open = Math.max(0, Math.min(1, rate * 11 - (10 - i)))
               return (
                 <g key={x} transform={`translate(${x} 160) rotate(${angle})`}>
-                  <path d={`M0 0Q-4 -28 0 -${h}`} stroke="var(--rock)" strokeWidth="1.7" fill="none" />
-                  <path
-                    fill="var(--rock)"
-                    opacity=".75"
-                    d="M-1-12q-15-1-17-17 15 2 17 17M-1-17q6-21 19-21-3 15-19 21"
-                  />
-                  <g transform={`translate(0 -${h})`}>
-                    <g className="hz-petals" style={{ transform: `scale(${0.18 + open * 0.82})` }}>
-                      {[0, 60, 120, 180, 240, 300].map((a) => (
-                        <ellipse
-                          key={a}
-                          transform={`rotate(${a})`}
-                          cy="-8"
-                          rx="5.6"
-                          ry="9"
-                          fill={i % 2 ? 'var(--sail)' : 'var(--light)'}
-                        />
-                      ))}
+                  <g
+                    className="hz-stem"
+                    style={{ animationDelay: -x * 0.018 + 's', animationDuration: 5 + (i % 3) * 0.8 + 's' }}
+                  >
+                    <path d={`M0 0Q-4 -28 0 -${h}`} stroke="var(--rock)" strokeWidth="1.7" fill="none" />
+                    <path
+                      fill="var(--rock)"
+                      opacity=".75"
+                      d="M-1-12q-15-1-17-17 15 2 17 17M-1-17q6-21 19-21-3 15-19 21"
+                    />
+                    <g transform={`translate(0 -${h})`}>
+                      <g className="hz-petals" style={{ transform: `scale(${0.18 + open * 0.82})` }}>
+                        {[0, 60, 120, 180, 240, 300].map((a) => (
+                          <ellipse
+                            key={a}
+                            transform={`rotate(${a})`}
+                            cy="-8"
+                            rx="5.6"
+                            ry="9"
+                            fill={i % 2 ? 'var(--sail)' : 'var(--light)'}
+                          />
+                        ))}
+                      </g>
+                      <circle r="3.4" fill="var(--gold)" />
                     </g>
-                    <circle r="3.4" fill="var(--gold)" />
                   </g>
                 </g>
               )
             })}
+            <Passage kind="butterfly" />
           </>
         )}
         {name === 'orbit' && (
           <>
             {Array.from({ length: 43 }, (_, i) => (
               <circle
-                className={i % 3 ? '' : 'sparkle'}
+                className={i % 3 ? '' : 'hz-star'}
+                style={i % 3 ? undefined : { animationDelay: -i * 0.27 + 's' }}
                 key={i}
                 cx={(i * 97) % 399}
                 cy={((i * i * 7) % 119) + 6}
@@ -383,6 +428,7 @@ export function HorizonScene({
                 fill="var(--light)"
               />
             ))}
+            <Passage kind="meteor" />
             <g transform="translate(135 106) rotate(-12)">
               <circle r="71" fill={url('glow')} />
               <circle r="31" fill={url('rock')} />
@@ -400,6 +446,14 @@ export function HorizonScene({
                 strokeWidth="2"
                 fill="none"
               />
+              <g transform="scale(1 .186)">
+                <g className="hz-satellite">
+                  <g transform="translate(59 0) scale(1 5.36)">
+                    <circle r="9" fill={url('glow')} />
+                    <circle r="3.5" fill="var(--light)" />
+                  </g>
+                </g>
+              </g>
               <g transform="scale(1 .464)">
                 <g className="hz-orbit" style={{ transform: `rotate(${rate * 360}deg)` }}>
                   <g transform="translate(97 0)">
