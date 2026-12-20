@@ -20,7 +20,7 @@ function fallback() {
   const saved = localStorage.getItem(themeKey)
   return colorSchemes.find((s) => s === saved) ?? 'light'
 }
-type Look = Required<Pick<Preferences, 'palette' | 'scheme' | 'wallpaper' | 'intensity'>>
+type Look = Required<Pick<Preferences, 'palette' | 'scheme' | 'wallpaper' | 'intensity' | 'liveWaves'>>
 type Change = { [K in keyof Look]: { key: K; val: Look[K] } }[keyof Look]
 type Write = Change & { screen: string }
 type ThemeState = Look & { dark: boolean; saving: boolean; choose: (value: Change) => void }
@@ -90,6 +90,7 @@ export function Appearance({ children, className }: { children: ReactNode; class
     scheme: p?.scheme ?? legacy,
     wallpaper: p?.wallpaper ?? 'none',
     intensity: p?.intensity ?? 55,
+    liveWaves: p?.liveWaves ?? false,
   }
   for (const w of queue) if (!p?.separate || w.screen === screen) Object.assign(look, { [w.key]: w.val })
   const { palette, scheme, wallpaper, intensity } = look
@@ -113,7 +114,7 @@ export function Appearance({ children, className }: { children: ReactNode; class
       >
         {wallpaper !== 'none' && (
           <div className="page-wall" aria-hidden="true">
-            <WallpaperArt key={wallpaper} name={wallpaper} intensity={intensity} />
+            <WallpaperArt key={wallpaper} name={wallpaper} intensity={intensity} live={look.liveWaves} />
           </div>
         )}
         {children}

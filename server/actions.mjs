@@ -483,6 +483,7 @@ export function mutate(data, body, now, operationId) {
         )
       else if (key === 'wallpaper') check(wallpapers.includes(val))
       else if (key === 'scheme') check(colorSchemes.includes(val))
+      else if (key === 'liveWaves') check(typeof val === 'boolean')
       else if (key === 'intensity') check(Number.isInteger(val) && val >= 0 && val <= 100)
       else if (switches.includes(key)) check(typeof val === 'boolean')
       else check(Object.hasOwn(optionValues, key) && optionValues[key].includes(val))

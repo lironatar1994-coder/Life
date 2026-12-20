@@ -9,6 +9,7 @@ import {
   Minimize2,
   Notebook,
   Play,
+  Pause,
   Plus,
   Sunrise,
   Table2,
@@ -53,7 +54,7 @@ function Sample({
   cycle: (step: number) => void
 }) {
   const { user } = useLife()
-  const { wallpaper, intensity } = useTheme()
+  const { wallpaper, intensity, liveWaves } = useTheme()
   const [done, mark] = useState([true, true, false, true, true, false])
   const [marks, drawCheck] = useCheckMotion(user.prefs?.motion)
   const left = done.filter((v) => !v).length
@@ -92,7 +93,7 @@ function Sample({
       <div className="demo-page">
         {wallpaper !== 'none' && (
           <div className="demo-wall">
-            <WallpaperArt key={wallpaper} name={wallpaper} intensity={intensity} centered />
+            <WallpaperArt key={wallpaper} name={wallpaper} intensity={intensity} live={liveWaves} centered />
           </div>
         )}
         <div className="demo-heading">
@@ -231,7 +232,7 @@ function WallCard({ id, select }: { id: Wallpaper; select: (id: Wallpaper) => vo
 }
 export function Themes({ startOnWalls = false }: { startOnWalls?: boolean }) {
   const { open } = useLife()
-  const { palette, wallpaper, intensity, choose, saving } = useTheme()
+  const { palette, wallpaper, intensity, liveWaves, choose, saving } = useTheme()
   const [walls, showWalls] = useState(startOnWalls)
   const [full, expand] = useState(false)
   const [more, showMore] = useState(palette !== 'classic' && moreChoices.includes(palette))
@@ -295,9 +296,24 @@ export function Themes({ startOnWalls = false }: { startOnWalls?: boolean }) {
                   טפט בהפתעה
                 </button>
                 {prior !== undefined && (
-                  <button onClick={() => select(prior)} aria-label="חזרה לטפט הקודם">
+                  <button onClick={() => select(prior)} aria-label="חזרה לטפט הקודם" title="חזרה לטפט הקודם">
                     <Undo2 size={17} />
-                    הקודם
+                    {wallpaper !== 'sea' && 'הקודם'}
+                  </button>
+                )}
+                {wallpaper === 'sea' && (
+                  <button
+                    type="button"
+                    className="live-waves"
+                    aria-pressed={liveWaves}
+                    onClick={() => choose({ key: 'liveWaves', val: !liveWaves })}
+                  >
+                    {liveWaves ? (
+                      <Pause size={15} fill="currentColor" />
+                    ) : (
+                      <Play size={15} fill="currentColor" />
+                    )}
+                    גלים חיים
                   </button>
                 )}
               </div>
@@ -322,7 +338,18 @@ export function Themes({ startOnWalls = false }: { startOnWalls?: boolean }) {
             </div>
           )}
           <div className="theme-state" role="status" data-saving={saving}>
-            {saving ? 'שומר…' : paletteNames[palette] + ' · ' + paperNames[wallpaper]}
+            {saving ? (
+              'שומר…'
+            ) : wallpaper === 'sea' && liveWaves ? (
+              <>
+                <span className="waves-status">
+                  {intensity ? paletteNames[palette] + ' · גלים חיים' : 'הגבירו את העוצמה כדי לראות את הגלים'}
+                </span>
+                <span className="waves-reduced">התנועה מושהית בגלל הגדרת הפחתת תנועה</span>
+              </>
+            ) : (
+              paletteNames[palette] + ' · ' + paperNames[wallpaper]
+            )}
           </div>
         </div>
       </div>

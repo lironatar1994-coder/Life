@@ -1,0 +1,110 @@
+/* Only the selected sea and its full preview move. Thumbnails stay still. */
+@media (prefers-reduced-motion: no-preference) {
+  .wall-sea[data-moving] {
+    --pace: 1;
+  }
+  .motion-soft .wall-sea[data-moving] {
+    --pace: 2;
+  }
+  .wall-sea[data-moving] .sea-swell {
+    animation: sea-travel calc(var(--period) * var(--pace)) linear infinite;
+  }
+  .wall-sea[data-moving] .sea-tide {
+    animation: sea-tide calc(5.8s * var(--pace)) ease-in-out infinite;
+  }
+  .wall-sea[data-moving] .sea-drift {
+    animation: sea-drift calc(19s * var(--pace)) ease-in-out infinite;
+  }
+  .wall-sea[data-moving] .sea-boat {
+    transform-origin: 326px 95px;
+    animation: sea-rock calc(4.8s * var(--pace)) ease-in-out infinite;
+  }
+  .wall-sea[data-moving] .sea-glint {
+    transform-origin: 112px 95px;
+    animation: sea-light calc(4.2s * var(--pace)) ease-in-out infinite alternate;
+  }
+  .wall-sea .sea-glint:nth-child(2) {
+    animation-delay: -3.9s;
+  }
+  .wall-sea .sea-glint:nth-child(3) {
+    animation-delay: -2s;
+  }
+  .wall-sea[data-moving][data-paused] svg *,
+  .appearance:has(dialog[open]) .page-wall .wall-sea svg * {
+    animation-play-state: paused;
+  }
+}
+@keyframes sea-travel {
+  to {
+    transform: translateX(var(--travel));
+  }
+}
+@keyframes sea-tide {
+  25% {
+    transform: translateY(-1.9px);
+  }
+  70% {
+    transform: translateY(1.7px);
+  }
+}
+@keyframes sea-drift {
+  48% {
+    transform: translateX(-19px);
+  }
+  82% {
+    transform: translateX(3px);
+  }
+}
+@keyframes sea-rock {
+  24% {
+    transform: translateY(-1px) rotate(-3.8deg);
+  }
+  68% {
+    transform: translateY(1.2px) rotate(3.2deg);
+  }
+}
+@keyframes sea-light {
+  from {
+    transform: translateX(-4px) scaleX(0.68);
+    opacity: 0.32;
+  }
+  to {
+    transform: translateX(3px) scaleX(1.13);
+    opacity: 1;
+  }
+}
+
+/* Reuse the existing toolbar, including on small phones. */
+.theme-studio .wall-tools .live-waves {
+  background: var(--tone-chart);
+  color: var(--tone-title);
+  border: 1px solid transparent;
+}
+.theme-studio .wall-tools .live-waves[aria-pressed='true'] {
+  color: var(--tone-emphasis);
+  border-color: currentColor;
+}
+.theme-studio .wall-tools:has(.live-waves) button:nth-child(2):not(.live-waves) {
+  flex: 0 0 44px;
+}
+@media (max-width: 370px) {
+  .theme-studio .wall-tools:has(.live-waves) button {
+    gap: 4px;
+    font-size: 14px;
+  }
+}
+.waves-reduced,
+.motion-reduce .waves-status {
+  display: none;
+}
+.motion-reduce .waves-reduced {
+  display: inline;
+}
+@media (prefers-reduced-motion: reduce) {
+  .theme-state .waves-status {
+    display: none;
+  }
+  .waves-reduced {
+    display: inline;
+  }
+}

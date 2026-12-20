@@ -27,7 +27,9 @@ export const paperNames: Record<Wallpaper, string> = {
   orbit: 'מסלולים',
 }
 export const themeTitle = 'מראה וערכות נושא'
+export const waterSearch = ['גלים חיים', 'טפט חי', 'טפט מונפש', 'ים בתנועה']
 export const themeSearch = [
+  ...waterSearch,
   'צבע מוביל',
   'טפט',
   'טפטים',

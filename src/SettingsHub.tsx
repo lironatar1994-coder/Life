@@ -31,7 +31,7 @@ import {
   Advanced,
   Reset,
 } from './Preferences'
-import { themeTitle, themeSearch, paperNames } from './themeColors'
+import { themeTitle, themeSearch, paperNames, waterSearch } from './themeColors'
 import { tools } from './Tools'
 
 const areas = {
@@ -244,7 +244,8 @@ export function SettingsHub({ initial = '' }: { initial?: string }) {
   const displayAreas = compact ? compactAreas : areas
   const pages = sections(user)
   const wallQuery =
-    !!q && ['טפטים', 'רקע', 'עוצמה', ...Object.values(paperNames)].some((term) => term.includes(q))
+    !!q &&
+    ['טפטים', 'רקע', 'עוצמה', ...waterSearch, ...Object.values(paperNames)].some((term) => term.includes(q))
   const links = ids
     .flatMap((id) => pages[id].map((item) => ({ id, item })))
     .filter(({ item }, i, arr) => arr.findIndex((x) => x.item[0] === item[0]) === i)

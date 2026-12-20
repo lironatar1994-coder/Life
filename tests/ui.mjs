@@ -95,7 +95,51 @@ try {
     await click('הגדרות')
     await modal.getByRole('searchbox').fill('טפט')
     await click('טפטים', modal)
+    await click('גלים', modal)
+    const liveWaves = button('גלים חיים', modal)
+    assert.equal(await liveWaves.getAttribute('aria-pressed'), 'false')
+    const waterMotion = (root, state = 'running') =>
+      page
+        .locator(root)
+        .evaluate(
+          (el, state) =>
+            el
+              .getAnimations({ subtree: true })
+              .filter((a) => a.animationName === 'sea-travel' && a.playState === state).length,
+          state,
+        )
+    assert.equal(await waterMotion('.demo-wall'), 0)
+    await liveWaves.click()
+    await saved()
+    assert.equal(await waterMotion('.demo-wall'), 5)
+    assert.equal(await waterMotion('.page-wall', 'paused'), 5)
+    assert.equal(await waterMotion('.wall-grid'), 0)
+    await dimensions(320, 640)
+    assert.ok(
+      await modal.evaluate((d) => d.scrollHeight <= d.clientHeight + 1 && d.scrollWidth <= d.clientWidth),
+    )
+    await page.reload()
+    await wait('.page-wall .wall-sea[data-moving]')
+    assert.equal(await waterMotion('.page-wall'), 5)
+    const boat = page.locator('.page-wall .sea-boat')
+    const pose = () => boat.evaluate((el) => getComputedStyle(el).transform)
+    const start = await pose()
+    await page.waitForFunction(
+      ([el, from]) => getComputedStyle(el).transform !== from,
+      [await boat.elementHandle(), start],
+    )
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    assert.equal(await waterMotion('.page-wall'), 0)
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await dimensions(390, 844)
+    await studio()
+    await click('טפטים', modal)
+    assert.equal(await liveWaves.getAttribute('aria-pressed'), 'true')
+    await liveWaves.click()
+    await saved()
+    assert.equal(await waterMotion('.demo-wall'), 0)
     await click('ללא טפט', modal)
+    console.log('Live waves, motion controls, preview pause, narrow screen and persistence OK')
     await click('בהיר', modal)
     await click('ערכות נושא', modal)
     await click('עוד צבעים וערכות קודמות')

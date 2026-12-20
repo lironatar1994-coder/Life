@@ -202,6 +202,7 @@ export type Preferences = Partial<
     favorites: Tool[]
     wallpaper: (typeof wallpapers)[number]
     intensity: number
+    liveWaves: boolean
     scheme: (typeof colorSchemes)[number]
   }
 >
@@ -371,7 +372,7 @@ export const prefGroups = {
     'hideChart',
     'favorites',
   ],
-  appearance: ['palette', 'scheme', 'wallpaper', 'intensity', 'font', 'preview', 'moreIcons'],
+  appearance: ['palette', 'scheme', 'wallpaper', 'intensity', 'liveWaves', 'font', 'preview', 'moreIcons'],
   tablePrefs: [
     'tapGoal',
     'timeDetails',

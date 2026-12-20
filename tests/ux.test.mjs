@@ -6,6 +6,7 @@ test('new account appearance, old palettes, per-screen preferences and diary iso
   const data = fresh('Test', '2026-12-20', true)
   assert.equal(data.prefs.palette, 'clementine')
   assert.equal(data.prefs.wallpaper, undefined)
+  assert.equal(data.prefs.liveWaves, undefined)
   const diary = structuredClone([data.activities, data.log])
   const pref = (key, val, screen = 'phone') => mutate(data, { op: 'pref', key, val, screen }, Date.now())
   delete data.prefs
@@ -27,10 +28,15 @@ test('new account appearance, old palettes, per-screen preferences and diary iso
       assert.throws(() => pref(key, invalid))
   }
   pref('wallpaper', 'sea', 'desktop')
+  assert.throws(() => pref('liveWaves', 'true'))
+  pref('liveWaves', true)
+  assert.equal(data.screens.phone.prefs.liveWaves, true)
+  assert.equal(data.screens.desktop.prefs.liveWaves, undefined)
   assert.equal(data.screens.desktop.prefs.palette, 'violet')
   assert.equal(data.screens.phone.prefs.wallpaper, 'orbit')
   mutate(data, { op: 'resetPrefs', key: 'appearance', screen: 'phone' }, Date.now())
   assert.equal(data.screens.phone.prefs.wallpaper, undefined)
+  assert.equal(data.screens.phone.prefs.liveWaves, undefined)
   assert.equal(data.screens.desktop.prefs.wallpaper, 'sea')
   assert.equal(data.prefs.palette, 'violet')
   assert.deepEqual([data.activities, data.log], diary)
