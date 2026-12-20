@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { TravelBar, ScoreBadge, GainFX, celebrate, playClasses, type Gain } from './Journey'
 import { enabled, gameOn } from './quests'
 import { Installer, InstallButton } from './Install'
@@ -38,8 +38,8 @@ import './rhythm.css'
 import { Appearance, currentScreen } from './Appearance'
 import './themes.css'
 import './check.css'
-import './activity-picker.css'
-import { addTarget, addLabels, YesterdayHint } from './Instant'
+import './dropdown.css'
+import { AddButton, YesterdayHint } from './Instant'
 import { initialPeriod } from './Preferences'
 import { prepareFeedback, feedback, useCheckMotion } from './feedback'
 import { request, cacheShell, type ResponseData, type Connection } from './connection'
@@ -48,6 +48,7 @@ import { ReminderBanner } from './Reminders'
 import { MoodButton } from './Mood'
 import {
   boardRows,
+  planKeys,
   isPlan,
   timed,
   type BoardKey,
@@ -103,8 +104,12 @@ function App() {
   const nav = useRef<{ modal: Modal; scroll: number; search?: string }[]>([])
   const returning = useRef(false)
   const launched = useRef(false)
-  const addHold = useRef(0)
-  const held = useRef(false)
+  // A scoped board only contains its own rows. Build the switcher from the full account.
+  const savedBoards = useMemo(() => {
+    if (!user?.boards) return []
+    const keys: BoardKey[] = [...(Object.keys(user.books || {}) as BoardKey[]), ...planKeys]
+    return keys.filter((key) => boardRows(user, key).some((a) => !a.archived))
+  }, [user])
   const backNav = user?.prefs?.backNav
   useEffect(() => {
     const showShared = () => {
@@ -600,35 +605,11 @@ function App() {
     if (key) localStorage.setItem('life-table-' + user!.uid, key)
     else localStorage.removeItem('life-table-' + user!.uid)
   }
-  const addLabel = user.prefs?.fastAdd ? addLabels[user.options?.primary || 'menu'] : 'הוספת פעילות'
-  const addProps = {
-    'aria-label': addLabel,
-    onClick: () => {
-      if (!held.current) open(addTarget(user))
-      held.current = false
-    },
-    onPointerDown: () => {
-      held.current = false
-      if (user.prefs?.fastAdd)
-        addHold.current = window.setTimeout(() => {
-          held.current = true
-          open(addTarget(user, true))
-        }, 500)
-    },
-    onPointerUp: () => clearTimeout(addHold.current),
-    onPointerCancel: () => clearTimeout(addHold.current),
-    onPointerLeave: () => clearTimeout(addHold.current),
-    onContextMenu: (e: React.MouseEvent) => {
-      if (user.prefs?.fastAdd) {
-        e.preventDefault()
-        open(addTarget(user, true))
-      }
-    },
-  }
   return (
     <Context.Provider
       value={{
         user: homeUser,
+        savedBoards,
         marks,
         connection,
         plan: view === 'track' && !build ? plan : null,
@@ -700,7 +681,6 @@ function App() {
             success={inlineSuccess}
             view={view}
             scope={{ user: scoped, stats: tableStats }}
-            addProps={addProps}
             build={build}
             cancel={() => setBuild(null)}
           />
@@ -740,10 +720,10 @@ function App() {
                   ))}
                   {(user.prefs?.oneHand || phoneHome) && (
                     <>
-                      <button className="hand-action add-mobile" {...addProps}>
+                      <AddButton className="hand-action add-mobile">
                         <Plus size={20} />
                         <span>הוספה</span>
-                      </button>
+                      </AddButton>
                       <button
                         className="hand-action"
                         aria-label="הגדרות"
@@ -861,10 +841,10 @@ function App() {
                       <SlidersHorizontal size={18} />
                       <span>התאמת המסך</span>
                     </button>
-                    <button className="primary add" {...addProps}>
+                    <AddButton className="primary add">
                       <Plus size={19} />
                       {user.prefs?.fastAdd ? 'הוספה' : 'הוספת פעילות'}
-                    </button>
+                    </AddButton>
                   </div>
                 )}
                 {view !== 'track' && <Stopwatch compact />}

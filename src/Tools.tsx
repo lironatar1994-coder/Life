@@ -3,7 +3,6 @@ import { ListTodo, BookOpen, PanelRightClose } from 'lucide-react'
 import { useRef, useState } from 'react'
 import {
   ArrowLeft,
-  Check,
   ChevronDown,
   CircleCheck,
   Gauge,
@@ -16,6 +15,7 @@ import {
   Trash2,
 } from 'lucide-react'
 import { counted, defaultLayout, repetitions, type Tool } from '../model.ts'
+import { Choices, useDropdown } from './Dropdown'
 import { ActivityPicker } from './ActivityPicker'
 import { shortDate, Dialog, useLife } from './common'
 
@@ -46,74 +46,87 @@ export const tools = {
 const choices = Object.keys(tools) as Tool[]
 type Close = { close: () => void }
 export function ToolTitle({ tool }: { tool: Tool }) {
-  const { open, user } = useLife()
-  const { label, Icon } = tools[tool]
+  const { user } = useLife()
   return (
     <h2>
-      <button
-        className="tool-title"
-        aria-label={'החלפת כלי · ' + label}
-        onClick={() => open({ kind: 'tools' })}
-      >
-        <Icon size={20} />
-        {label}
-        <ChevronDown size={15} />
-      </button>
+      <ToolPicker tool={tool} />
       {user.timer?.start === null && <span className="sr-only">מושהה</span>}
     </h2>
   )
 }
-export function ToolsMenu({ close }: Close) {
-  const { user, act, open } = useLife()
+
+export function ToolPicker({ tool }: { tool?: Tool }) {
+  const { user, busy, act, open } = useLife()
+  const menu = useDropdown()
   const layout = user.layout ?? defaultLayout
+  const { label, Icon } = tools[tool ?? layout.tool]
   const favorites = user.prefs?.favorites || []
   const list = [...favorites, ...choices.filter((id) => !favorites.includes(id))]
+  const select = (id: Tool) => {
+    menu.close()
+    if (
+      layout.tool === id &&
+      (user.prefs?.classicView || (!user.prefs?.hideTool && (id !== 'timer' || user.prefs?.watchCard)))
+    )
+      return
+    act(
+      { op: 'layout', ...layout, tool: id, pickTool: true },
+      user.timer ? 'הכלי יופיע בסיום המדידה' : undefined,
+    )
+  }
   return (
-    <Dialog title="בחירת כלי" close={close}>
-      <div className="menu tool-menu">
-        {list.map((id) => {
-          const { label, Icon, description } = tools[id]
-          return (
+    <>
+      <button
+        type="button"
+        className={tool ? (tool === 'mission' ? 'mission-title' : 'tool-title') : 'setting-line'}
+        aria-label={tool ? 'החלפת כלי · ' + label : 'בחירת הכלי הראשי'}
+        {...menu.trigger}
+      >
+        {tool ? (
+          <>
+            <Icon size={tool === 'mission' ? 18 : 20} />
+            {label}
+          </>
+        ) : (
+          'בחירת הכלי הראשי'
+        )}
+        <ChevronDown size={15} />
+      </button>
+      {menu.shown &&
+        menu.panel(
+          'בחירת כלי',
+          <>
+            <Choices
+              searchLabel="חיפוש כלי"
+              disabled={busy}
+              items={list.map((id) => {
+                const { label, Icon, description } = tools[id]
+                return {
+                  id,
+                  name: label,
+                  description,
+                  selected: layout.tool === id,
+                  icon: <Icon size={19} />,
+                  meta: layout.tool !== id && favorites.includes(id) && 'מועדף',
+                  pick: () => select(id),
+                }
+              })}
+            />
+            {user.timer && <small className="picker-info">עד סיום המדידה הסטופר יישאר גלוי.</small>}
             <button
-              key={id}
-              aria-label={label}
-              aria-pressed={layout.tool === id}
-              onClick={async () => {
-                if (
-                  (layout.tool === id &&
-                    (user.prefs?.classicView ||
-                      (!user.prefs?.hideTool && (id !== 'timer' || user.prefs?.watchCard)))) ||
-                  (await act(
-                    { op: 'layout', ...layout, tool: id, pickTool: true },
-                    user.timer ? 'הכלי יופיע בסיום המדידה' : undefined,
-                  ))
-                )
-                  close()
+              className="picker-footer"
+              onClick={() => {
+                menu.close()
+                open({ kind: user.prefs?.legacyMenu ? 'layout' : 'studio' })
               }}
             >
-              <Icon />
-              <span>
-                {label}
-                <small>{description}</small>
-              </span>
-              {layout.tool === id ? (
-                <Check />
-              ) : favorites.includes(id) ? (
-                <span aria-label="מועדף">★</span>
-              ) : null}
+              <Settings2 size={18} />
+              התאמת המסך
             </button>
-          )
-        })}
-        <button
-          className="text-btn"
-          onClick={() => open({ kind: user.prefs?.legacyMenu ? 'layout' : 'studio' })}
-        >
-          <Settings2 />
-          התאמת המסך
-        </button>
-      </div>
-      {user.timer && <small>עד סיום המדידה הסטופר יישאר גלוי.</small>}
-    </Dialog>
+          </>,
+          tool ? 'tool-popup compact-tools' : 'tool-popup',
+        )}
+    </>
   )
 }
 

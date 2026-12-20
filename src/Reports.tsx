@@ -1,6 +1,7 @@
+import { ActivityFilter } from './ActivityPicker'
 import { Insights } from './Measurements'
 import { Fragment, useState } from 'react'
-import { CheckCheck, ChevronLeft, Clock3, NotebookPen, Search, Timer, ListFilter, X } from 'lucide-react'
+import { CheckCheck, ChevronLeft, Clock3, NotebookPen, Search, Timer, X } from 'lucide-react'
 import {
   addDays,
   defaultLayout,
@@ -230,18 +231,7 @@ export function Journal() {
             placeholder={compact ? 'חיפוש ביומן' : 'חיפוש בפעילויות ובהערות'}
           />
         </label>
-        <div className="kc-filter-control" title="סינון לפי פעילות">
-          {compact && <ListFilter size={19} />}
-          <select value={filter} aria-label="סינון לפי פעילות" onChange={(e) => setFilter(e.target.value)}>
-            <option value="">כל הפעילויות</option>
-            {!!user.notes?.length && <option value="general">הערות כלליות</option>}
-            {user.activities.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.name}
-              </option>
-            ))}
-          </select>
-        </div>
+        <ActivityFilter value={filter} change={setFilter} journal />
       </div>
       {filter && compact && (
         <button className="kc-clear-filter" aria-label="הסרת סינון לפי פעילות" onClick={() => setFilter('')}>

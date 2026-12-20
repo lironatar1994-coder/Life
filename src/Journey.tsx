@@ -56,6 +56,7 @@ import {
   suggestion,
   type Trail,
 } from './quests'
+import { ToolPicker } from './Tools'
 import { WeeklyGame } from './WeeklyGame'
 import './Journey.css'
 
@@ -563,14 +564,15 @@ export function Mission() {
           : 'צעד אחד לסיום המשימה'
   return (
     <section className="panel mission-panel">
-      <button
-        className="mission-title"
-        onClick={() => open({ kind: enabled(user, 'mission') ? 'motivation' : 'tools' })}
-      >
-        <Target size={18} />
-        משימה יומית
-        <ChevronDown size={15} />
-      </button>
+      {enabled(user, 'mission') ? (
+        <button className="mission-title" onClick={() => open({ kind: 'motivation' })}>
+          <Target size={18} />
+          משימה יומית
+          <ChevronDown size={15} />
+        </button>
+      ) : (
+        <ToolPicker tool="mission" />
+      )}
       <div>
         <strong>{a?.name || (dayProgress(u, today).perfect ? 'כל הכבוד, סיימת להיום!' : 'היום פנוי')}</strong>
         <p>{a ? nudge : 'אפשר להמשיך מחר בקצב שלך.'}</p>

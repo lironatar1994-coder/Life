@@ -1,6 +1,18 @@
 import { PlanLink } from './Plans'
-import { useState } from 'react'
-import { Plus, Check, Play, NotebookPen, Clock3, ListChecks, Tally5, ChevronLeft } from 'lucide-react'
+import { Choices, useDropdown } from './Dropdown'
+import { useState, useRef, useEffect, type ReactNode } from 'react'
+import {
+  Plus,
+  Check,
+  Play,
+  NotebookPen,
+  Clock3,
+  ListChecks,
+  Tally5,
+  ChevronLeft,
+  ChevronRight,
+  Layers3,
+} from 'lucide-react'
 import {
   addActions,
   addDays,
@@ -10,6 +22,7 @@ import {
   remaining,
   activeTimer,
   type Account,
+  type AddAction,
   type Activity,
   type Entry,
 } from '../model.ts'
@@ -84,6 +97,169 @@ export function quickAction(ctx: ReturnType<typeof useLife>, a: Activity, day: s
   ctx.open({ kind: 'entry', id: a.id, day })
 }
 
+function matchingActivities(user: Account, action: AddAction | 'menu') {
+  return user.activities.filter(
+    (a) =>
+      !a.archived &&
+      (action === 'play' || action === 'minutes' ? timed(a) : action === 'amount' ? counted(a) : true),
+  )
+}
+
+type ListAction = 'check' | 'play' | 'amount' | 'minutes' | 'menu'
+export function AddButton({ className, children }: { className: string; children: ReactNode }) {
+  const { user, open } = useLife()
+  const menu = useDropdown()
+  const [step, select] = useState<ListAction>('menu')
+  const held = useRef(false)
+  const timeout = useRef(0)
+  const cancel = () => clearTimeout(timeout.current)
+  useEffect(() => cancel, [])
+  const primary = user.prefs?.fastAdd ? user.options?.primary || 'menu' : 'activity'
+  function launch(button: HTMLButtonElement, action: AddAction | 'menu') {
+    if (action === 'activity') return open({ kind: 'activity' })
+    if (action === 'task' || action === 'note') return open({ kind: 'instant', action })
+    select(action)
+    menu.show(button)
+  }
+  const hold = (button: HTMLButtonElement) => {
+    cancel()
+    if (held.current) return
+    held.current = true
+    launch(button, 'menu')
+  }
+  return (
+    <>
+      <button
+        type="button"
+        className={className}
+        aria-label={addLabels[primary]}
+        {...(user.prefs?.fastAdd ? menu.link : {})}
+        onClick={(e) => {
+          e.preventDefault()
+          if (!held.current || !e.detail) {
+            if (menu.shown) menu.close()
+            else launch(e.currentTarget, primary)
+          }
+          held.current = false
+        }}
+        onPointerDown={(e) => {
+          held.current = false
+          const button = e.currentTarget
+          if (user.prefs?.fastAdd && e.button === 0)
+            timeout.current = window.setTimeout(() => hold(button), 500)
+        }}
+        onPointerUp={cancel}
+        onPointerLeave={cancel}
+        onPointerCancel={cancel}
+        onContextMenu={(e) => {
+          if (user.prefs?.fastAdd) {
+            e.preventDefault()
+            hold(e.currentTarget)
+          }
+        }}
+      >
+        {children}
+      </button>
+      {menu.panel('הוספה מהירה', <QuickAdd initial={step} close={menu.close} />, 'add-popup')}
+    </>
+  )
+}
+
+function QuickAdd({ initial, close }: { initial: ListAction; close: () => void }) {
+  const ctx = useLife()
+  const { user, today, open, busy } = ctx
+  const [action, choose] = useState(initial)
+  const back = useRef<HTMLButtonElement>(null)
+  const root = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const target = action === 'menu' ? root.current?.querySelector('button') : back.current
+    target?.focus({ preventScroll: true })
+  }, [action])
+  if (action === 'menu')
+    return (
+      <>
+        <div className="quick-actions" ref={root}>
+          {(user.options?.add || addActions).map((id) => {
+            const Icon = symbols[id]
+            return (
+              <button
+                type="button"
+                key={id}
+                onClick={() => {
+                  if (id === 'activity' || id === 'note' || id === 'task') {
+                    close()
+                    open(id === 'activity' ? { kind: 'activity' } : { kind: 'instant', action: id })
+                  } else choose(id)
+                }}
+              >
+                <Icon size={18} />
+                {addLabels[id]}
+                {id !== 'activity' && id !== 'note' && id !== 'task' && <ChevronLeft size={15} />}
+              </button>
+            )
+          })}
+        </div>
+        <button
+          type="button"
+          className="picker-footer"
+          onClick={() => {
+            close()
+            open({ kind: 'plans' })
+          }}
+        >
+          <Layers3 size={18} />
+          תבניות מעקב
+        </button>
+      </>
+    )
+  const list = matchingActivities(user, action)
+  return (
+    <>
+      <button
+        type="button"
+        className="picker-back"
+        aria-label="חזרה לתפריט מהיר"
+        ref={back}
+        onClick={() => choose('menu')}
+      >
+        <ChevronRight size={18} />
+        {addLabels[action]}
+      </button>
+      {list.length ? (
+        <Choices
+          searchLabel="חיפוש פעילות"
+          disabled={busy}
+          items={list.map((a) => ({
+            id: a.id,
+            name: a.name,
+            icon: <Badge item={a} />,
+            meta: action === 'play' && activeTimer(user, a.id) && 'פעיל',
+            pick: () => {
+              close()
+              quickAction(ctx, a, today, action)
+            },
+          }))}
+        />
+      ) : (
+        <button
+          type="button"
+          className="picker-footer"
+          onClick={() => {
+            close()
+            open({
+              kind: 'activity',
+              tracking: action === 'amount' ? 'count' : action === 'check' ? 'check' : 'timer',
+            })
+          }}
+        >
+          <Plus size={18} />
+          הוספת פעילות מתאימה
+        </button>
+      )}
+    </>
+  )
+}
+
 export function Instant({ modal }: { modal: Extract<Modal, { kind: 'instant' }> }) {
   const ctx = useLife()
   const { today, user, open, act, busy, stats } = ctx
@@ -96,11 +272,7 @@ export function Instant({ modal }: { modal: Extract<Modal, { kind: 'instant' }> 
   const [msg, warn] = useState('')
   const close = () => open(null)
   const a = user.activities.find((x) => x.id === id)
-  const list = user.activities.filter(
-    (x) =>
-      !x.archived &&
-      (action === 'play' || action === 'minutes' ? timed(x) : action === 'amount' ? counted(x) : true),
-  )
+  const list = matchingActivities(user, action)
   function pick(item: Activity) {
     if (action === 'play' || action === 'check') {
       close()
@@ -360,8 +532,4 @@ export function YesterdayHint() {
       </button>
     </div>
   )
-}
-export function addTarget(user: Account, menu = false): Modal {
-  const action = menu ? 'menu' : user.options?.primary || 'menu'
-  return user.prefs?.fastAdd && action !== 'activity' ? { kind: 'instant', action } : { kind: 'activity' }
 }

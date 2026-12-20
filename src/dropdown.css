@@ -1,0 +1,311 @@
+.smart-popup {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: 256px;
+  padding: 5px;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow:
+    0 10px 30px #10193420,
+    0 2px 6px #1019340a;
+  overflow: hidden;
+  z-index: 100;
+  font-size: calc(15px * var(--scale, 1));
+  font-weight: 450;
+  text-align: start;
+  display: flex;
+  flex-direction: column;
+}
+.smart-popup[popover]:not(:popover-open) {
+  display: none;
+}
+.picker-list {
+  position: relative;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.picker-list button,
+.smart-popup .picker-footer {
+  display: flex;
+  justify-content: start;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  min-height: 44px;
+  width: 100%;
+  border-radius: 12px;
+  text-align: start;
+}
+.smart-popup .badge {
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+}
+.smart-popup .badge svg {
+  width: 17px;
+  height: 17px;
+}
+.picker-list button > span[dir] {
+  flex: 1;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.picker-list button[aria-pressed='true'] {
+  background: var(--wash);
+  color: var(--deep);
+  font-weight: 600;
+}
+.picker-list button > svg:last-child {
+  stroke-width: 2.5;
+}
+.picker-list small,
+.picker-list p {
+  color: var(--muted);
+  white-space: nowrap;
+  font-size: 13px;
+}
+.picker-list p {
+  padding: 14px;
+  text-align: center;
+}
+.smart-popup .picker-footer {
+  flex-shrink: 0;
+  margin-top: 5px;
+  padding-inline: 15px;
+  gap: 15px;
+  color: var(--deep);
+  font-weight: 550;
+  position: relative;
+}
+.picker-footer::before {
+  content: '';
+  position: absolute;
+  inset: -3px 8px auto;
+  height: 1px;
+  background: var(--line);
+}
+.picker-search {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  padding-inline: 14px 4px;
+  gap: 10px;
+  color: var(--muted);
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--line);
+}
+.picker-search input {
+  font-size: 16px;
+  color: var(--ink);
+  background: transparent;
+  border: none;
+  padding: 6px;
+  min-width: 0;
+  flex: 1;
+  height: 44px;
+  border-radius: 10px;
+}
+.appearance .smart-popup :focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: -2px;
+}
+:is(
+    .choose,
+    .mini-pick,
+    .tool-title,
+    .mission-title,
+    .kc-date,
+    .board-label button,
+    .kc-section button,
+    .activity-filter
+  )[aria-expanded='true']
+  > svg.lucide-chevron-down:last-child {
+  transform: rotate(180deg);
+}
+@media (hover: hover) {
+  .smart-popup :is(.picker-list button, .picker-footer):hover {
+    background: var(--wash);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .smart-popup {
+    transform-origin: top right;
+    animation: picker-open 140ms ease-out;
+  }
+  .smart-popup[data-side='above'] {
+    transform-origin: bottom right;
+  }
+  :is(
+      .choose,
+      .mini-pick,
+      .tool-title,
+      .mission-title,
+      .kc-date,
+      .board-label button,
+      .kc-section button,
+      .activity-filter
+    )
+    > svg.lucide-chevron-down:last-child {
+    transition: transform 140ms ease;
+  }
+}
+@keyframes picker-open {
+  from {
+    opacity: 0;
+    transform: scale(0.975);
+  }
+}
+
+.smart-popup .picker-list button small {
+  display: block;
+  white-space: normal;
+  font-weight: 430;
+  line-height: 1.35;
+}
+.picker-list button > small {
+  flex: none;
+}
+.smart-popup .picker-info {
+  padding: 5px 10px;
+  color: var(--muted);
+}
+.tool-popup {
+  width: 300px;
+}
+.tool-popup .picker-list button {
+  padding-block: 8px;
+}
+.tool-popup.compact-tools .picker-list button > span small {
+  display: none;
+}
+.tool-popup.compact-tools {
+  width: 256px;
+}
+.picker-list button > svg:first-child {
+  color: var(--deep);
+  margin-inline: 4px;
+}
+.board-popup .plan-medal {
+  --size: 26px;
+}
+.quick-actions,
+.cell-popup {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.quick-actions button,
+.picker-back,
+.quick-title {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 7px 14px;
+  gap: 12px;
+  border-radius: 12px;
+  text-align: start;
+}
+.quick-actions button > svg:first-child {
+  color: var(--deep);
+}
+.quick-actions button > svg.lucide-chevron-left {
+  margin-inline-start: auto;
+  color: var(--muted);
+}
+.picker-back,
+.quick-title {
+  font-weight: 600;
+  flex: none;
+  overflow-wrap: anywhere;
+}
+.picker-back {
+  color: var(--deep);
+}
+.quick-actions button:hover,
+.picker-back:hover {
+  background: var(--wash);
+}
+.cell-popup {
+  width: 270px;
+}
+.cell-popup .shortcuts section {
+  padding: 6px 9px;
+}
+.cell-popup .shortcuts .segments {
+  flex-wrap: wrap;
+}
+.cell-popup .shortcuts h3 {
+  color: var(--muted);
+  font-weight: 500;
+  font-size: 14px;
+}
+.cell-popup .menu {
+  border-top: 1px solid var(--line);
+  margin-top: 4px;
+  padding-top: 4px;
+}
+.cell-popup .menu button > svg:only-child {
+  margin-inline-start: 0;
+  width: 20px;
+}
+.cell-popup .menu button {
+  font-size: 15px;
+  min-height: 44px;
+  padding: 8px 11px;
+}
+.filter-popup .picker-list button > svg:first-child {
+  margin-inline: 5px;
+}
+.activity-filter {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--ink);
+  padding: 0 12px;
+  min-height: 44px;
+}
+.activity-filter span {
+  flex: 1;
+  text-align: start;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.date-popup {
+  width: 296px;
+  padding: 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.date-popup .kc-period {
+  margin: 0;
+  font-weight: 550;
+}
+.date-popup .segments button {
+  flex: 1;
+  min-height: 38px;
+}
+.date-popup .kc-calendar {
+  gap: 8px;
+}
+.date-popup .kc-calendar label {
+  font-size: 14px;
+  color: var(--muted);
+}
+.date-popup .kc-calendar input {
+  font-size: 16px;
+  width: 150px;
+  padding: 6px;
+}
+.date-popup .kc-calendar > button {
+  min-height: 40px;
+  color: var(--deep);
+}

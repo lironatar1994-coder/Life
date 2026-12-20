@@ -15,7 +15,6 @@ import {
 } from 'lucide-react'
 import {
   allDays,
-  boardRows,
   matchRow,
   planKeys,
   tableRows,
@@ -29,6 +28,7 @@ import {
   weeklyTarget,
   type Activity,
 } from '../model.ts'
+import { Choices, useDropdown } from './Dropdown'
 import { GalleryBar, LibraryActions, LevelChoice } from './Library'
 import { Dialog, LeaveButton, useLife } from './common'
 import { Medal, WorldArt, worlds } from './PlanWorld'
@@ -46,10 +46,9 @@ export function PlanLink() {
 }
 
 export function PlanGallery() {
-  const { user, today, open, plan, showPlan, previewPlan } = useLife()
+  const { user, today, open, plan, showPlan, previewPlan, savedBoards: saved } = useLife()
   const [difficulty, change] = useState<Difficulty>('classic')
   const keys: BoardKey[] = [...(Object.keys(user.books || {}) as BoardKey[]), ...planKeys]
-  const saved = keys.filter((key) => boardRows(user, key).some((a) => !a.archived))
   return (
     <Dialog title="תבניות מעקב" close={() => open(null)}>
       <div className="plan-gallery">
@@ -108,15 +107,70 @@ export function PlanGallery() {
     </Dialog>
   )
 }
-export function BoardLabel({ name }: { name: BoardKey }) {
-  const { showPlan, open, user } = useLife()
+export function BoardPicker({ classic = false }: { classic?: boolean }) {
+  const { user, plan, savedBoards, showPlan, open } = useLife()
+  const menu = useDropdown()
+  const gallery = () => open({ kind: 'plans' })
+  const pick = (key: BoardKey | null) => {
+    menu.close()
+    if (plan !== key) showPlan(key)
+  }
+  const title = plan ? tableName(user, plan) : 'שגרה יומית'
+  return (
+    <>
+      <button
+        aria-label={savedBoards.length ? 'החלפת טבלה · ' + title : 'תבניות מעקב'}
+        {...(savedBoards.length ? menu.trigger : { onClick: gallery })}
+      >
+        {classic && plan && <Medal name={tableWorld(user, plan)} book={user.books?.[plan]} />}
+        <span className={classic ? 'board-title' : undefined}>{title}</span>
+        <ChevronDown size={classic ? 15 : 16} />
+      </button>
+      {menu.shown &&
+        menu.panel(
+          'הטבלאות שלי',
+          <>
+            <Choices
+              searchLabel="חיפוש טבלה"
+              items={[
+                {
+                  id: 'all',
+                  name: 'כל הפעילויות',
+                  icon: <Layers3 size={19} />,
+                  selected: !plan,
+                  pick: () => pick(null),
+                },
+                ...savedBoards.map((key) => ({
+                  id: key,
+                  name: tableName(user, key),
+                  icon: <Medal name={tableWorld(user, key)} book={user.books?.[key]} />,
+                  selected: plan === key,
+                  pick: () => pick(key),
+                })),
+              ]}
+            />
+            <button
+              className="picker-footer"
+              onClick={() => {
+                menu.close()
+                gallery()
+              }}
+            >
+              <Plus size={18} />
+              תבניות מעקב
+            </button>
+          </>,
+          'board-popup',
+        )}
+    </>
+  )
+}
+
+export function BoardLabel() {
+  const { showPlan } = useLife()
   return (
     <div className="board-label">
-      <button aria-label={'החלפת טבלה · ' + tableName(user, name)} onClick={() => open({ kind: 'plans' })}>
-        <Medal name={tableWorld(user, name)} book={user.books?.[name]} />
-        <span className="board-title">{tableName(user, name)}</span>
-        <ChevronDown size={15} />
-      </button>
+      <BoardPicker classic />
       <button onClick={() => showPlan(null)}>
         כל הפעילויות
         <X size={15} />

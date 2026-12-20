@@ -31,7 +31,7 @@ import {
 import { Dialog, useLife, type Modal } from './common'
 import { addLabels } from './Instant'
 import { addActions, allSwipe, prefGroups } from '../model.ts'
-import { tools } from './Tools'
+import { ToolPicker, tools } from './Tools'
 
 type Page = 'advanced' | 'home' | 'appearance' | 'feedback' | 'tablePrefs' | 'mobile'
 type SwitchKey = (typeof switches)[number]
@@ -437,10 +437,7 @@ export function InterfaceOptions() {
               )}
               <PrefSwitch name="dayChart" />
               <PrefSwitch name="showLandscape" />
-              <button className="setting-line" onClick={() => open({ kind: 'tools' })}>
-                בחירת הכלי הראשי
-                <ChevronLeft size={17} />
-              </button>
+              <ToolPicker />
               <button className="setting-line" onClick={() => open({ kind: 'motivation' })}>
                 מוטיבציה ומשחקיות
                 <ChevronLeft size={17} />

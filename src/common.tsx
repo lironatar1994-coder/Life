@@ -90,7 +90,7 @@ export type Modal =
   | { kind: 'book'; source?: Plan | 'current' }
   | { kind: 'shareBook'; key: Plan }
   | { kind: 'plans' }
-  | { kind: 'fullWatch' | 'calendar' | 'interface' }
+  | { kind: 'fullWatch' | 'interface' }
   | { kind: 'studio' | 'styles' | 'welcome' | 'watchInfo' }
   | { kind: 'category'; id: import('./SettingsHub').SectionId }
   | {
@@ -108,14 +108,13 @@ export type Modal =
   | { kind: 'editNote'; id: string; day: string }
   | { kind: 'entry'; id: string; day: string }
   | { kind: 'activity'; id?: string; copyFrom?: string; tracking?: Tracking }
-  | { kind: 'quick'; id: string; day: string }
   | { kind: 'taps' | 'finishTimer' }
   | { kind: 'taskEdit'; id: string }
   | { kind: 'themes'; walls?: boolean }
   | { kind: 'appearance' | 'home' | 'feedback' | 'tablePrefs' | 'mobile' }
   | { kind: 'device' | 'daily' | 'rest' | 'timeSettings' | 'timeGoals' }
   | { kind: 'extras' | 'order' | 'weekly' | 'reminders' }
-  | { kind: 'layout' | 'tools' }
+  | { kind: 'layout' }
   | { kind: 'history'; id: string }
   | { kind: 'settings'; search?: string }
   | { kind: 'manage' | 'password' | 'profile' }
@@ -126,6 +125,7 @@ export type Command = Record<string, unknown>
 export type Request = (body: Command, message?: string, endpoint?: string) => Promise<boolean>
 type Session = {
   plan: Plan | null
+  savedBoards: Plan[]
   previewPlan: (key: Plan, difficulty?: Difficulty) => void
   showPlan: (key: Plan | null) => void
   connection: import('./connection').Connection

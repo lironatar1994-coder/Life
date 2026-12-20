@@ -1,5 +1,7 @@
+import { BoardPicker } from './Plans'
+import { useDropdown } from './Dropdown'
 import { WeekLine, markerHeight } from './WeekLine'
-import { useState, useRef, type ButtonHTMLAttributes, type ComponentProps } from 'react'
+import { useState, useRef, type ComponentProps } from 'react'
 import {
   Sunrise,
   Table2,
@@ -16,7 +18,7 @@ import {
   ListFilter,
   List,
 } from 'lucide-react'
-import { Context, Dialog, useLife, readableTime, caption, fullDate, hebrewDate, type View } from './common'
+import { Context, useLife, readableTime, caption, fullDate, hebrewDate, type View } from './common'
 import {
   clock,
   remaining,
@@ -25,7 +27,6 @@ import {
   shift,
   shortDays,
   weekdays,
-  tableName,
   blockOrders,
   defaultLayout,
   sum,
@@ -35,7 +36,7 @@ import { Journal, Reports } from './Reports'
 import { ScoreBadge, TravelBar } from './Journey'
 import { enabled, gameOn } from './quests'
 import { InstallButton } from './Install'
-import { YesterdayHint } from './Instant'
+import { AddButton, YesterdayHint } from './Instant'
 import { MoodButton } from './Mood'
 
 const tabs = [
@@ -47,7 +48,6 @@ const tabs = [
 type Props = ComponentProps<typeof Tracker> & {
   view: View
   success: string | null
-  addProps: ButtonHTMLAttributes<HTMLButtonElement>
 }
 
 function Profile() {
@@ -214,61 +214,58 @@ function DayStrip() {
     </div>
   )
 }
-export function CalendarDialog() {
-  const { today, anchor, period, setDate, open } = useLife()
+function Calendar({ close }: { close: () => void }) {
+  const { today, anchor, period, setDate } = useLife()
   function pick(day: string, p = period) {
     setDate(day, p)
-    open(null)
+    close()
   }
   const navigate = period === 'day' ? 'week' : period
   return (
-    <Dialog title="בחירת תאריך" close={() => open(null)}>
-      <div className="kc-calendar">
-        <div className="kc-period">
-          <button
-            className="icon"
-            aria-label="לתקופה הקודמת"
-            onClick={() => pick(shift(anchor, navigate, -1))}
-          >
-            <ChevronRight />
-          </button>
-          <span>{caption(anchor, navigate)}</span>
-          <button className="icon" aria-label="לתקופה הבאה" onClick={() => pick(shift(anchor, navigate, 1))}>
-            <ChevronLeft />
-          </button>
-        </div>
-        <label>
-          מעבר לתאריך
-          <input
-            type="date"
-            value={anchor}
-            min="1900-01-01"
-            max="9999-12-31"
-            onChange={(e) => {
-              const v = e.target.value
-              if (e.currentTarget.validity.valid && v.length === 10) setDate(v)
-            }}
-          />
-        </label>
-        <div className="segments">
-          {(['day', 'week', 'month'] as const).map((p, i) => (
-            <button key={p} aria-pressed={p === period} onClick={() => pick(anchor, p)}>
-              {['יומי', 'שבועי', 'חודשי'][i]}
-            </button>
-          ))}
-        </div>
-        <button className="primary" onClick={() => pick(anchor)}>
-          הצגת התאריך
+    <div className="kc-calendar">
+      <div className="kc-period">
+        <button className="icon" aria-label="לתקופה הקודמת" onClick={() => pick(shift(anchor, navigate, -1))}>
+          <ChevronRight />
         </button>
-        <button className="text-btn center" onClick={() => pick(today, 'day')}>
-          חזרה להיום
+        <span>{caption(anchor, navigate)}</span>
+        <button className="icon" aria-label="לתקופה הבאה" onClick={() => pick(shift(anchor, navigate, 1))}>
+          <ChevronLeft />
         </button>
       </div>
-    </Dialog>
+      <label>
+        מעבר לתאריך
+        <input
+          type="date"
+          value={anchor}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && e.currentTarget.validity.valid) close()
+          }}
+          min="1900-01-01"
+          max="9999-12-31"
+          onChange={(e) => {
+            const v = e.target.value
+            if (!e.currentTarget.validity.valid || v.length !== 10) return
+            setDate(v)
+            if (window.matchMedia('(pointer: coarse)').matches) close()
+          }}
+        />
+      </label>
+      <div className="segments">
+        {(['day', 'week', 'month'] as const).map((p, i) => (
+          <button key={p} aria-pressed={p === period} onClick={() => pick(anchor, p)}>
+            {['יומי', 'שבועי', 'חודשי'][i]}
+          </button>
+        ))}
+      </div>
+      <button className="text-btn center" onClick={() => pick(today, 'day')}>
+        חזרה להיום
+      </button>
+    </div>
   )
 }
 function Heading({ view, success }: Pick<Props, 'view' | 'success'>) {
-  const { user, anchor, period, today, setDate, open } = useLife()
+  const { user, anchor, period, today, setDate } = useLife()
+  const calendar = useDropdown()
   const p = user.prefs
   const track = view === 'track',
     day = track && period === 'day'
@@ -294,10 +291,11 @@ function Heading({ view, success }: Pick<Props, 'view' | 'success'>) {
   const hebrew = track && user.layout?.hebrew
   return (
     <div className="kc-heading">
+      {track && calendar.panel('בחירת תאריך', <Calendar close={calendar.close} />, 'date-popup')}
       <div className="kc-title">
         <h1 aria-label={title}>
           {track ? (
-            <button aria-label="בחירת תאריך" title="בחירת תאריך" onClick={() => open({ kind: 'calendar' })}>
+            <button aria-label="בחירת תאריך" title="בחירת תאריך" {...calendar.trigger}>
               {title}
             </button>
           ) : (
@@ -307,7 +305,7 @@ function Heading({ view, success }: Pick<Props, 'view' | 'success'>) {
         </h1>
         {(!track || !p?.hideDate) &&
           (track ? (
-            <button className="kc-date" aria-label="מעבר לתאריך" onClick={() => open({ kind: 'calendar' })}>
+            <button className="kc-date" aria-label="מעבר לתאריך" {...calendar.trigger}>
               {success ? (
                 <span className="kc-feedback" role="status">
                   ✓ {success}
@@ -351,7 +349,7 @@ function Heading({ view, success }: Pick<Props, 'view' | 'success'>) {
   )
 }
 function TableHeader({ pending, toggle }: { pending?: boolean; toggle: () => void }) {
-  const { user, plan, open, anchor, period, stats, today, setDate } = useLife()
+  const { user, open, anchor, period, stats, today, setDate } = useLife()
   const browse = period !== 'day' && !user.prefs?.previousLook
   const { done, count } = stats.progress(anchor)
   const left = period === 'day' && pending !== undefined ? remaining(user, anchor).length : 0
@@ -367,13 +365,7 @@ function TableHeader({ pending, toggle }: { pending?: boolean; toggle: () => voi
       : sum(range(anchor, period).map((k) => stats.progress(k).done)) + ' ביצועים'
   return (
     <div className="kc-section" data-finished={allDone || undefined}>
-      <button
-        aria-label={plan ? 'החלפת טבלה · ' + tableName(user, plan) : 'תבניות מעקב'}
-        onClick={() => open({ kind: 'plans' })}
-      >
-        <span>{plan ? tableName(user, plan) : 'שגרה יומית'}</span>
-        <ChevronDown size={16} />
-      </button>
+      <BoardPicker />
       {gameOn(user) && !user.prefs?.showLandscape && (
         <button
           className="kc-game"
@@ -529,7 +521,7 @@ function Track({ scope }: Pick<Props, 'scope'>) {
     </div>
   )
 }
-export function CleanHome({ view, scope, addProps, build, cancel, success }: Props) {
+export function CleanHome({ view, scope, build, cancel, success }: Props) {
   const { user, period, go, today, anchor, connection, open } = useLife()
   const hasWatch = view === 'track' && !build && ['timer', 'countdown'].includes(visibleTool(user))
   const tab = view === 'track' ? (period === 'day' && !build ? 'today' : 'week') : view
@@ -588,10 +580,10 @@ export function CleanHome({ view, scope, addProps, build, cancel, success }: Pro
             </button>
           ))}
         </div>
-        <button className="kc-add" {...addProps}>
+        <AddButton className="kc-add">
           <Plus size={26} />
           <span>{user.prefs?.fastAdd ? 'הוספה' : 'הוספת פעילות'}</span>
-        </button>
+        </AddButton>
         <Guest />
         <Profile />
       </div>

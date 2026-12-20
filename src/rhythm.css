@@ -479,10 +479,6 @@ html:not(.night) .kc-rhythm.palette-classic {
   }
 }
 
-/* The journal keeps its native searchable input and activity selector. */
-.kc-filter-control {
-  display: contents;
-}
 .kc-rhythm .kc-main .journal .filters {
   padding: 3px 0 0;
   margin: 0;
@@ -493,7 +489,7 @@ html:not(.night) .kc-rhythm.palette-classic {
 .kc-rhythm .filters label {
   min-width: 0;
 }
-.kc-rhythm .journal .filters :is(input, select) {
+.kc-rhythm .journal .filters :is(input, .journal-filter) {
   width: 100%;
   height: 46px;
   min-width: 0;
@@ -505,21 +501,9 @@ html:not(.night) .kc-rhythm.palette-classic {
 .kc-rhythm .filters input::placeholder {
   color: var(--muted);
 }
-.kc-rhythm .kc-filter-control {
-  display: grid;
-  place-items: center;
-  position: relative;
+.kc-rhythm .journal .filters .journal-filter {
   width: 33%;
   max-width: 225px;
-}
-.kc-rhythm .kc-filter-control svg {
-  display: none;
-  pointer-events: none;
-}
-.kc-rhythm .kc-filter-control select {
-  cursor: pointer;
-  color: var(--ink);
-  text-overflow: ellipsis;
 }
 .kc-rhythm .kc-clear-filter {
   display: flex;
@@ -570,23 +554,16 @@ html:not(.night) .kc-rhythm.palette-classic {
   font-weight: 520;
 }
 @media (max-width: 580px) {
-  .kc-rhythm .kc-filter-control {
+  .kc-rhythm .journal .filters .journal-filter {
     width: 46px;
     flex: none;
-  }
-  .kc-rhythm .kc-filter-control svg {
-    display: block;
+    justify-content: center;
     color: var(--deep);
-  }
-  .kc-rhythm .kc-filter-control select {
-    appearance: none;
-    color: transparent;
     background: var(--kc-soft);
     padding: 0;
   }
-  .kc-rhythm .kc-filter-control option {
-    color: var(--ink);
-    background: var(--paper);
+  .kc-rhythm .journal-filter :is(span, svg:last-child) {
+    display: none;
   }
 }
 @media (max-width: 365px) {

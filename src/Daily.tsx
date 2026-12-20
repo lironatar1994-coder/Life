@@ -152,7 +152,7 @@ export function Rest() {
     </Dialog>
   )
 }
-export function Quick({ a, day }: { a: Activity; day: string }) {
+export function Quick({ a, day, close }: { a: Activity; day: string; close: () => void }) {
   const { user, stats, act, open, busy } = useLife()
   const e = stats.entry(a.id, day)
   const reps = repetitions(e)
@@ -174,90 +174,92 @@ export function Quick({ a, day }: { a: Activity; day: string }) {
         'הפרטים נשמרו',
       )
     )
-      open(null)
+      close()
   }
   return (
-    <Dialog
-      title={
-        <>
-          <Badge item={a} />
-          {a.name} · {shortDate(day)}
-        </>
-      }
-      close={() => open(null)}
-    >
-      <div className="form shortcuts">
-        {timed(a) && user.timer?.id !== a.id && (
-          <section>
-            <h3>
-              הוספת זמן · <bdi>{clock(e.ms)}</bdi>
-            </h3>
-            <div className="segments">
-              {((user.prefs?.increments && user.options?.times) || [5, 15, 30]).map((m) => (
-                <button
-                  key={m}
-                  disabled={busy || e.ms + m * 60000 > 86400000}
-                  onClick={() => add({ ms: e.ms + m * 60000 })}
-                >
-                  <Plus size={14} />
-                  {m} דק׳
-                </button>
-              ))}
-            </div>
-          </section>
-        )}
-        {counted(a) && (
-          <section>
-            <h3>
-              {reps} {a.unit || 'פעמים'}
-            </h3>
-            <div className="segments">
-              {[-1, ...((user.prefs?.increments && user.options?.amounts) || [1, 5])].map((n) => (
-                <button
-                  key={n}
-                  disabled={busy || reps + n < 0}
-                  dir="ltr"
-                  onClick={() => add({ reps: reps + n })}
-                >
-                  {n > 0 ? '+' : ''}
-                  {n}
-                </button>
-              ))}
-            </div>
-          </section>
-        )}
-        <div className="menu">
-          <button onClick={() => open({ kind: 'entry', id: a.id, day })}>
-            <NotebookPen />
-            {a.distance ? 'מרחק, הערה ופרטים' : 'הערה ופרטים'}
-            <ChevronLeft />
-          </button>
-          {!counted(a) && (
-            <button onClick={() => add({ done: !e.done })}>
-              <Check />
-              {e.done ? 'הסרת סימון' : 'סימון כהושלם'}
-            </button>
-          )}
-          {user.features?.vacation && !e.done && !a.archived && (
-            <button
-              onClick={async () => {
-                if (resting(user, a.id, day) && !rest) return open({ kind: 'rest' })
-                if (
-                  await act(
-                    { op: 'rest', id: a.id, from: day, to: day, remove: rest?.key },
-                    rest ? 'הפעילות חזרה לתכנון' : 'נקבע יום מנוחה',
-                  )
-                )
-                  open(null)
-              }}
-            >
-              <CalendarOff />
-              {rest ? 'ביטול הדילוג' : resting(user, a.id, day) ? 'ניהול ימי מנוחה' : 'דילוג על היום'}
-            </button>
-          )}
-        </div>
+    <div className="shortcuts">
+      <div className="quick-title">
+        <Badge item={a} />
+        {a.name} · {shortDate(day)}
       </div>
-    </Dialog>
+      {timed(a) && user.timer?.id !== a.id && (
+        <section>
+          <h3>
+            הוספת זמן · <bdi>{clock(e.ms)}</bdi>
+          </h3>
+          <div className="segments">
+            {((user.prefs?.increments && user.options?.times) || [5, 15, 30]).map((m) => (
+              <button
+                key={m}
+                disabled={busy || e.ms + m * 60000 > 86400000}
+                onClick={() => add({ ms: e.ms + m * 60000 })}
+              >
+                <Plus size={14} />
+                {m} דק׳
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+      {counted(a) && (
+        <section>
+          <h3>
+            {reps} {a.unit || 'פעמים'}
+          </h3>
+          <div className="segments">
+            {[-1, ...((user.prefs?.increments && user.options?.amounts) || [1, 5])].map((n) => (
+              <button
+                key={n}
+                disabled={busy || reps + n < 0}
+                dir="ltr"
+                onClick={() => add({ reps: reps + n })}
+              >
+                {n > 0 ? '+' : ''}
+                {n}
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+      <div className="menu">
+        <button
+          onClick={() => {
+            close()
+            open({ kind: 'entry', id: a.id, day })
+          }}
+        >
+          <NotebookPen />
+          {a.distance ? 'מרחק, הערה ופרטים' : 'הערה ופרטים'}
+          <ChevronLeft />
+        </button>
+        {!counted(a) && (
+          <button onClick={() => add({ done: !e.done })}>
+            <Check />
+            {e.done ? 'הסרת סימון' : 'סימון כהושלם'}
+          </button>
+        )}
+        {user.features?.vacation && !e.done && !a.archived && (
+          <button
+            onClick={async () => {
+              if (resting(user, a.id, day) && !rest) {
+                close()
+                return open({ kind: 'rest' })
+              }
+              if (
+                await act(
+                  { op: 'rest', id: a.id, from: day, to: day, remove: rest?.key },
+                  rest ? 'הפעילות חזרה לתכנון' : 'נקבע יום מנוחה',
+                )
+              )
+                close()
+            }}
+          >
+            <CalendarOff />
+            {rest ? 'ביטול הדילוג' : resting(user, a.id, day) ? 'ניהול ימי מנוחה' : 'דילוג על היום'}
+          </button>
+        )}
+      </div>
+    </div>
   )
 }
 function description(e: Entry) {

@@ -1,3 +1,4 @@
+import { ActivityFilter } from './ActivityPicker'
 import { useState } from 'react'
 import { ChevronLeft, Plus, ChartNoAxesColumn, Pencil } from 'lucide-react'
 import { clock, addDays, dateOf, range, sum, weekScore, adjustedTarget, type Measurement } from '../model.ts'
@@ -128,7 +129,7 @@ export function Measurements({ id, day }: { id: string; day: string }) {
 }
 
 export function Insights() {
-  const { user, today, period, anchor } = useLife()
+  const { today, period, anchor } = useLife()
   const [show, expand] = useState(false)
   const days = range(anchor, period)
   const [from, begin] = useState(days[0] > today ? today : days[0])
@@ -143,15 +144,7 @@ export function Insights() {
       {show && (
         <>
           <div className="insight-controls">
-            <select aria-label="סינון פעילות" value={id} onChange={(e) => select(e.target.value)}>
-              <option value="">כל הפעילויות</option>
-              {user.activities.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.name}
-                  {a.archived ? ' · ארכיון' : ''}
-                </option>
-              ))}
-            </select>
+            <ActivityFilter value={id} change={select} />
             <div className="pair">
               <label>
                 מתאריך

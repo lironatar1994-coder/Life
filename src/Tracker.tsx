@@ -22,7 +22,8 @@ import { Mission } from './Journey'
 import { enabled, activeBusy, lightDone } from './quests'
 import { TodayTool } from './Today'
 import { runTap, Shortcuts } from './Shortcuts'
-import { DailyTool } from './Daily'
+import { useDropdown } from './Dropdown'
+import { Quick, DailyTool } from './Daily'
 import { Focus } from 'lucide-react'
 import { quickAction } from './Instant'
 import { Fragment, useState, useRef, useEffect, useMemo } from 'react'
@@ -56,16 +57,7 @@ import {
   type Activity,
 } from '../model.ts'
 import { Counter, Tasks, Progress, ToolTitle } from './Tools'
-import {
-  Context,
-  CheckStroke,
-  Badge,
-  fullDate,
-  PeriodBar,
-  shortDuration,
-  shortDate,
-  useLife,
-} from './common'
+import { Context, CheckStroke, Badge, fullDate, PeriodBar, shortDuration, shortDate, useLife } from './common'
 
 export function Stopwatch({
   compact = false,
@@ -373,7 +365,8 @@ function Toggle({ a, k, ink, simple = false }: { a: Activity; k: string; ink: bo
   const cancel = () => clearTimeout(press.current)
   useEffect(() => cancel, [])
   const hold = a.hold && a.hold !== 'quick' ? a.hold : user.features?.quick ? 'quick' : null
-  const quick = () => {
+  const menu = useDropdown()
+  const quick = (button: HTMLButtonElement) => {
     cancel()
     if (suppress.current || ctx.busy || !hold) return
     suppress.current = true
@@ -392,7 +385,7 @@ function Toggle({ a, k, ink, simple = false }: { a: Activity; k: string; ink: bo
     if (hold === 'entry') return open({ kind: 'entry', id, day })
     if (hold === 'start') return runTap(ctx, a, k, 'start')
     if (hold === 'amount' || hold === 'minutes') return quickAction(ctx, a, k, hold)
-    open({ kind: 'quick', id, day })
+    menu.show(button)
   }
   const rest = resting(user, a.id, k)
   const title = `${a.name}, ${fullDate(k)}`
@@ -401,113 +394,118 @@ function Toggle({ a, k, ink, simple = false }: { a: Activity; k: string; ink: bo
   const reps = e.reps ?? Number(e.done)
   const off = !available(user, a, k) && !reps && !e.done && !e.ms && !hasNote(e)
   return (
-    <button
-      className={`${simple ? 'kc-check' : 'checkcell'}${e.done ? ' done' : ''}${off ? ' off' : ''}${!e.done && activeBusy(user, k) && lightDone(a, e) ? ' partial-hit' : ''}`}
-      type="button"
-      disabled={future}
-      data-ink={(ink && e.done) || undefined}
-      aria-pressed={e.done}
-      aria-label={counted(a) ? title + ' · ' + reps + ' מתוך ' + goal : title}
-      title={
-        title + (rest ? ' · מנוחה' : off ? ' · מחוץ לתכנון' : '') + (hold ? ' · לחיצה ארוכה לפעולות' : '')
-      }
-      onPointerDown={(ev) => {
-        suppress.current = false
-        if (hold && ev.button === 0 && !future) {
-          cancel()
-          start.current = [ev.clientX, ev.clientY]
-          press.current = window.setTimeout(quick, 520)
+    <>
+      <button
+        {...(hold === 'quick' ? menu.link : {})}
+        className={`${simple ? 'kc-check' : 'checkcell'}${e.done ? ' done' : ''}${off ? ' off' : ''}${!e.done && activeBusy(user, k) && lightDone(a, e) ? ' partial-hit' : ''}`}
+        type="button"
+        disabled={future}
+        data-ink={(ink && e.done) || undefined}
+        aria-pressed={e.done}
+        aria-label={counted(a) ? title + ' · ' + reps + ' מתוך ' + goal : title}
+        title={
+          title + (rest ? ' · מנוחה' : off ? ' · מחוץ לתכנון' : '') + (hold ? ' · לחיצה ארוכה לפעולות' : '')
         }
-      }}
-      onPointerMove={(ev) => {
-        if (Math.hypot(ev.clientX - start.current[0], ev.clientY - start.current[1]) > 9) cancel()
-      }}
-      onPointerLeave={cancel}
-      onPointerUp={cancel}
-      onPointerCancel={cancel}
-      onContextMenu={(ev) => {
-        if (hold && !future) {
-          ev.preventDefault()
-          quick()
-        }
-      }}
-      onClick={(ev) => {
-        if (suppress.current && ev.detail) return
-        if (simple && user.prefs?.tapGoal && ctx.period === 'day' && counted(a) && !a.tap && !ctx.busy) {
-          if (e.done && (previousCount.current === null || reps > goal))
-            return open({ kind: 'entry', id: a.id, day: k })
-          const value = e.done ? (previousCount.current ?? 0) : goal
-          previousCount.current = e.done ? null : reps
-          return ctx.act(
-            { op: 'tick', id: a.id, day: k, reps: value, done: value >= goal },
-            e.done ? 'הסימון הוסר' : 'הושלם · ' + a.name,
-          )
-        }
-        runTap(ctx, a, k)
-      }}
-    >
-      {simple ? (
-        future ? (
-          <span className="kc-future">·</span>
-        ) : off ? (
-          <span className="kc-off">–</span>
-        ) : e.done ? (
-          <span className="kc-disk full">
-            <CheckStroke size={16} />
-          </span>
-        ) : counted(a) && reps > 0 ? (
-          ctx.period === 'week' ? (
-            <bdi className="kc-fraction" dir="ltr">
-              {goal > 99 ? (reps > 999 ? '…' : reps) : reps + '/' + goal}
-            </bdi>
-          ) : (
-            <span
-              className="kc-disk partial"
-              style={{
-                background: `conic-gradient(var(--brand) ${Math.min(100, (reps / goal) * 100)}%,var(--line) 0)`,
-              }}
-            >
-              <i />
-              {user.prefs?.bars && (
-                <span className="amount-bar" style={{ width: (reps / goal) * 100 + '%' }} />
-              )}
+        onPointerDown={(ev) => {
+          suppress.current = false
+          if (hold && ev.button === 0 && !future) {
+            cancel()
+            start.current = [ev.clientX, ev.clientY]
+            const button = ev.currentTarget
+            press.current = window.setTimeout(() => quick(button), 520)
+          }
+        }}
+        onPointerMove={(ev) => {
+          if (Math.hypot(ev.clientX - start.current[0], ev.clientY - start.current[1]) > 9) cancel()
+        }}
+        onPointerLeave={cancel}
+        onPointerUp={cancel}
+        onPointerCancel={cancel}
+        onContextMenu={(ev) => {
+          if (hold && !future) {
+            ev.preventDefault()
+            quick(ev.currentTarget)
+          }
+        }}
+        onClick={(ev) => {
+          if (suppress.current && ev.detail) return ev.preventDefault()
+          if (simple && user.prefs?.tapGoal && ctx.period === 'day' && counted(a) && !a.tap && !ctx.busy) {
+            if (e.done && (previousCount.current === null || reps > goal))
+              return open({ kind: 'entry', id: a.id, day: k })
+            const value = e.done ? (previousCount.current ?? 0) : goal
+            previousCount.current = e.done ? null : reps
+            return ctx.act(
+              { op: 'tick', id: a.id, day: k, reps: value, done: value >= goal },
+              e.done ? 'הסימון הוסר' : 'הושלם · ' + a.name,
+            )
+          }
+          runTap(ctx, a, k)
+        }}
+      >
+        {simple ? (
+          future ? (
+            <span className="kc-future">·</span>
+          ) : off ? (
+            <span className="kc-off">–</span>
+          ) : e.done ? (
+            <span className="kc-disk full">
+              <CheckStroke size={16} />
             </span>
+          ) : counted(a) && reps > 0 ? (
+            ctx.period === 'week' ? (
+              <bdi className="kc-fraction" dir="ltr">
+                {goal > 99 ? (reps > 999 ? '…' : reps) : reps + '/' + goal}
+              </bdi>
+            ) : (
+              <span
+                className="kc-disk partial"
+                style={{
+                  background: `conic-gradient(var(--brand) ${Math.min(100, (reps / goal) * 100)}%,var(--line) 0)`,
+                }}
+              >
+                <i />
+                {user.prefs?.bars && (
+                  <span className="amount-bar" style={{ width: (reps / goal) * 100 + '%' }} />
+                )}
+              </span>
+            )
+          ) : (
+            <span className="kc-disk" />
           )
         ) : (
-          <span className="kc-disk" />
-        )
-      ) : (
-        <>
-          <span className="box">
-            {user.prefs?.bars && counted(a) && !future && (
-              <i
-                aria-hidden
-                className="amount-bar"
-                style={{ width: Math.min(100, (100 * reps) / goal) + '%' }}
-              />
-            )}
-            {counted(a) && !future && (!off || reps > 0) ? (
-              <b dir="ltr" key={reps} className={'quantity' + (goal >= 10 || reps >= 10 ? ' large' : '')}>
-                {reps > 999
-                  ? e.done
-                    ? '✓'
-                    : '…'
-                  : goal >= 10 || reps >= 10
-                    ? reps
-                    : e.done
-                      ? '✓' + reps
-                      : reps + '/' + goal}
-              </b>
-            ) : e.done ? (
-              <CheckStroke size={17} />
-            ) : off ? (
-              '–'
-            ) : null}
-          </span>
-          {hasNote(e) && <i className="note-dot" />}
-        </>
-      )}
-    </button>
+          <>
+            <span className="box">
+              {user.prefs?.bars && counted(a) && !future && (
+                <i
+                  aria-hidden
+                  className="amount-bar"
+                  style={{ width: Math.min(100, (100 * reps) / goal) + '%' }}
+                />
+              )}
+              {counted(a) && !future && (!off || reps > 0) ? (
+                <b dir="ltr" key={reps} className={'quantity' + (goal >= 10 || reps >= 10 ? ' large' : '')}>
+                  {reps > 999
+                    ? e.done
+                      ? '✓'
+                      : '…'
+                    : goal >= 10 || reps >= 10
+                      ? reps
+                      : e.done
+                        ? '✓' + reps
+                        : reps + '/' + goal}
+                </b>
+              ) : e.done ? (
+                <CheckStroke size={17} />
+              ) : off ? (
+                '–'
+              ) : null}
+            </span>
+            {hasNote(e) && <i className="note-dot" />}
+          </>
+        )}
+      </button>
+      {menu.shown && menu.panel('פעולות מהירות', <Quick a={a} day={k} close={menu.close} />, 'cell-popup')}
+    </>
   )
 }
 function Actions({ a, k }: { a: Activity; k: string }) {
@@ -1300,7 +1298,7 @@ export function Tracker({
                   setDate(shift(anchor, 'week', dx > 0 ? 1 : -1))
               }}
             >
-              {plan && <BoardLabel name={plan} />}
+              {plan && <BoardLabel />}
               <PeriodBar />
               {period === 'month' ? (
                 <Month />

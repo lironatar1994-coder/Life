@@ -452,13 +452,13 @@ input[type='checkbox'] {
   flex: 1;
   position: relative;
 }
-.filters svg {
+.filters label svg {
   position: absolute;
   right: 14px;
   color: var(--muted);
   width: 19px;
 }
-.filters select {
+.filters .journal-filter {
   width: min(35%, 240px);
 }
 .filters input[type='search'] {

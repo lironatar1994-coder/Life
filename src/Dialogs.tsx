@@ -8,14 +8,13 @@ import { Instant, Yesterday, autofill, draftKey } from './Instant'
 import { Measurements } from './Measurements'
 import { TapSettings, TaskEdit } from './Shortcuts'
 import { DeviceSettings } from './Device'
-import { CalendarDialog } from './CleanHome'
 import { Stopwatch } from './Tracker'
 import { SettingsHub, SettingsCategory } from './SettingsHub'
 import { Styles, Studio, WatchInfo } from './Studio'
 import { EditNote } from './EditNote'
 import { PreferencesDialog, SettingsHome, InterfaceOptions } from './Preferences'
 import { FinishTimer, TimeSettings, TimeGoals, GoalProgress } from './Time'
-import { DailySettings, Rest, Quick, Previous } from './Daily'
+import { DailySettings, Rest, Previous } from './Daily'
 import { Copy } from 'lucide-react'
 import { Reminders } from './Reminders'
 import { Review } from './Review'
@@ -38,7 +37,7 @@ import {
   RotateCcw,
   Settings2,
 } from 'lucide-react'
-import { Customize, ToolsMenu } from './Tools'
+import { Customize } from './Tools'
 import {
   weeklyTarget,
   activeTimer,
@@ -1166,7 +1165,6 @@ export function Dialogs({ modal: m }: { modal: Modal }) {
   if (m.kind === 'studio') return <Studio />
   if (m.kind === 'styles' || m.kind === 'welcome') return <Styles first={m.kind === 'welcome'} />
   if (m.kind === 'interface') return <InterfaceOptions />
-  if (m.kind === 'calendar') return <CalendarDialog />
   if (m.kind === 'fullWatch')
     return (
       <Dialog title="מדידה" close={close}>
@@ -1190,7 +1188,6 @@ export function Dialogs({ modal: m }: { modal: Modal }) {
   if (m.kind === 'timeGoals') return <TimeGoals />
   if (m.kind === 'daily') return <DailySettings />
   if (m.kind === 'rest') return <Rest />
-  if (m.kind === 'quick') return <Quick a={user.activities.find((a) => a.id === m.id)!} day={m.day} />
   if (m.kind === 'reminders') return <Reminders />
   if (m.kind === 'review') return <Review day={m.day} />
   if (m.kind === 'mood') return <Mood day={m.day} />
@@ -1198,7 +1195,6 @@ export function Dialogs({ modal: m }: { modal: Modal }) {
   if (m.kind === 'extras') return <Extras />
   if (m.kind === 'order') return <Order />
   if (m.kind === 'layout') return <Customize close={close} />
-  if (m.kind === 'tools') return <ToolsMenu close={close} />
   if (m.kind === 'inbox') return <AlertList />
   if (m.kind === 'instant') return <Instant modal={m} />
   if (m.kind === 'yesterday') return <Yesterday />

@@ -686,7 +686,7 @@
     padding: 15px 0;
   }
   .filters label,
-  .filters select {
+  .filters .journal-filter {
     width: 100%;
   }
   .report-grid .summary,

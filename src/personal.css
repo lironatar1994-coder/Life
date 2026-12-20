@@ -39,26 +39,12 @@
   font-weight: 580;
   margin-bottom: 10px;
 }
-.customize small,
-.tool-menu small {
+.customize small {
   display: block;
   color: var(--muted);
   font-weight: 420;
   margin-top: 7px;
   font-size: 13px;
-}
-.tool-menu small {
-  margin-top: 2px;
-}
-.tool-menu button {
-  gap: 13px;
-}
-.tool-menu button[aria-pressed='true'] {
-  color: var(--brand);
-  background: var(--wash);
-}
-.tool-menu button[aria-pressed='true'] svg {
-  color: inherit;
 }
 .tool-choices {
   display: grid;
