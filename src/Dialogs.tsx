@@ -42,7 +42,6 @@ import { Customize, ToolsMenu } from './Tools'
 import {
   weeklyTarget,
   activeTimer,
-  boardRows,
   templates,
   tableName,
   timed,
@@ -1146,7 +1145,7 @@ function History({ id, close }: { id: string; close: Close }) {
   )
 }
 export function Dialogs({ modal: m }: { modal: Modal }) {
-  const { user, act, open, busy, play, plan } = useLife()
+  const { user, act, open, busy } = useLife()
   const close = () => open(null)
   if (m.kind === 'themes') return <Themes startOnWalls={m.walls} />
   if (
@@ -1200,31 +1199,6 @@ export function Dialogs({ modal: m }: { modal: Modal }) {
   if (m.kind === 'order') return <Order />
   if (m.kind === 'layout') return <Customize close={close} />
   if (m.kind === 'tools') return <ToolsMenu close={close} />
-  if (m.kind === 'selectCounter')
-    return (
-      <Dialog title="בחירת פעילות למונה" close={close}>
-        <div className="menu">
-          {user.activities
-            .filter((a) => !a.archived && counted(a))
-            .map((a) => (
-              <button
-                key={a.id}
-                onClick={async () => {
-                  if (await act({ op: 'counter', id: a.id })) close()
-                }}
-              >
-                <Badge item={a} />
-                {a.name}
-                <ChevronLeft />
-              </button>
-            ))}
-          <button className="text-btn" onClick={() => open({ kind: 'activity', tracking: 'count' })}>
-            <Plus />
-            הוספת מונה
-          </button>
-        </div>
-      </Dialog>
-    )
   if (m.kind === 'inbox') return <AlertList />
   if (m.kind === 'instant') return <Instant modal={m} />
   if (m.kind === 'yesterday') return <Yesterday />
@@ -1235,45 +1209,6 @@ export function Dialogs({ modal: m }: { modal: Modal }) {
     return <EditActivity id={m.id} copyFrom={m.copyFrom} initial={m.tracking} close={close} />
   if (m.kind === 'auth')
     return <Auth mode={m.mode} act={act} close={close} busy={busy} guest={!user.username} />
-  if (m.kind === 'select') {
-    const scoped = plan && !user.timer ? boardRows(user, plan) : []
-    const list = scoped.some((a) => !a.archived && timed(a)) ? scoped : user.activities
-    return (
-      <Dialog title="בחירת פעילות לסטופר" close={close}>
-        <div className="menu">
-          {list
-            .filter((a) => !a.archived && timed(a))
-            .map((a) => (
-              <button
-                key={a.id}
-                onClick={async () => {
-                  if (user.selected === a.id) return close()
-                  if (user.timer) {
-                    if (
-                      user.others?.some((x) => x.id === a.id) ||
-                      (user.prefs?.parallel && !user.timer.limit) ||
-                      (user.prefs?.autoSwitch && !user.timer.rest)
-                    )
-                      close()
-                    return play(a.id)
-                  }
-                  if (await act({ op: 'select', id: a.id })) close()
-                }}
-              >
-                <Badge item={a} />
-                {a.name}
-                {user.others?.some((x) => x.id === a.id) && <small>במדידה</small>}
-                {user.selected === a.id && <Check />}
-              </button>
-            ))}
-          <button className="text-btn" onClick={() => open({ kind: 'activity' })}>
-            <Plus />
-            הוספת פעילות
-          </button>
-        </div>
-      </Dialog>
-    )
-  }
   if (m.kind === 'switch' || m.kind === 'discard') {
     const discard = m.kind === 'discard'
     return (

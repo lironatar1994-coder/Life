@@ -115,10 +115,10 @@ export type Modal =
   | { kind: 'appearance' | 'home' | 'feedback' | 'tablePrefs' | 'mobile' }
   | { kind: 'device' | 'daily' | 'rest' | 'timeSettings' | 'timeGoals' }
   | { kind: 'extras' | 'order' | 'weekly' | 'reminders' }
-  | { kind: 'layout' | 'selectCounter' | 'tools' }
+  | { kind: 'layout' | 'tools' }
   | { kind: 'history'; id: string }
   | { kind: 'settings'; search?: string }
-  | { kind: 'manage' | 'password' | 'select' | 'profile' }
+  | { kind: 'manage' | 'password' | 'profile' }
   | { kind: 'discard' }
   | { kind: 'switch'; id: string }
   | { kind: 'auth'; mode: 'register' | 'login' }

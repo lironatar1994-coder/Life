@@ -17,6 +17,7 @@ import {
   CirclePause,
 } from 'lucide-react'
 import { PlanWorkshop, BoardLabel, PlanLink } from './Plans'
+import { ActivityPicker } from './ActivityPicker'
 import { Mission } from './Journey'
 import { enabled, activeBusy, lightDone } from './quests'
 import { TodayTool } from './Today'
@@ -61,7 +62,6 @@ import {
   Badge,
   fullDate,
   PeriodBar,
-  pictures,
   shortDuration,
   shortDate,
   useLife,
@@ -79,7 +79,6 @@ export function Stopwatch({
   const { user, act, elapsed, play, open, busy, today: ctxToday } = useLife()
   const t = user.timer
   const item = user.activities.find((a) => a.id === user.selected)
-  const Icon = item ? pictures[item.icon] : Plus
   const countdown = t ? !!t.limit : user.layout?.tool === 'countdown'
   const limit = t?.limit ?? (user.countdown?.minutes || 25) * 60000
   const ended = !!t && countdown && elapsed >= limit
@@ -139,7 +138,7 @@ export function Stopwatch({
       ? open({ kind: 'finishTimer' })
       : act({ op: 'stop' }, t?.rest ? 'ההפסקה הסתיימה' : 'הזמן נשמר ביומן')
   const toggle = () => {
-    if (!item) return open({ kind: 'activity' })
+    if (!item) return open({ kind: 'activity', tracking: 'timer' })
     if (ended) return t.pomodoro ? act({ op: 'nextRound' }) : finish()
     if (countdown && !t) return act({ op: 'start', id: item.id, countdown: true })
     play(item.id)
@@ -162,7 +161,7 @@ export function Stopwatch({
     if (t) open({ kind: 'watchInfo' })
     else if (countdown) open({ kind: 'timeSettings' })
     else if (item) open({ kind: p?.runs ? 'runs' : 'entry', day: ctxToday, id: item.id })
-    else open({ kind: 'select' })
+    else open({ kind: 'activity', tracking: 'timer' })
   }
   if (strip && t) {
     const ms = countdown ? Math.max(0, Math.ceil((limit - elapsed) / 1000) * 1000) : elapsed
@@ -199,16 +198,7 @@ export function Stopwatch({
   if (slim)
     return (
       <section ref={ref} className="mini-clock" aria-label={countdown ? 'טיימר' : 'סטופר'} {...gestures}>
-        <button
-          className="mini-pick"
-          aria-label={'בחירת פעילות לסטופר, ' + (item?.name || '')}
-          onClick={() => open({ kind: 'select' })}
-        >
-          <Icon size={17} />
-          <span>{t?.rest ? 'הפסקה' : item?.name || 'בחירת פעילות'}</span>
-          {!!user.others?.length && <bdi>+{user.others.length}</bdi>}
-          <ChevronDown size={14} />
-        </button>
+        <ActivityPicker item={item} slim />
         <button dir="ltr" className="mini-time" aria-label="פרטי המדידה" onClick={details}>
           <bdi role="timer">
             {clock(countdown ? Math.max(0, Math.ceil((limit - elapsed) / 1000) * 1000) : elapsed)}
@@ -245,16 +235,7 @@ export function Stopwatch({
               +5
             </button>
           ) : null}
-          <button
-            className="choose"
-            aria-label={'בחירת פעילות לסטופר, ' + (item?.name || '')}
-            onClick={() => open({ kind: 'select' })}
-          >
-            <Icon size={17} />
-            <span>{t?.rest ? 'הפסקה' : item?.name || 'בחירת פעילות'}</span>
-            {!!user.others?.length && <bdi>+{user.others.length}</bdi>}
-            <ChevronDown size={16} />
-          </button>
+          <ActivityPicker item={item} />
         </div>
         <div className="digits" dir="ltr" role="timer" aria-label="זמן במדידה הנוכחית">
           {countdown && !t ? (

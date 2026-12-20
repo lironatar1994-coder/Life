@@ -16,7 +16,8 @@ import {
   Trash2,
 } from 'lucide-react'
 import { counted, defaultLayout, repetitions, type Tool } from '../model.ts'
-import { shortDate, Dialog, pictures, useLife } from './common'
+import { ActivityPicker } from './ActivityPicker'
+import { shortDate, Dialog, useLife } from './common'
 
 export const tools = {
   mission: { label: 'משימה יומית', Icon: Target, description: 'משימה קטנה שמתאימה להתקדמות היום' },
@@ -189,7 +190,6 @@ export function Counter() {
   const { user, stats, today, act, open, busy } = useLife()
   const items = user.activities.filter((a) => !a.archived && counted(a))
   const item = items.find((a) => a.id === user.counterId) ?? items[0]
-  const Icon = item ? pictures[item.icon] : Plus
   const n = item ? repetitions(stats.entry(item.id, today)) : 0
   const goal = item?.goal ?? 1
   const add = () => open({ kind: 'activity', tracking: 'count' })
@@ -202,15 +202,7 @@ export function Counter() {
     <section className="stopwatch counter" aria-label="מונה">
       <div className="watch-top">
         <ToolTitle tool="count" />
-        <button
-          className="choose"
-          aria-label="בחירת פעילות למונה"
-          onClick={() => (item ? open({ kind: 'selectCounter' }) : add())}
-        >
-          <Icon size={16} />
-          <span>{item?.name || 'הוספת פעילות'}</span>
-          <ChevronDown size={15} />
-        </button>
+        <ActivityPicker item={item} counter />
       </div>
       {item ? (
         <>

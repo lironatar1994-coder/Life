@@ -1,0 +1,142 @@
+.activity-popup {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: 256px;
+  padding: 5px;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow:
+    0 10px 30px #10193420,
+    0 2px 6px #1019340a;
+  overflow: hidden;
+  z-index: 100;
+  font-size: 15px;
+  font-weight: 450;
+  text-align: start;
+}
+.activity-popup:empty {
+  display: none;
+}
+.activity-popup:not(:empty) {
+  display: flex;
+  flex-direction: column;
+}
+.activity-options {
+  position: relative;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.activity-popup button {
+  display: flex;
+  justify-content: start;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  min-height: 44px;
+  width: 100%;
+  border-radius: 12px;
+  text-align: start;
+}
+.activity-popup .badge {
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+}
+.activity-popup .badge svg {
+  width: 17px;
+  height: 17px;
+}
+.activity-options button > span[dir] {
+  flex: 1;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.activity-options button[aria-pressed='true'] {
+  background: var(--wash);
+  color: var(--deep);
+  font-weight: 600;
+}
+.activity-options button > svg {
+  stroke-width: 2.5;
+}
+.activity-options small,
+.activity-options p {
+  color: var(--muted);
+  white-space: nowrap;
+  font-size: 13px;
+}
+.activity-options p {
+  padding: 14px;
+  text-align: center;
+}
+.activity-popup .activity-add {
+  flex-shrink: 0;
+  margin-top: 5px;
+  padding-inline: 15px;
+  gap: 15px;
+  color: var(--deep);
+  font-weight: 550;
+  position: relative;
+}
+.activity-add::before {
+  content: '';
+  position: absolute;
+  inset: -3px 8px auto;
+  height: 1px;
+  background: var(--line);
+}
+.activity-search {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  padding-inline: 14px 4px;
+  gap: 10px;
+  color: var(--muted);
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--line);
+}
+.activity-search input {
+  font-size: 16px;
+  color: var(--ink);
+  background: transparent;
+  border: none;
+  padding: 6px;
+  min-width: 0;
+  flex: 1;
+  height: 44px;
+  border-radius: 10px;
+}
+.appearance .activity-popup :focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: -2px;
+}
+:is(.choose, .mini-pick)[aria-expanded='true'] > svg:last-child {
+  transform: rotate(180deg);
+}
+@media (hover: hover) {
+  .activity-popup button:hover {
+    background: var(--wash);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .activity-popup:not(:empty) {
+    transform-origin: top right;
+    animation: activity-open 140ms ease-out;
+  }
+  .activity-popup[data-side='above'] {
+    transform-origin: bottom right;
+  }
+  :is(.choose, .mini-pick) > svg:last-child {
+    transition: transform 140ms ease;
+  }
+}
+@keyframes activity-open {
+  from {
+    opacity: 0;
+    transform: scale(0.975);
+  }
+}
