@@ -104,11 +104,20 @@ export function LibraryActions({ source }: { source: BoardKey }) {
 function unique(rows: RecipeRow[]) {
   return Array.from(new Map(rows.map((r) => [r.name.trim().toLowerCase(), r])).values())
 }
-export function Composer({ source, external }: { source?: BoardKey | 'current'; external?: Recipe }) {
+export function Composer({
+  source,
+  external,
+  suggested,
+}: {
+  source?: BoardKey | 'current'
+  external?: Recipe
+  suggested?: Recipe
+}) {
   const { user, plan, open, today, act, busy, previewPlan } = useLife()
   const base = source === 'current' ? plan : source
   const world = base ? tableWorld(user, base) : 'general'
   const init: Recipe =
+    suggested ||
     external ||
     (source === 'current'
       ? {
@@ -163,13 +172,15 @@ export function Composer({ source, external }: { source?: BoardKey | 'current'; 
   return (
     <Dialog
       title={
-        external
-          ? 'תבנית שקיבלתי'
-          : source === 'current'
-            ? 'שמירת הטבלה כתבנית'
-            : source
-              ? 'שכפול תבנית'
-              : 'תבנית אישית'
+        suggested
+          ? 'השגרה המוצעת שלי'
+          : external
+            ? 'תבנית שקיבלתי'
+            : source === 'current'
+              ? 'שמירת הטבלה כתבנית'
+              : source
+                ? 'שכפול תבנית'
+                : 'תבנית אישית'
       }
       close={() => open(null)}
       changed={book !== original || !!draft.trim()}

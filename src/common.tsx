@@ -87,7 +87,7 @@ export type Plan = import('../model.ts').BoardKey
 export type Difficulty = import('../model.ts').Difficulty
 export type Modal =
   | { kind: 'journey' | 'motivation' | 'challenges' | 'busyDay' | 'rewards' | 'weeklyGame' | 'importBook' }
-  | { kind: 'book'; source?: Plan | 'current' }
+  | { kind: 'book'; source?: Plan | 'current'; suggested?: import('../model.ts').Recipe }
   | { kind: 'shareBook'; key: Plan }
   | { kind: 'plans' }
   | { kind: 'fullWatch' | 'interface' }
@@ -133,6 +133,7 @@ type Session = {
   inSettings?: boolean
   formError: string
   user: Account
+  beforeGoal?: { day: string; id: string; n: number; revision: number; uid: Account['uid'] }
   marks: import('./feedback').CheckMark[]
   today: string
   stats: Stats

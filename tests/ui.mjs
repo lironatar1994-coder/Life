@@ -1,3 +1,4 @@
+import { exerciseHorizon } from './horizon-ui.mjs'
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
@@ -26,6 +27,7 @@ const dimensions = async (width, height) => {
   assert.equal(await page.evaluate(() => document.body.scrollWidth), width, 'overflow ' + width)
 }
 try {
+  await exerciseHorizon(browser, 'http://127.0.0.1:' + server.address().port)
   await page.goto('http://127.0.0.1:' + server.address().port)
   const cleanTab = (name) => click(name, page.locator('.kc-tabs'))
   const toClassic = async () => {
@@ -62,6 +64,27 @@ try {
       await wait('.tone-demo')
     }
     const saved = () => wait('.theme-state[data-saving=false]')
+    await wait('.hz.palette-marine .hz-scene[data-land="sea"]')
+    await studio()
+    await click('אופק', modal)
+    await click('שקיעה', modal)
+    await wait('.tone-demo .hz-scene[data-phase="sunset"]')
+    await click('לילה', modal)
+    await wait('.tone-demo .hz-scene[data-phase="night"]')
+    await click('לפי השעה', modal)
+    await click('טפטים', modal)
+    await click('פריחה', modal)
+    await wait('.tone-demo .hz-scene[data-land="bloom"]')
+    await click('ללא טפט', modal)
+    await saved()
+    await click('אופק', modal)
+    await modal.getByRole('checkbox', { name: 'עיצוב אופק' }).click()
+    await wait('.kc-shell:not(.hz)')
+    await click('ערכות נושא', modal)
+    await click('פחם וקלמנטינה', modal)
+    await saved()
+    await click('סגירה', modal)
+    await waitClose()
     await wait('.palette-clementine')
     assert.equal(await page.locator('.page-wall').count(), 0)
     await studio()

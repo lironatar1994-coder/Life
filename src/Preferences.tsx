@@ -18,6 +18,7 @@ import {
   PanelsTopLeft,
 } from 'lucide-react'
 import {
+  horizonOn,
   quickPrefs,
   type QuickPref,
   optionValues,
@@ -44,6 +45,14 @@ const titles = {
   mobile: 'נייד ונגישות',
 }
 export const names: Record<SwitchKey, string> = {
+  horizon: 'עיצוב אופק',
+  wallBottom: 'טפט בתחתית המסך',
+  sceneMotion: 'תנועה עדינה בנוף',
+  externalClock: 'סטופר נפרד במקום בשורה',
+  smartNext: 'הדגשת הפעולה הבאה',
+  readingPrompt: 'עדכון עמוד והערה אחרי קריאה או לימוד',
+  coaching: 'המלצה שבועית אישית',
+  suggestRoutine: 'הצעת שגרה לפי הפעילות שלי',
   staticProgress: 'סיכום ללא סינון',
   preciseTotal: 'זמן יומי בשעות, דקות ושניות',
   flatJournal: 'תאריך נפרד בכל רשומה ביומן',
@@ -152,6 +161,7 @@ export const names: Record<SwitchKey, string> = {
   keepScroll: 'שמירת מיקום הגלילה',
 }
 export const values = {
+  lighting: ['לפי השעה', 'בוקר', 'יום', 'שקיעה', 'לילה'],
   start: ['שבועי', 'יומי', 'חודשי', 'כמו בפעם האחרונה'],
   order: [
     'סדר רגיל',
@@ -170,6 +180,7 @@ export const values = {
   palette: optionValues.palette.map((id) => paletteNames[id]),
 }
 export const selectTitles = {
+  lighting: 'תאורה בנוף',
   start: 'תצוגה בפתיחה',
   order: 'סדר הרכיבים',
   watchSize: 'גודל הסטופר',
@@ -237,6 +248,7 @@ const positive: Partial<Record<SwitchKey, string>> = {
   fullSearch: 'שלוש תוצאות מובילות בחיפוש',
 }
 export function prefOn(p: Preferences | undefined, key: SwitchKey) {
+  if (key === 'showGreeting' && horizonOn(p)) return !p?.hideHello && p?.showGreeting !== false
   const enabled = p?.[key] ?? (key === 'sheets' && !p?.classicView)
   return !p?.classicView && positive[key] ? !enabled : enabled
 }
@@ -393,6 +405,21 @@ export function InterfaceOptions() {
     <Dialog title="ממשק קצב" close={() => open(null)}>
       <div className="customize category-view kc-options">
         <HomeSample />
+        {!p?.classicView && !p?.previousLook && (
+          <>
+            <PrefSwitch name="horizon" />
+            {p?.horizon && (
+              <>
+                <button className="setting-line" onClick={() => open({ kind: 'themes', walls: true })}>
+                  נוף, תאורה וצבעים
+                </button>
+                <PrefSwitch name="smartNext" />
+                <PrefSwitch name="externalClock" />
+                <PrefSwitch name="readingPrompt" />
+              </>
+            )}
+          </>
+        )}
         {!p?.classicView && <PrefSwitch name="previousLook" />}
         <PrefSwitch name="classicView" />
         <small>
@@ -504,6 +531,8 @@ export function PreferencesDialog({ kind }: { kind: Page }) {
             </details>
             <details className="adv">
               <summary>דוחות ויעדים</summary>
+              <PrefSwitch name="coaching" />
+              <PrefSwitch name="suggestRoutine" />
               <PrefSwitch name="insights" />
               <small>בסטטיסטיקה יופיע דוח מתקפל עם סינון לפי פעילות ותאריכים. אפשר לבחור מה לכלול בו.</small>
               <PrefSwitch name="averages" />

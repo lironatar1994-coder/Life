@@ -31,6 +31,7 @@ import './mobile.css'
 import './more.css'
 import './refine.css'
 import './plans.css'
+import { ReadingNote, type SavedReading } from './HorizonTools'
 import { CleanHome } from './CleanHome'
 import './clean.css'
 import './easy.css'
@@ -39,6 +40,7 @@ import { Appearance, currentScreen } from './Appearance'
 import './themes.css'
 import './check.css'
 import './dropdown.css'
+import './horizon.css'
 import { AddButton, YesterdayHint } from './Instant'
 import { initialPeriod } from './Preferences'
 import { prepareFeedback, feedback, useCheckMotion } from './feedback'
@@ -47,6 +49,7 @@ import { TimerPrompt } from './Time'
 import { ReminderBanner } from './Reminders'
 import { MoodButton } from './Mood'
 import {
+  horizonOn,
   boardRows,
   planKeys,
   isPlan,
@@ -85,6 +88,8 @@ function profile(raw: Account) {
 function App() {
   const [connection, setConnection] = useState<Connection>({ enabled: false, pending: 0, offline: false })
   const [user, setUser] = useState<Account | null>()
+  const [reading, setReading] = useState<SavedReading>()
+  const [beforeGoal, setBeforeGoal] = useState<SavedReading & { n: number }>()
   const [marks, drawCheck] = useCheckMotion(user?.prefs?.motion)
   const [now, setNow] = useState(Date.now())
   const [view, setView] = useState<View>('track')
@@ -362,6 +367,10 @@ function App() {
         for (const k of Object.keys(localStorage))
           if (k.startsWith('life-draft-' + user?.uid + '-')) localStorage.removeItem(k)
       }
+      if (endpoint === 'logout' || (payload.user && payload.user.uid !== user?.uid)) {
+        setReading(undefined)
+        setBeforeGoal(undefined)
+      }
       if (endpoint === 'logout' || (body.op === 'pref' && body.key === 'rememberQueries' && !body.val))
         localStorage.removeItem('life-queries-' + user?.uid)
       // Reopening a week, adding a partial count or syncing another device must not replay the stroke.
@@ -374,7 +383,36 @@ function App() {
         const { day, id } = body
         if (typeof day === 'string' && typeof id === 'string') {
           const done = !!payload.user.log[day]?.[id]?.done
+          if (body.op === 'tick' && body.reps !== undefined && done && !user.log[day]?.[id]?.done) {
+            setBeforeGoal({
+              day,
+              id,
+              uid: user.uid,
+              n: user.log[day]?.[id]?.reps ?? 0,
+              revision: payload.user.revision,
+            })
+          }
           if (done !== !!user.log[day]?.[id]?.done) drawCheck(day + ':' + id, done)
+        }
+      }
+      if (
+        body.op === 'stop' &&
+        user?.timer &&
+        !user.timer.rest &&
+        payload.user?.uid === user.uid &&
+        !payload.connection?.conflict
+      ) {
+        const id = user.timer.id
+        const a = user.activities.find((x) => x.id === id)
+        const updated = payload.user
+        const day = Object.keys(updated.log)
+          .filter((d) => (updated.log[d]?.[id]?.ms || 0) > (user.log[d]?.[id]?.ms || 0))
+          .sort()
+          .at(-1)
+        if (day && a) {
+          if (updated.log[day][id].done && !user.log[day]?.[id]?.done) drawCheck(day + ':' + id, true)
+          if (horizonOn(user.prefs) && user.prefs?.readingPrompt && ['read', 'study'].includes(a.icon))
+            setReading({ uid: user.uid, revision: updated.revision, id, day })
         }
       }
       sync(payload)
@@ -611,6 +649,7 @@ function App() {
         user: homeUser,
         savedBoards,
         marks,
+        beforeGoal,
         connection,
         plan: view === 'track' && !build ? plan : null,
         previewPlan: (key, difficulty) => {
@@ -864,6 +903,9 @@ function App() {
               )}
             </main>
           </>
+        )}
+        {!modal && reading?.uid === user.uid && user.revision === reading.revision && (
+          <ReadingNote saved={reading} close={() => setReading(undefined)} />
         )}
         {!modal && alertKey && ack !== alertKey && <TimerPrompt close={() => setAck(alertKey)} />}
         {modal && <Dialogs modal={modal} key={JSON.stringify(modal)} />}

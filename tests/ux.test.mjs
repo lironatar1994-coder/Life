@@ -4,8 +4,9 @@ import { fresh, scheduled, quickPrefs, optionValues, wallpapers, colorSchemes } 
 import { mutate } from '../server/actions.mjs'
 test('new account appearance, old palettes, per-screen preferences and diary isolation', () => {
   const data = fresh('Test', '2026-12-20', true)
-  assert.equal(data.prefs.palette, 'clementine')
-  assert.equal(data.prefs.wallpaper, undefined)
+  assert.equal(data.prefs.palette, 'marine')
+  assert.equal(data.prefs.wallpaper, 'sea')
+  assert.equal(data.prefs.horizon, true)
   assert.equal(data.prefs.liveWaves, undefined)
   const diary = structuredClone([data.activities, data.log])
   const pref = (key, val, screen = 'phone') => mutate(data, { op: 'pref', key, val, screen }, Date.now())

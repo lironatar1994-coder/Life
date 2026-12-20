@@ -18,6 +18,8 @@ import {
 } from 'lucide-react'
 import { newPalettes, optionValues, shortDays, wallpapers } from '../model.ts'
 import { CheckStroke, Dialog, useLife } from './common'
+import { HorizonScene, SceneControls, useScene } from './HorizonScene'
+import { PrefSwitch } from './Preferences'
 import { SunMark } from './CleanHome'
 import { WeekLine, markerHeight } from './WeekLine'
 import { ModePicker, useTheme } from './Appearance'
@@ -55,6 +57,7 @@ function Sample({
 }) {
   const { user } = useLife()
   const { wallpaper, intensity, liveWaves } = useTheme()
+  const scene = useScene()
   const [done, mark] = useState([true, true, false, true, true, false])
   const [marks, drawCheck] = useCheckMotion(user.prefs?.motion)
   const left = done.filter((v) => !v).length
@@ -91,7 +94,8 @@ function Sample({
       }}
     >
       <div className="demo-page">
-        {wallpaper !== 'none' && (
+        {scene && <HorizonScene rate={1 - left / 6} />}
+        {!scene && wallpaper !== 'none' && (
           <div className="demo-wall">
             <WallpaperArt key={wallpaper} name={wallpaper} intensity={intensity} live={liveWaves} centered />
           </div>
@@ -99,7 +103,17 @@ function Sample({
         <div className="demo-heading">
           <div>
             <strong>
-              היום <SunMark sample />
+              {scene ? (
+                left ? (
+                  'בוקר טוב'
+                ) : (
+                  'סיימת להיום'
+                )
+              ) : (
+                <>
+                  היום <SunMark sample />
+                </>
+              )}
             </strong>
             <span>
               יום שבת, 19 בדצמבר <ChevronDown size={13} />
@@ -111,14 +125,20 @@ function Sample({
           </button>
         </div>
         <div className="demo-week" aria-hidden="true">
-          <WeekLine rates={rates} />
+          {!scene && <WeekLine rates={rates} />}
           {shortDays.map((v, i) => (
             <div key={v}>
               {v}
               <b>{13 + i}</b>
-              <span className="kc-stem">
-                <i style={{ height: markerHeight(rates[i]) }} />
-              </span>
+              {scene ? (
+                <span className="hz-sample-track">
+                  <i style={{ width: rates[i] * 100 + '%' }} />
+                </span>
+              ) : (
+                <span className="kc-stem">
+                  <i style={{ height: markerHeight(rates[i]) }} />
+                </span>
+              )}
             </div>
           ))}
         </div>
@@ -231,9 +251,14 @@ function WallCard({ id, select }: { id: Wallpaper; select: (id: Wallpaper) => vo
   )
 }
 export function Themes({ startOnWalls = false }: { startOnWalls?: boolean }) {
-  const { open } = useLife()
+  const { open, user } = useLife()
   const { palette, wallpaper, intensity, liveWaves, choose, saving } = useTheme()
   const [walls, showWalls] = useState(startOnWalls)
+  const [landscape, setLandscape] = useState(false)
+  function tab(wall: boolean, scene = false) {
+    showWalls(wall)
+    setLandscape(scene)
+  }
   const [full, expand] = useState(false)
   const [more, showMore] = useState(palette !== 'classic' && moreChoices.includes(palette))
   const [prior, remember] = useState<Wallpaper>()
@@ -264,14 +289,34 @@ export function Themes({ startOnWalls = false }: { startOnWalls?: boolean }) {
         <div className="tone-settings">
           <ModePicker />
           <div className="tone-tabs" role="group" aria-label="עיצוב">
-            <button aria-pressed={!walls} onClick={() => showWalls(false)}>
+            <button aria-pressed={!walls} onClick={() => tab(false)}>
               ערכות נושא
             </button>
-            <button aria-pressed={walls} onClick={() => showWalls(true)}>
+            <button aria-pressed={walls && !landscape} onClick={() => tab(true)}>
               טפטים
             </button>
+            {!user.prefs?.classicView && !user.prefs?.previousLook && (
+              <button aria-pressed={landscape} onClick={() => tab(true, true)}>
+                אופק
+              </button>
+            )}
           </div>
-          {!walls ? (
+          {landscape ? (
+            <div className="tone-options hz-land-options">
+              <PrefSwitch name="horizon" />
+              {!user.prefs?.horizon ? (
+                <p>עיצוב אופק מציג את ההתקדמות שלך בנוף של הטפט שבחרת.</p>
+              ) : user.prefs?.showLandscape ? (
+                <p>כדי לראות את הנוף בראש המסך, אפשר לכבות את נוף המסע בהגדרות.</p>
+              ) : wallpaper === 'none' ? (
+                <button className="text-btn" onClick={() => tab(true)}>
+                  בחירת טפט לנוף היומי
+                </button>
+              ) : (
+                <SceneControls />
+              )}
+            </div>
+          ) : !walls ? (
             <div className="tone-options">
               <div className={'tone-grid' + (more ? ' extra-tones' : '')}>
                 {(more ? moreChoices : mainChoices).map((id) => (

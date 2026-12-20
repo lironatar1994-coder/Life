@@ -12,7 +12,7 @@ import { useLife } from './common'
 import { visualClasses } from './Preferences'
 import { colors, isNew, swatch } from './themeColors'
 import { WallpaperArt } from './Wallpaper'
-import { colorSchemes, type Preferences } from '../model.ts'
+import { horizonOn, colorSchemes, type Preferences } from '../model.ts'
 
 const query = matchMedia('(prefers-color-scheme: dark)')
 const themeKey = 'ketzev-theme'
@@ -20,7 +20,12 @@ function fallback() {
   const saved = localStorage.getItem(themeKey)
   return colorSchemes.find((s) => s === saved) ?? 'light'
 }
-type Look = Required<Pick<Preferences, 'palette' | 'scheme' | 'wallpaper' | 'intensity' | 'liveWaves'>>
+type Look = Required<
+  Pick<
+    Preferences,
+    'palette' | 'scheme' | 'wallpaper' | 'intensity' | 'liveWaves' | 'lighting' | 'sceneMotion' | 'wallBottom'
+  >
+>
 type Change = { [K in keyof Look]: { key: K; val: Look[K] } }[keyof Look]
 type Write = Change & { screen: string }
 type ThemeState = Look & { dark: boolean; saving: boolean; choose: (value: Change) => void }
@@ -91,6 +96,9 @@ export function Appearance({ children, className }: { children: ReactNode; class
     wallpaper: p?.wallpaper ?? 'none',
     intensity: p?.intensity ?? 55,
     liveWaves: p?.liveWaves ?? false,
+    lighting: p?.lighting ?? 'auto',
+    sceneMotion: !!p?.sceneMotion,
+    wallBottom: !!p?.wallBottom,
   }
   for (const w of queue) if (!p?.separate || w.screen === screen) Object.assign(look, { [w.key]: w.val })
   const { palette, scheme, wallpaper, intensity } = look
@@ -108,11 +116,12 @@ export function Appearance({ children, className }: { children: ReactNode; class
           ' ' +
           className +
           (isNew(palette) ? ' custom-theme' : '') +
+          (horizonOn(p) ? ' hz' : '') +
           (wallpaper !== 'none' ? ' paper-on' : '')
         }
         style={colors(palette, dark)}
       >
-        {wallpaper !== 'none' && (
+        {wallpaper !== 'none' && (!horizonOn(p) || look.wallBottom || p?.showLandscape) && (
           <div className="page-wall" aria-hidden="true">
             <WallpaperArt key={wallpaper} name={wallpaper} intensity={intensity} live={look.liveWaves} />
           </div>

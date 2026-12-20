@@ -1,7 +1,9 @@
+import { HorizonScene, useScene } from './HorizonScene'
+import { greeting, dayProgress } from './horizon'
 import { BoardPicker } from './Plans'
 import { useDropdown } from './Dropdown'
 import { WeekLine, markerHeight } from './WeekLine'
-import { useState, useRef, type ComponentProps } from 'react'
+import { useState, useLayoutEffect, useRef, type ComponentProps } from 'react'
 import {
   Sunrise,
   Table2,
@@ -21,6 +23,7 @@ import {
 import { Context, useLife, readableTime, caption, fullDate, hebrewDate, type View } from './common'
 import {
   clock,
+  horizonOn,
   remaining,
   dateOf,
   range,
@@ -31,7 +34,7 @@ import {
   defaultLayout,
   sum,
 } from '../model.ts'
-import { Tracker, Grid, Month, Stopwatch, Chart, MainTool } from './Tracker'
+import { InlineClock, Tracker, Grid, Month, Stopwatch, Chart, MainTool } from './Tracker'
 import { Journal, Reports } from './Reports'
 import { ScoreBadge, TravelBar } from './Journey'
 import { enabled, gameOn } from './quests'
@@ -127,15 +130,17 @@ export function SunMark({ sample = false }: { sample?: boolean }) {
   )
 }
 function WeekPath() {
-  const { anchor, today, setDate, stats } = useLife()
+  const { anchor, today, setDate, stats, user } = useLife()
+  const horizon = horizonOn(user.prefs)
   const days = range(anchor, 'week').map((day, i) => {
-    const { count, done } = stats.progress(day)
+    const { count, done } = horizon ? dayProgress(user, stats, day) : stats.progress(day)
     const value = day <= today && count ? done / count : null
     const label =
       fullDate(day) + (day > today ? '' : count ? ' · ' + done + ' מתוך ' + count : ' · אין יעד יומי')
     return { day, i, label, value }
   })
-  const connected = days.some((d, index) => index > 0 && d.value !== null && days[index - 1].value !== null)
+  const connected =
+    !horizon && days.some((d, index) => index > 0 && d.value !== null && days[index - 1].value !== null)
   return (
     <div
       className="kc-strip kc-path"
@@ -263,13 +268,16 @@ function Calendar({ close }: { close: () => void }) {
     </div>
   )
 }
-function Heading({ view, success }: Pick<Props, 'view' | 'success'>) {
+function Heading({ view, success, scope }: Pick<Props, 'view' | 'success' | 'scope'>) {
   const { user, anchor, period, today, setDate } = useLife()
   const calendar = useDropdown()
   const p = user.prefs
   const track = view === 'track',
     day = track && period === 'day'
   const current = range(anchor, period).includes(today)
+  const horizon = horizonOn(p)
+  const scene = useScene()
+  const { rate } = dayProgress(scope.user, scope.stats, day ? anchor : today)
   function headingTitle() {
     if (view === 'stats') return 'נתונים'
     if (view === 'journal') return 'יומן'
@@ -277,6 +285,8 @@ function Heading({ view, success }: Pick<Props, 'view' | 'success'>) {
     if (period === 'week') return current ? 'השבוע' : 'שבוע'
     if (period === 'month') return 'חודש'
     if (!current) return dateOf(anchor).toLocaleDateString('he-IL', { weekday: 'long' })
+    if (horizon && rate === 1 && !p?.hideDayProgress) return 'סיימת להיום'
+    if (horizon && !p?.hideHello && p?.showGreeting !== false) return greeting(user.username ? user.name : '')
     return p?.showGreeting && !p?.hideHello ? 'שלום ' + user.name : 'היום'
   }
   const title = headingTitle()
@@ -290,7 +300,8 @@ function Heading({ view, success }: Pick<Props, 'view' | 'success'>) {
         })
   const hebrew = track && user.layout?.hebrew
   return (
-    <div className="kc-heading">
+    <div className="kc-heading" data-scene={scene || undefined} data-day={day || undefined}>
+      {scene && <HorizonScene rate={p?.hideDayProgress ? 0 : rate} />}
       {track && calendar.panel('בחירת תאריך', <Calendar close={calendar.close} />, 'date-popup')}
       <div className="kc-title">
         <h1 aria-label={title}>
@@ -301,7 +312,7 @@ function Heading({ view, success }: Pick<Props, 'view' | 'success'>) {
           ) : (
             title
           )}
-          {day && current && (user.features?.mood ? <MoodButton /> : <SunMark />)}
+          {day && current && (user.features?.mood ? <MoodButton /> : !horizon && <SunMark />)}
         </h1>
         {(!track || !p?.hideDate) &&
           (track ? (
@@ -351,7 +362,8 @@ function Heading({ view, success }: Pick<Props, 'view' | 'success'>) {
 function TableHeader({ pending, toggle }: { pending?: boolean; toggle: () => void }) {
   const { user, open, anchor, period, stats, today, setDate } = useLife()
   const browse = period !== 'day' && !user.prefs?.previousLook
-  const { done, count } = stats.progress(anchor)
+  const horizon = horizonOn(user.prefs) && period === 'day'
+  const { done, count } = horizon ? dayProgress(user, stats, anchor) : stats.progress(anchor)
   const left = period === 'day' && pending !== undefined ? remaining(user, anchor).length : 0
   const finished = user.prefs?.dayCheers && count > 0 && !left && anchor === today
   const allDone =
@@ -397,7 +409,7 @@ function TableHeader({ pending, toggle }: { pending?: boolean; toggle: () => voi
             title={pending ? 'הצגת כל הפעילויות' : left ? 'הצגת מה שנשאר' : 'הכול הושלם'}
           >
             {finished && <Sparkles className="kc-success" size={16} />}
-            <span aria-live="polite">{label}</span>
+            <span aria-live="polite">{horizon && !pending && left ? amount : label}</span>
             {!user.prefs?.previousLook &&
               (pending ? <List size={16} /> : left > 0 && <ListFilter size={16} />)}
           </button>
@@ -523,6 +535,21 @@ function Track({ scope }: Pick<Props, 'scope'>) {
 }
 export function CleanHome({ view, scope, build, cancel, success }: Props) {
   const { user, period, go, today, anchor, connection, open } = useLife()
+  const [clockRow, attach] = useState<HTMLDivElement | null>(null)
+  const [inView, visible] = useState(false)
+  useLayoutEffect(() => {
+    if (!clockRow || !('IntersectionObserver' in window)) {
+      visible(!!clockRow)
+      return
+    }
+    visible(true)
+    const observer = new IntersectionObserver(([e]) => visible(e.intersectionRatio >= 0.5), {
+      rootMargin: '-12px 0px -80px',
+      threshold: 0.5,
+    })
+    observer.observe(clockRow)
+    return () => observer.disconnect()
+  }, [clockRow])
   const hasWatch = view === 'track' && !build && ['timer', 'countdown'].includes(visibleTool(user))
   const tab = view === 'track' ? (period === 'day' && !build ? 'today' : 'week') : view
   const scrolls = useRef<Record<string, number>>({})
@@ -539,7 +566,7 @@ export function CleanHome({ view, scope, build, cancel, success }: Props) {
   return (
     <>
       <main className={'kc-main' + (view === 'stats' ? ' kc-report' : '') + (build ? ' kc-building' : '')}>
-        {!build && <Heading view={view} success={success} />}
+        {!build && <Heading view={view} success={success} scope={scope} />}
         {(connection.offline || connection.pending > 0) && (
           <button className="network" onClick={() => open({ kind: 'device' })}>
             {connection.conflict
@@ -552,14 +579,16 @@ export function CleanHome({ view, scope, build, cancel, success }: Props) {
         {build ? (
           <Tracker build={build} cancel={cancel} scope={scope} />
         ) : view === 'track' ? (
-          <Track scope={scope} />
+          <InlineClock.Provider value={attach}>
+            <Track scope={scope} />
+          </InlineClock.Provider>
         ) : view === 'stats' ? (
           <Reports />
         ) : (
           <Journal />
         )}
       </main>
-      {user.timer && (!hasWatch || user.prefs?.dockWatch) && <Stopwatch strip />}
+      {user.timer && !(clockRow && inView) && (!hasWatch || user.prefs?.dockWatch) && <Stopwatch strip />}
       <div role="navigation" aria-label="ניווט ראשי" className="kc-nav">
         <div className="kc-brand">
           <svg height="26" width="26" viewBox="0 0 24 24" aria-hidden="true">

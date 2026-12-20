@@ -1,0 +1,413 @@
+import { useEffect, useId, useState } from 'react'
+import { horizonOn, optionValues } from '../model.ts'
+import { useTheme } from './Appearance'
+import { useLife } from './common'
+
+function daylight() {
+  const h = new Date().getHours()
+  return h < 5 || h >= 20 ? 'night' : h < 10 ? 'morning' : h < 17 ? 'day' : 'sunset'
+}
+
+export function useScene() {
+  const { user } = useLife()
+  const t = useTheme()
+  return (
+    horizonOn(user.prefs) &&
+    !user.prefs?.showLandscape &&
+    !t.wallBottom &&
+    t.wallpaper !== 'none' &&
+    t.intensity > 0
+  )
+}
+
+export function SceneControls() {
+  const { wallpaper, wallBottom, lighting, choose, sceneMotion } = useTheme()
+  const { user } = useLife()
+  if (!horizonOn(user.prefs) || wallpaper === 'none' || user.prefs?.showLandscape) return null
+  return (
+    <div className="hz-controls">
+      <div className="segments" role="group" aria-label="מיקום הטפט">
+        <button aria-pressed={!wallBottom} onClick={() => choose({ key: 'wallBottom', val: false })}>
+          נוף התקדמות
+        </button>
+        <button aria-pressed={wallBottom} onClick={() => choose({ key: 'wallBottom', val: true })}>
+          רקע תחתון
+        </button>
+      </div>
+      {!wallBottom && (
+        <>
+          <div className="segments" role="group" aria-label="תאורת הנוף">
+            {optionValues.lighting.map((val, i) => (
+              <button
+                key={val}
+                aria-pressed={lighting === val}
+                onClick={() => choose({ key: 'lighting', val })}
+              >
+                {['לפי השעה', 'בוקר', 'יום', 'שקיעה', 'לילה'][i]}
+              </button>
+            ))}
+          </div>
+          <label className="tick">
+            תנועה עדינה בנוף
+            <input
+              data-instant
+              type="checkbox"
+              checked={sceneMotion}
+              onChange={(e) => choose({ key: 'sceneMotion', val: e.target.checked })}
+            />
+          </label>
+        </>
+      )}
+    </div>
+  )
+}
+
+export function HorizonScene({ rate }: { rate: number }) {
+  const { user } = useLife()
+  const { wallpaper: name, intensity, lighting, sceneMotion, liveWaves, dark } = useTheme()
+  const id = useId()
+  const url = (s: string) => 'url(#' + id + s + ')'
+  const [phase, setPhase] = useState(daylight)
+  const [visible, setVisible] = useState(!document.hidden)
+  useEffect(() => {
+    const update = () => {
+      setVisible(!document.hidden)
+      setPhase(daylight())
+    }
+    document.addEventListener('visibilitychange', update)
+    const interval = window.setInterval(update, 60000)
+    return () => {
+      document.removeEventListener('visibilitychange', update)
+      clearInterval(interval)
+    }
+  }, [])
+  const light = lighting === 'auto' ? phase : lighting
+  const reduced = user.prefs?.motion === 'reduce'
+  const moving = !reduced && visible && (sceneMotion || (name === 'sea' && liveWaves))
+  return (
+    <div
+      className="hz-scene"
+      aria-hidden="true"
+      data-phase={light}
+      data-dark={dark}
+      data-moving={moving}
+      data-still={reduced}
+      data-land={name}
+      data-finished={rate === 1}
+      style={{
+        opacity: Math.min(1, intensity / 55),
+        filter: 'saturate(' + (0.55 + intensity * 0.0082) + ')',
+      }}
+    >
+      <svg className="coast" viewBox="0 0 400 186" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <linearGradient id={id + 'sky'} x2="0" y2="1">
+            <stop stopColor="var(--air)" />
+            <stop offset=".59" stopColor="var(--mist)" />
+            <stop offset="1" stopColor="var(--gold)" />
+          </linearGradient>
+          <linearGradient id={id + 'ocean'} x2=".06" y2="1">
+            <stop stopColor="var(--sea)" />
+            <stop offset=".37" stopColor="var(--shallows)" />
+            <stop offset="1" stopColor="var(--paper)" />
+          </linearGradient>
+          <radialGradient id={id + 'glow'}>
+            <stop stopColor="var(--light)" stopOpacity=".98" />
+            <stop offset=".38" stopColor="var(--gold)" stopOpacity=".43" />
+            <stop offset="1" stopColor="var(--gold)" stopOpacity="0" />
+          </radialGradient>
+          <linearGradient id={id + 'haze'}>
+            <stop stopColor="var(--mist)" stopOpacity="0" />
+            <stop offset=".65" stopColor="var(--mist)" stopOpacity=".65" />
+            <stop offset="1" stopColor="var(--mist)" stopOpacity=".29" />
+          </linearGradient>
+          <linearGradient id={id + 'rock'}>
+            <stop stopColor="var(--near)" />
+            <stop offset="1" stopColor="var(--rock)" />
+          </linearGradient>
+          <g id={id + 'pine'} fill="var(--near)">
+            <path d="M0 0v-18M-5 0l3-7h-2l3-6h-1l2-8 3 9H2l2 5H3L5 0Z" />
+          </g>
+          <linearGradient id={id + 'ground'} x2="0" y2="1">
+            <stop stopColor="var(--mid)" />
+            <stop offset="1" stopColor="var(--paper)" />
+          </linearGradient>
+        </defs>
+        <rect width="400" height="155" fill={url('sky')} />
+        {name !== 'orbit' && (
+          <g
+            className="hz-rise"
+            style={{ transform: 'translateY(' + (name === 'dunes' ? 36 - rate * 64 : 0) + 'px)' }}
+          >
+            <ellipse cx="136" cy="99" rx="104" ry="80" fill={url('glow')} />
+            <path
+              fill="var(--light)"
+              opacity=".42"
+              d="M0 69q6-2 13-2 7-5 16-1 11-1 20 3Zm59-27q14-3 22-2 8-5 20-1 14-1 28 3Zm143 33q16-5 29-4 9-7 22-3 16-2 22 3 12-1 30 4Z"
+            />
+            <circle cx="136" cy="99" r="20" fill="var(--sun)" />
+          </g>
+        )}
+        {light === 'night' && (
+          <path
+            stroke="var(--light)"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            d="M47 62h.2m36-33h.2m12 32h.2m77-40h.2m28 52h.2m31-28h.2M164 43h.2M20 54h.2M240 92h.2"
+          />
+        )}
+        {name === 'sea' && (
+          <>
+            <path
+              className="birds"
+              d="m164 57q4-2 7 2 2-5 7-5m-24-5q3 0 5 2 1-3 4-4m17 18q3-1 5 2 2-3 5-3"
+              stroke="var(--rock)"
+              strokeWidth="1.3"
+              strokeLinecap="round"
+              fill="none"
+            />
+            <path
+              fill="var(--far)"
+              d="M0 91 39 86 72 103 97 98 116 103 145 112 168 104 181 106 212 93 222 95 244 90 273 97 290 100 316 91 328 92 350 83 361 81 386 83 400 78V129H0Z"
+            />
+            <path
+              fill="var(--mist)"
+              opacity=".3"
+              d="m168 104 13 2 31-13-17 10-10 5-30 3Zm182-21-32 18 49-15 18-3-24-2Z"
+            />
+            <path fill={url('haze')} d="M0 0H400V127H0Z" />
+            <path
+              fill="var(--mid)"
+              opacity=".74"
+              d="M400 86 382 93 349 95 337 100 322 102 295 112 270 109 256 106 232 102 213 106 184 116 162 121 124 126H400Z"
+            />
+            <path
+              fill="var(--rock)"
+              opacity=".64"
+              d="M400 102 376 103 354 108 341 108 321 113 293 120 273 122 252 125H400Z"
+            />
+            <path fill="var(--rock)" opacity=".47" d="M0 91 66 97 110 112 122 115 146 123 0 130Z" />
+            <path fill={url('ocean')} d="M0 121H400V186H0Z" />
+            <path
+              fill="var(--light)"
+              opacity=".63"
+              d="M63 122h128l-68 2Zm48 4h54l-34 2Zm-13 4h75l-42 1.8Zm15 5h44l-14 1.6Zm-15 4h59l-30 2Zm28 6h46l-32 2Zm-15 6h36l-14 1.6Z"
+            />
+            <path d="M400 122H308l16-3 10-3 30-2 21-7 15-1Z" fill="var(--near)" opacity=".76" />
+            <path d="m400 122-58 5 10 2 48 2" fill="var(--near)" opacity=".12" />
+            <g strokeLinecap="round" fill="none" strokeWidth="1.1">
+              <path
+                stroke="var(--rock)"
+                opacity=".3"
+                d="M202 127h52m12 1h34m-112 6h40m76-1h72m-106 5h90M39 156h96m92 4h103m-127-19h-34"
+              />
+              <path
+                className="sparkle"
+                stroke="var(--light)"
+                d="M149 125h21m16 4h22m-61 4h30m87 1h30m58-5h19m-11 11h17m-32 7h46m-254-5h25m-44 7h33m-59 13h64m55-7h46m-4 14h136"
+              />
+            </g>
+            <g transform="translate(55 104)">
+              <path fill="var(--roof)" d="M-10-30 0-38 10-30Z" />
+              <path stroke="var(--near)" strokeWidth="1.3" d="M0-37v-5m-8 13H8" />
+              <path fill="var(--light)" d="M-6-29H6v8H-6Z" />
+              <path fill="var(--near)" d="M-7-30h2v10h-2Zm12 0h2v10H5Zm-6 0h1v10h-1Zm-9 8h20v3h-20Z" />
+              <path fill="var(--tower)" d="M-6-19H6L10 4h-20Z" />
+              <path fill="#50607e" opacity=".35" d="M-6-19h6L-2 4H-10Z" />
+              <path fill="var(--roof)" d="M-7-12H7l1 6H-8Z" />
+              <path fill="var(--near)" d="M1-17h2v4H1Zm0 13h3v6H1Z" />
+              <path d="M-17 1V-7h10V1" fill="var(--tower)" />
+              <path d="m-20-6 8-6 8 6z" fill="var(--roof)" />
+              <circle className="beacon" cy="-25" r="39" fill={url('glow')} />
+            </g>
+            <path
+              fill={url('rock')}
+              d="M0 82 15 90 29 99 58 102 71 106 78 116 93 121 112 130 115 134 0 140Z"
+            />
+            <path fill="var(--mid)" opacity=".6" d="m43 103 25 4 10 10 13 4 8 6-28-8-7-9Z" />
+            <path fill="var(--near)" d="m0 93 27 19 19 4 10 9 16 2 8 7 14 1 9 3-103 5Z" />
+            <path fill="var(--rock)" opacity=".17" d="m0 143 107-6-21 7-32 1 16 4-70 6Z" />
+            <path fill="var(--near)" d="m99 135 6-4h9l8 4Zm-13 5 3-3 6 3ZM362 128l8-3 7 3Z" />
+            <g>
+              <use href={'#' + id + 'pine'} transform="translate(6 92) scale(1.4)" />
+              <use href={'#' + id + 'pine'} transform="translate(14 96) scale(1.18)" />
+              <use href={'#' + id + 'pine'} transform="translate(22 99) scale(.86)" />
+              <use href={'#' + id + 'pine'} transform="translate(27 102) scale(1.1)" />
+              <use href={'#' + id + 'pine'} transform="translate(35 103) scale(.72)" />
+              <use href={'#' + id + 'pine'} transform="translate(395 112) scale(.82)" />
+              <use href={'#' + id + 'pine'} transform="translate(389 111) scale(.64)" />
+              <use href={'#' + id + 'pine'} transform="translate(383 114) scale(.54)" />
+              <use href={'#' + id + 'pine'} transform="translate(377 114) scale(.36)" />
+            </g>
+            <g className="voyage" style={{ transform: `translate(${337 - rate * 201}px,141px)` }}>
+              <g className="boat">
+                <path d="M-18 1h39l-6 5h-26Z" fill="var(--near)" />
+                <path d="M0-34V2" stroke="var(--near)" strokeWidth="1.2" />
+                <path fill="#fff9e8" d="M-2-30-16-2h14Z" />
+                <path fill="var(--sail)" d="M2-33Q17-15 18-2H2Z" />
+                <path fill="#fff2da" opacity=".45" d="M2-33Q6-16 18-2H2Z" />
+                <path fill="#e47d4a" d="M0-34h-8l8 3Z" />
+              </g>
+              <path d="M-13 8h29m-19 3h26M-8 14H7" stroke="var(--rock)" opacity=".4" strokeLinecap="round" />
+            </g>
+          </>
+        )}
+        {name === 'peaks' && (
+          <>
+            <path fill="var(--far)" d="M0 93 35 69 85 103 170 76 229 121 323 87 400 107V165H0Z" />
+            <path
+              fill="var(--mid)"
+              d="M0 101 72 58 102 82 120 78 200 133 284 94 310 108 345 99 400 123V162H0Z"
+            />
+            <path fill="var(--rock)" d="M72 58 56 98 81 101 60 125 173 119 120 78 102 82Z" />
+            <path
+              fill="var(--light)"
+              d="M40 77 72 58 102 82 120 78 137 90 118 86 97 92 86 78 75 83 70 68 62 85 58 75Z"
+            />
+            <path fill="var(--near)" d="M0 110Q108 155 200 126T400 108V174H0Z" />
+            {Array.from({ length: 32 }, (_, i) => (
+              <use
+                key={i}
+                href={'#' + id + 'pine'}
+                transform={`translate(${i * 13} ${i < 15 ? 112 + i * 2 : 133 - (i - 15) * 1.5}) scale(${0.3 + ((i * 7) % 13) * 0.06})`}
+              />
+            ))}
+            <path fill={url('ground')} d="M0 137Q135 104 245 140T400 125V186H0Z" />
+            <path
+              d="M342 164C307 139 202 159 209 144S93 129 118 114 64 107 71 76"
+              fill="none"
+              stroke="var(--light)"
+              strokeOpacity=".39"
+              strokeWidth="2"
+              strokeDasharray="2 4"
+            />
+
+            <path
+              fill="none"
+              d="M342 164C307 139 202 159 209 144S93 129 118 114 64 107 71 76"
+              className="hz-trail"
+              stroke="var(--light)"
+              strokeLinecap="round"
+              pathLength="1"
+              strokeDasharray="1"
+              strokeDashoffset={1 - rate}
+              strokeWidth="2.7"
+            />
+            <circle className="beacon" cx="72" cy="62" r="33" fill={url('glow')} />
+            <path stroke="var(--near)" d="M72 59V42" />
+            <path fill="var(--roof)" d="M72 42l16 5-16 4Z" />
+          </>
+        )}
+        {name === 'dunes' && (
+          <>
+            <path
+              className="birds"
+              d="m164 57q4-2 7 2 2-5 7-5m-24-5q3 0 5 2 1-3 4-4m17 18q3-1 5 2 2-3 5-3"
+              stroke="var(--rock)"
+              strokeWidth="1.3"
+              strokeLinecap="round"
+              fill="none"
+            />
+            <path fill="var(--far)" d="M0 92Q48 67 129 112T320 109Q353 88 400 91V164H0Z" />
+            <path fill="var(--mid)" d="M0 120Q99 126 201 104T400 126V156H0Z" />
+            <path fill="var(--gold)" d="M400 122Q348 83 226 110Q309 103 400 151Z" />
+            <path fill="var(--rock)" d="M0 101Q86 96 200 144T400 113V169H0Z" />
+            <path fill={url('ground')} d="M0 133Q88 117 211 140T400 120V186H0Z" />
+            <path
+              fill="none"
+              stroke="var(--light)"
+              opacity=".52"
+              d="M3 136q69-14 143-2m42 12q114 24 184-6M32 123q108-2 178-18"
+            />
+            <g transform="translate(66 127) rotate(-7)" fill="var(--near)">
+              <path d="M0 0Q3-18 0-36Q7-17 4 0ZM0-36q-15-11-23 0 8-5 23 0-15-1-19 13 7-9 19-13-3-12-15-15 13-1 15 15 2-17 18-15-10 2-18 15 14-10 23 2-11-5-23-2 15 2 14 15-5-9-14-15" />
+            </g>
+          </>
+        )}
+        {name === 'bloom' && (
+          <>
+            <path fill="var(--far)" d="M0 99Q49 81 164 113T400 91V159H0Z" />
+            <path fill="var(--mid)" d="M0 138Q112 89 204 120T400 110V168H0Z" />
+            <path fill={url('ground')} d="M0 132Q171 171 254 132T400 143V186H0Z" />
+            {[24, 58, 91, 137, 170, 223, 255, 297, 325, 367, 391].map((x, i) => {
+              const h = 29 + ((i * 23) % 47)
+              const angle = i % 2 ? -12 : 10
+              const open = Math.max(0, Math.min(1, rate * 11 - (10 - i)))
+              return (
+                <g key={x} transform={`translate(${x} 160) rotate(${angle})`}>
+                  <path d={`M0 0Q-4 -28 0 -${h}`} stroke="var(--rock)" strokeWidth="1.7" fill="none" />
+                  <path
+                    fill="var(--rock)"
+                    opacity=".75"
+                    d="M-1-12q-15-1-17-17 15 2 17 17M-1-17q6-21 19-21-3 15-19 21"
+                  />
+                  <g transform={`translate(0 -${h})`}>
+                    <g className="hz-petals" style={{ transform: `scale(${0.18 + open * 0.82})` }}>
+                      {[0, 60, 120, 180, 240, 300].map((a) => (
+                        <ellipse
+                          key={a}
+                          transform={`rotate(${a})`}
+                          cy="-8"
+                          rx="5.6"
+                          ry="9"
+                          fill={i % 2 ? 'var(--sail)' : 'var(--light)'}
+                        />
+                      ))}
+                    </g>
+                    <circle r="3.4" fill="var(--gold)" />
+                  </g>
+                </g>
+              )
+            })}
+          </>
+        )}
+        {name === 'orbit' && (
+          <>
+            {Array.from({ length: 43 }, (_, i) => (
+              <circle
+                className={i % 3 ? '' : 'sparkle'}
+                key={i}
+                cx={(i * 97) % 399}
+                cy={((i * i * 7) % 119) + 6}
+                r={0.55 + (i % 3) * 0.44}
+                fill="var(--light)"
+              />
+            ))}
+            <g transform="translate(135 106) rotate(-12)">
+              <circle r="71" fill={url('glow')} />
+              <circle r="31" fill={url('rock')} />
+              <path fill="var(--mid)" d="M-19-24A31 31 0 0 1 18 25Q35-14-19-24Z" />
+              <ellipse rx="59" ry="11" stroke="var(--gold)" strokeWidth="4" fill="none" />
+              <ellipse rx="97" ry="45" stroke="var(--light)" strokeOpacity=".65" fill="none" />
+              <ellipse
+                className="hz-trail"
+                rx="97"
+                ry="45"
+                pathLength={1}
+                strokeDasharray="1"
+                strokeDashoffset={1 - rate}
+                stroke="var(--light)"
+                strokeWidth="2"
+                fill="none"
+              />
+              <g transform="scale(1 .464)">
+                <g className="hz-orbit" style={{ transform: `rotate(${rate * 360}deg)` }}>
+                  <g transform="translate(97 0)">
+                    <g className="hz-orbit" style={{ transform: `rotate(${-rate * 360}deg)` }}>
+                      <g transform="scale(1 2.155)">
+                        <circle r="26" fill={url('glow')} />
+                        <circle r="9" fill="var(--sail)" />
+                        <circle cx="-2" cy="-2" r="6" fill="var(--gold)" />
+                      </g>
+                    </g>
+                  </g>
+                </g>
+              </g>
+            </g>
+            <path fill={url('ground')} d="M0 167Q204 139 400 116V186H0Z" />
+          </>
+        )}
+      </svg>
+    </div>
+  )
+}

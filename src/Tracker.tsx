@@ -20,15 +20,18 @@ import { PlanWorkshop, BoardLabel, PlanLink } from './Plans'
 import { ActivityPicker } from './ActivityPicker'
 import { Mission } from './Journey'
 import { enabled, activeBusy, lightDone } from './quests'
-import { TodayTool } from './Today'
+import { recentBook, nextPage } from './horizon'
+import { TodayTool, recommendation } from './Today'
 import { runTap, Shortcuts } from './Shortcuts'
 import { useDropdown } from './Dropdown'
 import { Quick, DailyTool } from './Daily'
 import { Focus } from 'lucide-react'
 import { quickAction } from './Instant'
-import { Fragment, useState, useRef, useEffect, useMemo } from 'react'
+import { createContext, useContext, Fragment, useState, useRef, useEffect, useMemo } from 'react'
 import {
   blockOrders,
+  horizonOn,
+  lastRecord,
   type Tool,
   type BoardKey,
   type Difficulty,
@@ -59,16 +62,36 @@ import {
 import { Counter, Tasks, Progress, ToolTitle } from './Tools'
 import { Context, CheckStroke, Badge, fullDate, PeriodBar, shortDuration, shortDate, useLife } from './common'
 
+export const InlineClock = createContext<(node: HTMLDivElement | null) => void>(() => {})
+function inlineActive(user: Account, a: Activity, day: string, today: string) {
+  const p = user.prefs
+  return (
+    horizonOn(p) &&
+    !p?.externalClock &&
+    !p?.hideActions &&
+    !p?.bare &&
+    !p?.dockWatch &&
+    !p?.watchCard &&
+    user.layout?.tool !== 'countdown' &&
+    day === today &&
+    user.timer?.id === a.id &&
+    !user.timer.limit &&
+    !user.others?.length
+  )
+}
 export function Stopwatch({
+  inline = false,
   compact = false,
   strip = false,
   expanded = false,
 }: {
+  inline?: boolean
   compact?: boolean
   strip?: boolean
   expanded?: boolean
 }) {
   const { user, act, elapsed, play, open, busy, today: ctxToday } = useLife()
+  const attach = useContext(InlineClock)
   const t = user.timer
   const item = user.activities.find((a) => a.id === user.selected)
   const countdown = t ? !!t.limit : user.layout?.tool === 'countdown'
@@ -155,6 +178,21 @@ export function Stopwatch({
     else if (item) open({ kind: p?.runs ? 'runs' : 'entry', day: ctxToday, id: item.id })
     else open({ kind: 'activity', tracking: 'timer' })
   }
+  if (inline && t)
+    return (
+      <div className="hz-clock" ref={attach} role="group" aria-label="מדידה פעילה">
+        <button aria-label={label} disabled={busy} onClick={toggle}>
+          <span>
+            {running ? <Pause fill="currentColor" size={15} /> : <Play fill="currentColor" size={15} />}
+          </span>
+        </button>
+        <button className="hz-stop" aria-label="סיום ושמירה" disabled={busy} onClick={finish}>
+          <span>
+            <Square fill="currentColor" size={13} />
+          </span>
+        </button>
+      </div>
+    )
   if (strip && t) {
     const ms = countdown ? Math.max(0, Math.ceil((limit - elapsed) / 1000) * 1000) : elapsed
     return (
@@ -358,7 +396,6 @@ function Toggle({ a, k, ink, simple = false }: { a: Activity; k: string; ink: bo
   const ctx = useLife()
   const { stats, today, open, user } = ctx
   const e = stats.entry(a.id, k)
-  const previousCount = useRef<number | null>(null)
   const press = useRef(0)
   const suppress = useRef(false)
   const start = useRef([0, 0])
@@ -429,11 +466,26 @@ function Toggle({ a, k, ink, simple = false }: { a: Activity; k: string; ink: bo
         }}
         onClick={(ev) => {
           if (suppress.current && ev.detail) return ev.preventDefault()
-          if (simple && user.prefs?.tapGoal && ctx.period === 'day' && counted(a) && !a.tap && !ctx.busy) {
-            if (e.done && (previousCount.current === null || reps > goal))
+          if (
+            simple &&
+            (user.prefs?.tapGoal || (e.done && horizonOn(user.prefs))) &&
+            ctx.period === 'day' &&
+            counted(a) &&
+            !a.tap &&
+            !ctx.busy
+          ) {
+            const previous = ctx.beforeGoal
+            if (
+              e.done &&
+              (!previous ||
+                previous.uid !== user.uid ||
+                previous.revision !== user.revision ||
+                previous.id !== a.id ||
+                previous.day !== k ||
+                reps > goal)
+            )
               return open({ kind: 'entry', id: a.id, day: k })
-            const value = e.done ? (previousCount.current ?? 0) : goal
-            previousCount.current = e.done ? null : reps
+            const value = e.done ? (previous?.n ?? 0) : goal
             return ctx.act(
               { op: 'tick', id: a.id, day: k, reps: value, done: value >= goal },
               e.done ? 'הסימון הוסר' : 'הושלם · ' + a.name,
@@ -578,7 +630,9 @@ function ActivityName({
   summary: string
   streak: number | null
 }) {
-  const { open, stats, today, user } = useLife()
+  const { open, stats, today, user, elapsed } = useLife()
+  const horizon = simple && dayView && horizonOn(user.prefs)
+  const active = horizon && inlineActive(user, a, k, today)
   const timer = useRef(0),
     held = useRef(false),
     pos = useRef([0, 0])
@@ -606,14 +660,27 @@ function ActivityName({
       !['read', 'study'].includes(a.icon)
     )
       return ''
-    const day = Object.keys(user.log)
-      .filter((d) => d < k && (user.log[d][a.id]?.book || user.log[d][a.id]?.page))
-      .sort()
-      .at(-1)
-    if (!day) return ''
-    const last = user.log[day][a.id]
+    const last = recentBook(user, a.id, k)
+    if (!last) return ''
+    if (horizon) {
+      const page = nextPage(last.page)
+      return [last.book, page ? 'מעמ׳ ' + page : pageLabel(last.page)].filter(Boolean).join(' · ')
+    }
     return 'בפעם האחרונה · ' + [last.book, pageLabel(last.page)].filter(Boolean).join(' · ')
-  }, [simple, dayView, user.log, a.id, a.icon, k, today, e.book, e.page, e.note, user.prefs?.hideRowDetails])
+  }, [
+    simple,
+    dayView,
+    user.log,
+    a.id,
+    a.icon,
+    k,
+    today,
+    e.book,
+    e.page,
+    e.note,
+    user.prefs?.hideRowDetails,
+    horizon,
+  ])
   const text =
     [
       e.km ? e.km + ' ק״מ' : '',
@@ -623,12 +690,20 @@ function ActivityName({
     ]
       .filter(Boolean)
       .join(' · ') || previousBook
+  const context = useMemo(() => {
+    if (!horizon || k !== today || e.done || !timed(a) || user.prefs?.hideRowDetails) return ''
+    if (a.timeGoal)
+      return 'יעד ' + a.timeGoal.minutes + ' דק׳ ' + (a.timeGoal.period === 'day' ? 'ביום' : 'בשבוע')
+    if (text) return ''
+    const prev = lastRecord(user, a.id, addDays(today, -1))
+    return prev?.e.ms ? 'בפעם האחרונה · ' + shortDuration(prev.e.ms) : ''
+  }, [horizon, k, today, e.done, a, user.log, user.prefs?.hideRowDetails, text])
   const line = simple
     ? counted(a)
       ? repetitions(e) + ' מתוך ' + (a.goal || 1) + ' ' + (a.unit || 'פעמים')
       : user.prefs?.hideRowDetails
         ? ''
-        : text
+        : [text, context].filter(Boolean).join(' · ')
     : text
   const inline =
     !simple && direct && summary && (timed(a) || counted(a)) && !dayView && !score && !user.prefs?.bare
@@ -657,13 +732,14 @@ function ActivityName({
         disabled={k > today}
         title={'פרטי הפעילות · ' + a.name}
         onClick={(e) => {
-          if (!held.current || !e.detail) open({ kind: 'entry', id: a.id, day: k })
+          if (!held.current || !e.detail)
+            open(active ? { kind: 'fullWatch' } : { kind: 'entry', id: a.id, day: k })
         }}
       >
         {(!simple || user.prefs?.showActivityIcons) && <Badge item={a} />}
         <span className={simple ? 'kc-label' : 'activity-text'}>
           <strong>{a.name}</strong>
-          {score && (
+          {score && !active && (
             <small className="flex-goal" title="ימי פעילות השבוע">
               <bdi dir="ltr">
                 {score.done}/{score.target}
@@ -671,7 +747,16 @@ function ActivityName({
               השבוע
             </small>
           )}
-          {(!score || simple) && dayView && line && <small>{line}</small>}
+          {active ? (
+            <small className="hz-time">
+              <bdi dir="ltr" role="timer">
+                {elapsed >= 3600000 ? clock(elapsed) : clock(elapsed).slice(3)}
+              </bdi>
+              {a.timeGoal && !user.prefs?.hideRowDetails && ' · יעד ' + a.timeGoal.minutes + ' דק׳'}
+            </small>
+          ) : (
+            (!score || simple) && dayView && line && <small>{line}</small>
+          )}
           {simple ? (
             streak !== null && (
               <small className="streak">
@@ -715,7 +800,7 @@ function ActivityName({
     </div>
   )
 }
-function DailyAction({ a, day }: { a: Activity; day: string }) {
+function DailyAction({ a, day, primary }: { a: Activity; day: string; primary: boolean }) {
   const ctx = useLife()
   const { stats, play, user, open, busy, today } = ctx
   const e = stats.entry(a.id, day)
@@ -728,12 +813,25 @@ function DailyAction({ a, day }: { a: Activity; day: string }) {
   const again =
     timed(a) && day === today && !a.archived && !user.prefs?.timeDetails && e.done && !active && !parallel
   const count = counted(a) && !e.done
+  if (inlineActive(user, a, day, today)) return <Stopwatch inline />
+  if (primary && !count && !timer)
+    return (
+      <button
+        className="hz-suggest-check"
+        disabled={busy}
+        onClick={() => runTap(ctx, a, day, 'toggle')}
+        aria-label={'סימון · ' + a.name}
+      >
+        סימון
+      </button>
+    )
+  const resume = primary && (time > 0 || (['read', 'study'].includes(a.icon) && recentBook(user, a.id, day)))
   return (
     <div className="kc-buttons">
       {count && (
         <button
           disabled={busy || day > today}
-          className="kc-action"
+          className={primary && !timer ? 'kc-action hz-next' : 'kc-action'}
           aria-label={'הוספה · ' + a.name}
           onClick={() => runTap(ctx, a, day, 'add')}
         >
@@ -756,7 +854,7 @@ function DailyAction({ a, day }: { a: Activity; day: string }) {
       ) : timer ? (
         <button
           disabled={busy}
-          className="kc-action kc-play"
+          className={primary ? 'kc-action kc-play hz-next' : 'kc-action kc-play'}
           aria-label={
             (parallel ? 'הצגת סטופר' : running ? 'השהיה' : active ? 'המשך מדידה' : 'הפעלת סטופר') +
             ' · ' +
@@ -766,6 +864,7 @@ function DailyAction({ a, day }: { a: Activity; day: string }) {
         >
           <span>
             {running ? <Pause fill="currentColor" size={15} /> : <Play fill="currentColor" size={14} />}
+            {primary && (resume ? 'להמשיך' : 'התחלה')}
           </span>
         </button>
       ) : time > 0 && !count && user.layout?.summary !== false ? (
@@ -845,6 +944,18 @@ export function Grid({ simple = false, pendingOnly }: { simple?: boolean; pendin
       titles.indexOf(divider(a)) - titles.indexOf(divider(b)) ||
       done(a) - done(b),
   )
+  const nextAction = () => {
+    if (!simple || week || !p.smartNext || !horizonOn(p) || user.timer || k !== today) return
+    const visible = activities.filter((a) => !collapsed.includes(divider(a)))
+    const data = { ...user, activities: visible }
+    const list = remaining(data, today)
+    return (
+      list.find((a) => a.pinned) ??
+      list.find((a) => stats.time(a.id, k) > 0 || repetitions(stats.entry(a.id, k)) > 0) ??
+      recommendation({ ...data, activities: list }, today, stats).a
+    )
+  }
+  const next = nextAction()
   const progress = stats.progress(today)
   function summary(a: Activity) {
     if (!layout.summary || k > today) return ''
@@ -1038,7 +1149,7 @@ export function Grid({ simple = false, pendingOnly }: { simple?: boolean; pendin
                           : !p.hideActions &&
                             !p.bare && (
                               <td className="kc-side">
-                                <DailyAction a={a} day={k} />
+                                <DailyAction a={a} day={k} primary={next === a} />
                               </td>
                             )}
                       </>

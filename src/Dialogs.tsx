@@ -1156,7 +1156,7 @@ export function Dialogs({ modal: m }: { modal: Modal }) {
     m.kind === 'mobile'
   )
     return <PreferencesDialog kind={m.kind} />
-  if (m.kind === 'book') return <Composer source={m.source} />
+  if (m.kind === 'book') return <Composer source={m.source} suggested={m.suggested} />
   if (m.kind === 'importBook') return <ImportBook />
   if (m.kind === 'shareBook') return <ShareBook source={m.key} />
   if (['journey', 'motivation', 'weeklyGame', 'challenges', 'rewards', 'busyDay'].includes(m.kind))

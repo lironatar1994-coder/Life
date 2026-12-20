@@ -100,7 +100,7 @@ export function Studio() {
       const p = design.prefs
       if (p.dayChart === false || (p.hideChart === undefined && !p.dayChart)) p.hideChart = true
       if (design.layout.tool === 'timer' && !p.watchCard) p.hideTool = true
-      if (!p.showGreeting) p.hideHello = true
+      if (!p.showGreeting && !user.prefs?.horizon) p.hideHello = true
     }
     return [design]
   })

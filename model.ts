@@ -78,6 +78,7 @@ export const newPalettes = ['clementine', 'marine', 'berry', 'mono', 'indigo', '
 export const wallpapers = ['none', 'dunes', 'sea', 'peaks', 'bloom', 'orbit'] as const
 export const colorSchemes = ['light', 'dark', 'system'] as const
 export const optionValues = {
+  lighting: ['auto', 'morning', 'day', 'sunset', 'night'],
   start: ['week', 'day', 'month', 'last'],
   order: ['default', 'board', 'chart', 'mirror', 'toolChart', 'chartTool', 'boardChart'],
   watchSize: ['full', 'compact', 'auto'],
@@ -88,6 +89,14 @@ export const optionValues = {
   messages: ['all', 'useful', 'quiet'],
 } as const
 export const switches = [
+  'horizon',
+  'wallBottom',
+  'sceneMotion',
+  'externalClock',
+  'smartNext',
+  'readingPrompt',
+  'coaching',
+  'suggestRoutine',
   'staticProgress',
   'preciseTotal',
   'flatJournal',
@@ -206,6 +215,7 @@ export type Preferences = Partial<
     scheme: (typeof colorSchemes)[number]
   }
 >
+export const horizonOn = (p?: Preferences) => !!p?.horizon && !p.classicView && !p.previousLook
 export const presetsUI = {
   minimal: { tool: 'none', start: 'week', hideChart: true, hideHello: true, hideDate: true, summary: false },
   daily: { tool: 'tasks', start: 'day', hideChart: false, hideHello: false, hideDate: false, summary: true },
@@ -337,6 +347,10 @@ export type Settings = {
 }
 export const prefGroups = {
   home: [
+    'horizon',
+    'externalClock',
+    'smartNext',
+    'readingPrompt',
     'staticProgress',
     'preciseTotal',
     'flatJournal',
@@ -372,7 +386,19 @@ export const prefGroups = {
     'hideChart',
     'favorites',
   ],
-  appearance: ['palette', 'scheme', 'wallpaper', 'intensity', 'liveWaves', 'font', 'preview', 'moreIcons'],
+  appearance: [
+    'wallBottom',
+    'sceneMotion',
+    'lighting',
+    'palette',
+    'scheme',
+    'wallpaper',
+    'intensity',
+    'liveWaves',
+    'font',
+    'preview',
+    'moreIcons',
+  ],
   tablePrefs: [
     'tapGoal',
     'timeDetails',
@@ -426,7 +452,17 @@ export const prefGroups = {
   quickAdd: ['fullAdd', 'fullEntry', 'manualIcons', 'fastAdd', 'typical', 'increments'],
   personal: ['autofill', 'yesterday', 'dayParts', 'drafts', 'pinRows', 'groups', 'sortDone', 'delayDone'],
   notifications: ['notifyActions', 'bundle', 'quietHours', 'snoozeCustom'],
-  reports: ['averages', 'comparison', 'popularHours', 'records', 'heatmap', 'forecast', 'insights'],
+  reports: [
+    'coaching',
+    'suggestRoutine',
+    'averages',
+    'comparison',
+    'popularHours',
+    'records',
+    'heatmap',
+    'forecast',
+    'insights',
+  ],
 } as const
 export const designKeys = [
   'dayChart',
@@ -976,7 +1012,7 @@ export function fresh(
   const activities = planRows(demo ? 'general' : template, since)
   const data: Life = {
     name,
-    prefs: { palette: 'clementine' },
+    prefs: { horizon: true, palette: 'marine', wallpaper: 'sea' },
     activities,
     log: {},
     timer: null,

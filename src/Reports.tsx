@@ -1,9 +1,11 @@
+import { WeeklyCoach } from './HorizonTools'
 import { ActivityFilter } from './ActivityPicker'
 import { Insights } from './Measurements'
 import { Fragment, useState } from 'react'
 import { CheckCheck, ChevronLeft, Clock3, NotebookPen, Search, Timer, X } from 'lucide-react'
 import {
   addDays,
+  horizonOn,
   defaultLayout,
   timed,
   planned,
@@ -22,6 +24,8 @@ export function Reports() {
   const rhythm = !user.prefs?.classicView && !user.prefs?.previousLook
   const days = range(anchor, period)
   const [mode, setMode] = useState((user.layout ?? defaultLayout).graph)
+  const [expanded, setExpanded] = useState(false)
+  const horizon = horizonOn(user.prefs)
   const progressMode = mode === 'progress'
   const totals = days.map(stats.total)
   const total = sum(totals)
@@ -49,6 +53,7 @@ export function Reports() {
     }))
     .filter((r) => !r.a.archived || r.ms || r.times || r.reps)
     .sort((a, b) => (progressMode ? b.times - a.times : b.ms - a.ms))
+  const visibleRows = rows.filter(({ a, ms }) => !horizon || progressMode || expanded || timed(a) || ms)
   const overall = sum(rows.map((r) => r.expected))
   const completed = sum(rows.map((r) => Math.min(r.expected, r.times)))
   const [focus, highlight] = useState('')
@@ -56,7 +61,7 @@ export function Reports() {
     <section className="panel reports">
       <PeriodBar />
       {user.prefs?.insights && <Insights key={period + anchor} />}
-      <div className="report-grid">
+      <div className="report-grid" data-expanded={expanded}>
         <div className="summary">
           <div className="segments report-metric">
             <button aria-pressed={!progressMode} onClick={() => setMode('time')}>
@@ -66,11 +71,26 @@ export function Reports() {
               <CheckCheck size={16} /> השלמה
             </button>
           </div>
-          <strong dir="ltr">{progressMode ? ratio(completed, overall) + '%' : clock(total)}</strong>
+          <strong dir={horizon && !progressMode && !user.prefs?.preciseTotal ? 'rtl' : 'ltr'}>
+            {progressMode
+              ? ratio(completed, overall) + '%'
+              : horizon && !user.prefs?.preciseTotal
+                ? readableTime(total)
+                : clock(total)}
+          </strong>
           <p>
             <CheckCheck size={19} />
             הושלמו {completed} מתוך {overall} פעילויות
           </p>
+          {horizon && (
+            <button
+              className="hz-chart-toggle"
+              aria-expanded={expanded}
+              onClick={() => setExpanded((v) => !v)}
+            >
+              {expanded ? 'הסתרת הגרף' : 'הצגת גרף'} <ChevronLeft size={15} />
+            </button>
+          )}
           {period === 'day' ? (
             <div
               className="wheel"
@@ -125,7 +145,7 @@ export function Reports() {
             </button>
           )}
           <h2>{progressMode ? 'עמידה ביעדים' : 'סיכום לפי פעילות'}</h2>
-          {rows.map(({ a, ms, times, reps, expected, km }) => (
+          {visibleRows.map(({ a, ms, times, reps, expected, km }) => (
             <button
               className={'report-row ' + a.color}
               key={a.id}
@@ -159,13 +179,28 @@ export function Reports() {
                   }}
                 />
               </span>
-              <strong dir="ltr">
-                {progressMode ? times + '/' + expected : ms || timed(a) ? clock(ms) : '—'}
+              <strong dir={horizon && !progressMode && !user.prefs?.preciseTotal ? 'rtl' : 'ltr'}>
+                {progressMode
+                  ? times + '/' + expected
+                  : ms || timed(a)
+                    ? horizon && !user.prefs?.preciseTotal
+                      ? readableTime(ms)
+                      : clock(ms)
+                    : '—'}
               </strong>
               <ChevronLeft size={16} />
             </button>
           ))}
-          {!rows.length && <div className="empty">עדיין אין פעילויות בטווח הזה</div>}
+          {(user.prefs?.coaching || user.prefs?.suggestRoutine) && days.includes(today) && (
+            <WeeklyCoach key={user.uid + today} />
+          )}
+          {!visibleRows.length && (
+            <div className="empty">
+              {rows.length
+                ? 'אין מדידות זמן בטווח הזה. אפשר לבחור השלמה כדי לראות את כל הפעילויות.'
+                : 'עדיין אין פעילויות בטווח הזה'}
+            </div>
+          )}
         </div>
       </div>
     </section>

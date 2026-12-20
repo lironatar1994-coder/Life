@@ -103,7 +103,13 @@ function sections(user: Account): Record<SectionId, Link[]> {
         'הממשק החדש והקלאסי',
         { kind: 'interface' },
         'ממשק קצב טבעות שבוע אופקי עיצוב מראה',
-        user.prefs?.classicView ? 'קלאסי' : user.prefs?.previousLook ? 'קודם' : 'חדש',
+        user.prefs?.classicView
+          ? 'קלאסי'
+          : user.prefs?.previousLook
+            ? 'קודם'
+            : user.prefs?.horizon
+              ? 'אופק'
+              : 'חדש',
       ],
       [
         'התאמת המסך',
@@ -207,6 +213,10 @@ const related: Record<string, string[]> = {
   ],
   phoneHome: ['נייד חדש', 'כפתור פלוס באמצע', 'עיצוב חדש', 'פחות עומס'],
   runs: ['פירוט זמן', 'היסטוריית מדידות', 'סטופרים נפרדים'],
+  horizon: ['horizon', 'אופק', 'עיצוב', 'נוף'],
+  smartNext: ['אופק', 'המלצה', 'להמשיך'],
+  readingPrompt: ['אופק', 'ספר', 'עמוד', 'קריאה'],
+  coaching: ['מאמן', 'תובנות', 'אופק'],
   previousLook: ['עיצוב ישן', 'מראה קודם', 'ממשק קודם'],
   ringStrip: ['תאריכים', 'קו התקדמות', 'שורת הימים'],
   fastAdd: ['הפלוס', 'הוספה מהירה', 'כפתור פלוס'],
@@ -577,6 +587,16 @@ export function SettingsCategory({ id }: { id: SectionId }) {
               </>
             ) : (
               <>
+                {!p.previousLook && <PrefSwitch name="horizon" />}
+                {p.horizon && !p.previousLook && (
+                  <details className="adv">
+                    <summary>התאמה אישית של אופק</summary>
+                    <Line item={['נוף ותאורה', { kind: 'themes', walls: true }]} />
+                    <PrefSwitch name="smartNext" />
+                    <PrefSwitch name="externalClock" />
+                    <PrefSwitch name="readingPrompt" />
+                  </details>
+                )}
                 <PrefSwitch name="previousLook" />
                 <Picker name="start" />
                 <details className="adv">
@@ -638,6 +658,8 @@ export function SettingsCategory({ id }: { id: SectionId }) {
         {id === 'alerts' && user.features?.reminders && <Advanced part="notifications" />}
         {id === 'reports' && (
           <>
+            <PrefSwitch name="coaching" />
+            <PrefSwitch name="suggestRoutine" />
             <PrefSwitch name="insights" />
             {p.insights && (
               <section>
