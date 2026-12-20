@@ -12,7 +12,14 @@ import { useLife } from './common'
 import { visualClasses } from './Preferences'
 import { colors, isNew, swatch } from './themeColors'
 import { WallpaperArt } from './Wallpaper'
-import { horizonOn, sceneMotionOn, colorSchemes, type Preferences } from '../model.ts'
+import {
+  horizonOn,
+  sceneMotionOn,
+  sceneModeFor,
+  setSceneMotion,
+  colorSchemes,
+  type Preferences,
+} from '../model.ts'
 
 const query = matchMedia('(prefers-color-scheme: dark)')
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
@@ -25,7 +32,15 @@ try {
 type Look = Required<
   Pick<
     Preferences,
-    'palette' | 'scheme' | 'wallpaper' | 'intensity' | 'liveWaves' | 'lighting' | 'sceneMotion' | 'wallBottom'
+    | 'palette'
+    | 'scheme'
+    | 'wallpaper'
+    | 'intensity'
+    | 'liveWaves'
+    | 'lighting'
+    | 'sceneMode'
+    | 'sceneMotion'
+    | 'wallBottom'
   >
 >
 type Change = { [K in keyof Look]: { key: K; val: Look[K] } }[keyof Look]
@@ -95,10 +110,16 @@ export function Appearance({ children, className }: { children: ReactNode; class
     intensity: p?.intensity ?? 55,
     liveWaves: p?.liveWaves ?? false,
     lighting: p?.lighting ?? 'auto',
+    sceneMode: p?.sceneMode ?? 'live',
     sceneMotion: sceneMotionOn(p),
     wallBottom: !!p?.wallBottom,
   }
-  for (const w of queue) if (!p?.separate || w.screen === screen) Object.assign(look, { [w.key]: w.val })
+  for (const w of queue) {
+    if (p?.separate && w.screen !== screen) continue
+    if (w.key === 'sceneMotion' || w.key === 'sceneMode') setSceneMotion(look, w.key, w.val)
+    else Object.assign(look, { [w.key]: w.val })
+  }
+  const sceneMode = sceneModeFor(look)
   const { palette, scheme, wallpaper, intensity } = look
   const dark = scheme === 'dark' || (scheme === 'system' && system)
   useLayoutEffect(() => {
@@ -106,7 +127,7 @@ export function Appearance({ children, className }: { children: ReactNode; class
     return initialMode
   }, [dark, palette])
   return (
-    <ThemeContext.Provider value={{ ...look, reduced, dark, choose, saving: queue.length > 0 }}>
+    <ThemeContext.Provider value={{ ...look, sceneMode, reduced, dark, choose, saving: queue.length > 0 }}>
       <div
         className={
           'appearance ' +

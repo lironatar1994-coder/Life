@@ -33,6 +33,7 @@ import {
   activeTimer,
   actionList,
   optionValues,
+  setSceneMotion,
   wallpapers,
   colorSchemes,
   switches,
@@ -538,7 +539,8 @@ export function mutate(data, body, now, operationId) {
       else if (switches.includes(key)) check(typeof val === 'boolean')
       else check(Object.hasOwn(optionValues, key) && optionValues[key].includes(val))
       data.prefs ??= {}
-      data.prefs[key] = val
+      if (key === 'sceneMotion' || key === 'sceneMode') setSceneMotion(data.prefs, key, val)
+      else data.prefs[key] = val
       if (key === 'dayChart' && val) data.prefs.hideChart = false
       if (key === 'hideChart') data.prefs.dayChart = !val
       if (key === 'showGreeting') data.prefs.hideHello = !val

@@ -4,12 +4,16 @@ import assert from 'node:assert/strict'
 import { migrateAppearance } from '../server/app.mjs'
 import { mutate } from '../server/actions.mjs'
 import { displayOptions, todayTitle } from '../src/displayText.ts'
+import { skyAt, nextVisit } from '../src/sceneTime.ts'
 import {
   appearanceVersion,
   defaultLook,
   fresh,
   horizonOn,
   sceneMotionOn,
+  sceneModeFor,
+  applyProfile,
+  resetLook,
   displayProfile,
   currentDesign,
   looks,
@@ -180,4 +184,45 @@ test('Shared display options and headings agree for personal, custom, private an
   assert.equal(title({ headline: 'custom', headlineText: 'הדרך שלי' }), 'הדרך שלי')
   assert.equal(title({ hideHello: true }), 'היום')
   assert.equal(title({ showGreeting: false }), 'היום')
+})
+
+test('Scene modes respect paused accounts, separate layouts, reset and validation', () => {
+  const data = fresh('לירון', '2026-12-20', true)
+  assert.equal(sceneModeFor(data.prefs), 'live')
+  assert.equal(sceneModeFor({ ...data.prefs, sceneMotion: false }), 'quiet')
+  const pref = (key, val) => mutate(data, { op: 'pref', key, val, screen: 'phone' })
+  assert.throws(() => pref('sceneMode', 'other'))
+  pref('separate', true)
+  pref('sceneMode', 'dynamic')
+  const mode = () => sceneModeFor(data.screens.phone.prefs)
+  assert.equal(mode(), 'dynamic')
+  pref('sceneMotion', false)
+  assert.equal(mode(), 'quiet')
+  pref('sceneMotion', true)
+  assert.equal(mode(), 'dynamic')
+  assert.equal(sceneModeFor(resetLook(data.screens.phone.prefs)), 'live')
+  pref('sceneMode', 'quiet')
+  assert.equal(mode(), 'quiet')
+  assert.equal(sceneModeFor(applyProfile(data, data.screens.desktop).prefs), 'live')
+})
+
+test('Local sky is continuous around midnight, clears morning mist and brings back stars gradually', () => {
+  for (const dark of [false, true]) {
+    assert.deepEqual(skyAt(0, dark), skyAt(24, dark))
+    assert.ok(skyAt(6.5, dark).mist > skyAt(11, dark).mist)
+    assert.ok(skyAt(18.25, dark).stars < skyAt(19, dark).stars)
+    assert.ok(skyAt(19, dark).stars < skyAt(21, dark).stars)
+    assert.ok(skyAt(9, dark).x < skyAt(16, dark).x)
+    assert.ok(Math.abs(skyAt(23.999, dark).x - skyAt(0, dark).x) < 0.001)
+  }
+})
+test('Rare visitors have cooldowns and alternate at the coast', () => {
+  const now = Date.now()
+  const dolphin = nextVisit('sea', null, now, 0.19)
+  assert.equal(dolphin.guest, 'dolphin')
+  assert.equal(nextVisit('sea', dolphin.record, now + 60000, 0.72), null)
+  assert.equal(nextVisit('sea', dolphin.record, now + 86400000, 0.2).guest, 'gull')
+  const balloon = nextVisit('peaks', null, now, 0.5)
+  assert.equal(nextVisit('peaks', balloon.record, now + 86400000, 0.5), null)
+  assert.equal(nextVisit('peaks', balloon.record, now + 172800000, 0.5).guest, 'balloon')
 })

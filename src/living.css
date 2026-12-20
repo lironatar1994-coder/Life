@@ -174,7 +174,7 @@
     animation: hzBreeze 24s ease-in-out infinite alternate;
   }
   .hz-scene[data-moving='true'] .hz-sailing {
-    animation: hzSail 19s -1s ease-in-out infinite;
+    animation: hzSail 19s var(--sail-start) ease-in-out infinite;
   }
   .hz-scene[data-moving='true'] .boat {
     animation: hzFloat 4.3s ease-in-out infinite;
@@ -223,17 +223,177 @@
     animation-name: hzMeteor;
   }
   .hz-scene[data-moving='true'] .hz-satellite {
-    animation: hzRevolve 24s linear infinite;
+    animation: hzRevolve 24s var(--orbit-start) linear infinite;
   }
   .hz-scene[data-moving='true'] .hz-star {
     animation: hzTwinkle 3s ease-in-out infinite;
   }
-  .hz-ink[data-moving='true'] path {
+  .hz-ink[data-moving='true']:not([data-pulse], [data-finished=true]) path {
     stroke-dasharray: 1;
     animation: hzInk 10s ease-in-out infinite;
   }
   .appearance:has(dialog[open]) .kc-heading :is(.hz-ink, .hz-scene) *,
-  :is(.hz-ink, .hz-scene)[data-paused] * {
+  .look-scenes[data-preview='true'] > button *,
+  :is(.hz-ink, .hz-scene):is([data-paused],[data-scrolling]) * {
     animation-play-state: paused !important;
   }
+}
+
+/* Time of day and wind. A single phase pushes the clouds, water, birds
+   and sails together, independently of the progress and wingbeat clocks. */
+.hz-scene[data-phase='auto'] .hz-flock { --bird: color-mix(in srgb, var(--light) calc(var(--night)*100%), var(--near)); }
+.hz-scene[data-phase='auto'][data-dark='true'] .hz-flock { --bird: var(--light); }
+.hz-shadow { transform: translateX(var(--day-shadow, 0)); }
+.hz-scene[data-finished='true'] .hz-summit { fill:#ffe4a0; }
+.hz-scene[data-finished='true'] .hz-sailing { transform:translateX(-1px); }
+.hz-ink[data-finished='true'] {
+  height: 8px;
+  opacity: .73;
+}
+@keyframes hzGust {
+  0%, 38%, 100% { translate: 0 0; }
+  57% { translate: calc(var(--push, 5px) * var(--strength)) -1px; }
+  74% { translate: calc(var(--push, 5px) * .5) 0; }
+}
+@keyframes hzWindFill {
+  0%, 38%, 100% { scale: 1; }
+  57% { scale: 1.13 1; }
+  68% { scale: 1.08 1; }
+}
+@keyframes hzCatch {
+  0% { transform: translateX(0); }
+  39% { transform: translateX(-7px) rotate(-4deg); }
+  100% { transform: translateX(0); }
+}
+@keyframes hzTrailFoam {
+  from { transform: scaleX(.1); opacity:0; }
+  45% { opacity:.85; }
+  to { transform: translateX(10px) scaleX(1.1); opacity:0; }
+}
+@keyframes hzBeam {
+  0% { opacity:0; transform:rotate(-16deg); }
+  36% { opacity:.45; }
+  65% { opacity:.16; transform:rotate(7deg); }
+  100% { opacity:0; transform:rotate(-11deg); }
+}
+@keyframes hzWash {
+  0%, 100% { opacity:0; }
+  33%, 48% { opacity:.9; }
+}
+@keyframes hzGoldEdge {
+  from { stroke-dashoffset:1; }
+  to { stroke-dashoffset:0; }
+}
+@keyframes hzBright {
+  0% { transform: scale(.08); opacity:0; }
+  48% { transform: scale(1.24); opacity:1; }
+  100% { transform: scale(.55); opacity:0; }
+}
+@keyframes hzLink {
+  45% { opacity:.88; }
+}
+@keyframes hzTouchDown {
+  0% { transform:translate(49px,-39px) rotate(-17deg); opacity:0; }
+  22% { opacity:1; transform:translate(22px,-33px) rotate(8deg); }
+  52%, 67% { transform:translate(1px,-15px); opacity:1; }
+  100% { transform:translate(-33px,-40px) rotate(-23deg); opacity:0; }
+}
+@keyframes hzFlourish {
+  from { stroke-dashoffset:1; opacity:0; }
+  30% { opacity:1; }
+  to { stroke-dashoffset:0; }
+}
+@keyframes hzBloom {
+  0%, 100% { scale:1; }
+  52% { scale:1.15; }
+}
+
+/* Occasional visitors */
+@keyframes hzFloatAway {
+  0% { opacity:0;transform:translate(106px,112px) scale(.67); }
+  28% { opacity:.91;transform:translate(131px,72px) scale(.85); }
+  75% { opacity:.87;transform:translate(180px,58px) scale(.78); }
+  100% { opacity:0;transform:translate(208px,44px) scale(.7); }
+}
+@keyframes hzArrive {
+  0% { transform:translate(181px,67px);opacity:0; }
+  11% { opacity:1;transform:translate(99px,54px); }
+  24%,64% { transform:translate(55px,61px);opacity:1; }
+  84% { transform:translate(109px,52px);opacity:1; }
+  100% { transform:translate(187px,28px);opacity:0; }
+}
+@keyframes hzFold {
+  0%, 8%, 16%, 69%, 83%, 100% { transform:scaleY(1); }
+  4%,12%,20%,73%,90% {transform:scaleY(-.4);}
+  24%,64% {transform:scale(.38,.07);}
+}
+@keyframes hzPetalFall {
+  from { transform:translate(0,0) rotate(0);opacity:0; }
+  12% { opacity:1; }
+  39% { transform:translate(-26px,18px) rotate(126deg); }
+  66% { transform:translate(2px,36px) rotate(210deg);opacity:.85; }
+  to { transform:translate(-22px,65px) rotate(329deg);opacity:0; }
+}
+@keyframes hzLeap {
+  0% { transform:translate(-46px,24px) rotate(-56deg); }
+  25% { transform:translate(-23px,-15px) rotate(-36deg); }
+  50% { transform:translate(0,-28px); }
+  75% { transform:translate(23px,-15px) rotate(36deg); }
+  100% { transform:translate(46px,24px) rotate(56deg); }
+}
+@keyframes hzRings {
+  from { transform:scale(.32); opacity:0; }
+  34% { opacity:1; }
+  to { transform:scale(1.62); opacity:0; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hz-scene[data-moving='true'] .hz-cloud { --push:11px; }
+  .hz-scene[data-moving='true'] .hz-route { --push:8px; }
+  .hz-scene[data-moving='true'] :is(.hz-route,.hz-fog,.hz-catch) {
+    animation: hzGust var(--wind-cycle) var(--wind-start) ease-in-out infinite;
+  }
+  .hz-scene[data-moving='true'] .hz-rise > .hz-cloud {
+    animation: hzBreeze 24s ease-in-out infinite alternate, hzGust var(--wind-cycle) var(--wind-start) ease-in-out infinite;
+  }
+  .hz-scene[data-moving='true'] .hz-glitter {
+    animation: hzShine 4.7s -2s ease-in-out infinite, hzGust var(--wind-cycle) var(--wind-start) ease-in-out infinite;
+  }
+  .hz-scene[data-moving='true'] .hz-canvas {
+    animation: hzBillow 6.7s ease-in-out infinite, hzWindFill var(--wind-cycle) var(--wind-start) ease-in-out infinite;
+  }
+  .hz-scene[data-moving='true'][data-finished='true'] .hz-sailing { animation:none; }
+  .hz-scene[data-moving='true'][data-pulse] .hz-catch {animation:hzCatch 1.8s ease-in-out;}
+  .hz-scene[data-moving='true'][data-pulse] .hz-butterfly { visibility:hidden; }
+  .hz-scene[data-moving='true'][data-pulse][data-finished='true'] .hz-petals {
+    animation:hzBloom 1.8s .45s ease-in-out;
+  }
+  .hz-response .hz-foam { animation:hzTrailFoam 1.8s ease-out both; }
+  .hz-response .hz-flare { animation:hzWash 3.6s ease-in-out both; }
+  .hz-response .hz-beam { animation:hzBeam 3.7s .35s ease-in-out both; }
+  .hz-response .hz-rays { animation:hzWash 2.2s ease-in-out both; }
+  .hz-scene[data-finished='true'] .hz-rays { animation-duration:3.9s; }
+  .hz-response .hz-sunline { stroke-dasharray:1; animation:hzGoldEdge 1.5s ease-out both; }
+  .hz-constellation .hz-new-star { animation:hzBright 2s both; }
+  .hz-final-stars circle { animation:hzLink 2.4s ease-in-out; }
+  .hz-response .hz-landing { animation:hzTouchDown 2.36s ease-in-out both; }
+  .hz-ink[data-moving='true'][data-pulse] path { stroke-dasharray:1;animation:hzFlourish .86s ease-out both; }
+  .hz-ink[data-finished='true'][data-pulse] path {animation-duration:1.42s;}
+  .hz-balloon {animation:hzFloatAway 14s ease-in-out both;}
+  .hz-perch {animation:hzArrive 10s ease-in-out both;}
+  .hz-fold {animation:hzFold 10s both;}
+  .hz-loose {animation:hzPetalFall 5s ease-in-out both;}
+  .hz-streak {animation:hzMeteor 1.65s linear both;}
+  .hz-dolphin {animation:hzLeap 2.14s linear both;}
+  .hz-splash {animation:hzRings 1.5s ease-out both;}
+  .look-sample .hz-balloon {animation-duration:6s;}
+  .hz-scene[data-mode='dynamic'] .hz-flutter { animation-duration:.34s; }
+  .hz-scene[data-mode='dynamic'] .hz-wake { animation-duration:2.65s; }
+  .hz-scene[data-mode='dynamic'] .hz-star { animation-duration:2.1s; }
+  .hz-ink[data-mode='dynamic']:not([data-pulse],[data-finished=true]) path { animation-duration:7s; }
+  .hz-scene[data-focus] :is(.hz-route,.hz-route *,.hz-glitter,.hz-mist,.hz-star,.hz-stem,.hz-sailing,.hz-satellite,.hz-wake,.hz-rise>path,.hz-canvas,.hz-flag,.hz-palm,.hz-sand,.hz-catch),
+  .hz-ink[data-focus] path { animation-play-state:paused; }
+  .hz-scene[data-focus] .boat { animation-duration:9s; }
+  .hz-scene[data-moving='true'] :is(.hz-sun,.hz-shadow) { transition:transform 3s linear; }
+  .look-sample .hz-scene[data-moving='true'] :is(.hz-sun,.hz-shadow) {transition-duration:.72s;}
 }

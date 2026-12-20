@@ -8,16 +8,19 @@ export const displayLabels = {
   headline: 'כותרת היום',
   lighting: 'תאורה בנוף',
   sceneMotion: 'תנועה עדינה בנוף',
+  sceneMode: 'תנועה במראות',
 }
 
 // The quick picker, full settings and search all follow the model's option order.
 const labels = {
+  sceneMode: { quiet: 'שקט', live: 'חי', dynamic: 'דינמי' },
   typeface: { signature: 'אופק', heebo: 'היבו', rubik: 'רוביק', frank: 'פרנק ריהל' },
   font: { normal: 'רגיל', large: 'גדול', larger: 'גדול מאוד' },
   headline: { personal: 'ברכה אישית', today: sections.today, weekday: 'יום בשבוע', custom: 'כותרת שלי' },
   lighting: { auto: 'לפי השעה', morning: 'בוקר', day: 'יום', sunset: 'שקיעה', night: 'לילה' },
 }
 export const displayOptions = {
+  sceneMode: optionValues.sceneMode.map((id) => labels.sceneMode[id]),
   typeface: optionValues.typeface.map((id) => labels.typeface[id]),
   font: optionValues.font.map((id) => labels.font[id]),
   headline: optionValues.headline.map((id) => labels.headline[id]),

@@ -21,6 +21,7 @@ import {
 import {
   horizonOn,
   sceneMotionOn,
+  sceneModeFor,
   quickPrefs,
   type QuickPref,
   optionValues,
@@ -184,6 +185,7 @@ export const selectTitles = {
   typeface: displayLabels.typeface,
   headline: displayLabels.headline,
   lighting: displayLabels.lighting,
+  sceneMode: displayLabels.sceneMode,
   start: 'תצוגה בפתיחה',
   order: 'סדר הרכיבים',
   watchSize: 'גודל הסטופר',
@@ -278,7 +280,7 @@ export function Picker({ name }: { name: keyof typeof optionValues }) {
   const { user, busy, act, open } = useLife()
   const options = optionValues[name]
   const selected =
-    user.prefs?.[name] ??
+    (name === 'sceneMode' ? sceneModeFor(user.prefs) : user.prefs?.[name]) ??
     (name === 'start' && !user.prefs?.classicView
       ? 'day'
       : name === 'messages' && !user.prefs?.classicView
@@ -873,7 +875,7 @@ export function SettingsHome({ searchText = '' }: { searchText?: string }) {
   const flags =
     q || active
       ? (Object.keys(names) as SwitchKey[]).filter(
-          (k) => names[k].includes(q) && (!active || user.prefs?.[k]),
+          (k) => k !== 'sceneMotion' && names[k].includes(q) && (!active || user.prefs?.[k]),
         )
       : []
   const pick =

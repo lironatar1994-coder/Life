@@ -292,6 +292,7 @@ export function SettingsHub({ initial = '' }: { initial?: string }) {
     (!!k && related[k]?.some((term) => term === q || (q.length >= 3 && term.includes(q))))
   const flags = (Object.keys(names) as Flag[]).filter(
     (k) =>
+      k !== 'sceneMotion' &&
       (match(names[k], k) || match(preferenceName(k))) &&
       (!active || prefOn(user.prefs, k)) &&
       (!compact || !['hideChart', 'hideHello', 'preview'].includes(k)),

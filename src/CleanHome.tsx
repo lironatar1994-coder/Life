@@ -272,7 +272,7 @@ function Calendar({ close }: { close: () => void }) {
   )
 }
 function Heading({ view, success, scope }: Pick<Props, 'view' | 'success' | 'scope'>) {
-  const { user, anchor, period, today, setDate } = useLife()
+  const { user, anchor, period, today, setDate, marks } = useLife()
   const calendar = useDropdown()
   const p = user.prefs
   const track = view === 'track',
@@ -280,7 +280,13 @@ function Heading({ view, success, scope }: Pick<Props, 'view' | 'success' | 'sco
   const current = range(anchor, period).includes(today)
   const horizon = horizonOn(p)
   const scene = useScene()
-  const { rate } = dayProgress(scope.user, scope.stats, day ? anchor : today)
+  const sceneDay = day ? anchor : today
+  const { rate } = dayProgress(scope.user, scope.stats, sceneDay)
+  const mark = marks.findLast(
+    (m) =>
+      m.key.startsWith(sceneDay + ':') && scope.user.activities.some((a) => sceneDay + ':' + a.id === m.key),
+  )
+  const progress = { rate: p?.hideDayProgress ? 0 : rate, mark, source: user.uid + sceneDay }
   function headingTitle() {
     if (view === 'stats') return sections.stats
     if (view === 'journal') return sections.journal
@@ -311,14 +317,14 @@ function Heading({ view, success, scope }: Pick<Props, 'view' | 'success' | 'sco
       data-day={day || undefined}
       data-custom={(day && horizon && current && titleChoice(p) === 'custom') || undefined}
     >
-      {scene && <HorizonScene rate={p?.hideDayProgress ? 0 : rate} />}
+      {scene && <HorizonScene {...progress} />}
       {track && calendar.panel('בחירת תאריך', <Calendar close={calendar.close} />, 'date-popup')}
       <div className="kc-title">
         <h1 aria-label={title}>
           {track ? (
             <button aria-label="בחירת תאריך" title="בחירת תאריך" {...calendar.trigger}>
               {title}
-              {day && horizon && <InkStroke />}
+              {day && horizon && <InkStroke {...progress} />}
             </button>
           ) : (
             title

@@ -1,14 +1,16 @@
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useState, type CSSProperties } from 'react'
 import { Pause, Play } from 'lucide-react'
 import { horizonOn, optionValues, type looks } from '../model.ts'
 import { useTheme } from './Appearance'
 import { useLife } from './common'
 import { displayLabels, displayOptions } from './displayText'
-import { Passage, Sailing, usePlayback } from './Living'
+import { Passage, Sailing, usePlayback, useResponse } from './Living'
+import { AfterCheck, Constellation, Guest, flowers, stemAngle, stemLength, useVisit } from './SceneDetails'
+import { skyAt, visits } from './sceneTime'
 
-function daylight() {
-  const h = new Date().getHours()
-  return h < 5 || h >= 20 ? 'night' : h < 10 ? 'morning' : h < 17 ? 'day' : 'sunset'
+function localHour() {
+  const d = new Date()
+  return d.getHours() + d.getMinutes() / 60
 }
 
 export function useScene() {
@@ -42,18 +44,24 @@ export function MotionButton({ toolbar = false }: { toolbar?: boolean }) {
 }
 
 export function MotionChoice() {
-  const { choose, sceneMotion, reduced } = useTheme()
+  const { choose, sceneMode, reduced } = useTheme()
+  if (reduced) return <small className="scene-rest">התנועה כבויה במצב הפחתת תנועה</small>
   return (
-    <label className="tick">
-      {reduced ? 'התנועה כבויה במצב הפחתת תנועה' : displayLabels.sceneMotion}
-      <input
-        data-instant
-        type="checkbox"
-        disabled={reduced}
-        checked={!reduced && sceneMotion}
-        onChange={(e) => choose({ key: 'sceneMotion', val: e.target.checked })}
-      />
-    </label>
+    <div className="scene-mode" role="group" aria-label={displayLabels.sceneMode}>
+      <span>תנועה</span>
+      <div className="look-sizes">
+        {(['quiet', 'live', 'dynamic'] as const).map((mode) => (
+          <button
+            type="button"
+            key={mode}
+            aria-pressed={mode === sceneMode}
+            onClick={() => choose({ key: 'sceneMode', val: mode })}
+          >
+            {displayOptions.sceneMode[optionValues.sceneMode.indexOf(mode)]}
+          </button>
+        ))}
+      </div>
+    </div>
   )
 }
 
@@ -94,21 +102,38 @@ export function SceneControls() {
 export function HorizonScene({
   rate,
   sample,
+  hour,
+  mark,
+  source = '',
+  studio = false,
 }: {
   rate: number
   sample?: (typeof looks)[keyof typeof looks]
+  hour?: number
+  mark?: object
+  source?: string
+  studio?: boolean
 }) {
-  const playback = usePlayback<HTMLDivElement>()
+  const { user } = useLife()
+  const playback = usePlayback<HTMLDivElement>(!!sample || studio)
   const theme = useTheme()
   const { wallpaper: name, lighting } = sample ?? theme
   const { dark } = theme
   const intensity = sample ? 55 : theme.intensity
   const id = useId()
   const url = (s: string) => 'url(#' + id + s + ')'
-  const [phase, setPhase] = useState(daylight)
+  const demo = hour !== undefined
+  const auto = demo || lighting === 'auto'
+  const [clock, setClock] = useState(localHour)
+  const [epoch] = useState(() => Date.now() / 1000)
+  const active = playback['data-moving'] && !playback['data-paused'] && !playback['data-focus']
+  const pulse = useResponse({ rate, mark, demo, source: name + source }, playback['data-moving'])
+  const dynamic = playback['data-mode'] === 'dynamic'
+  const visit = useVisit(name, user.uid, active && dynamic && !sample && !studio, playback.ref)
+  const guest = demo && dynamic && name !== 'none' ? visits[name][0] : visit
   useEffect(() => {
-    if (lighting !== 'auto') return
-    const update = () => setPhase(daylight())
+    if (!auto || demo) return
+    const update = () => setClock(localHour())
     update()
     document.addEventListener('visibilitychange', update)
     const interval = window.setInterval(update, 60000)
@@ -116,8 +141,23 @@ export function HorizonScene({
       document.removeEventListener('visibilitychange', update)
       clearInterval(interval)
     }
-  }, [lighting])
-  const light = lighting === 'auto' ? phase : lighting
+  }, [auto, demo])
+  const sky = auto ? skyAt(hour ?? clock, dark, name) : null
+  const stars = sky?.stars ?? (lighting === 'night' ? 1 : 0)
+  const light = auto ? 'auto' : lighting
+  const wind = dynamic ? 14 : 23
+  const sceneStyle = {
+    ...sky?.colors,
+    '--day-shadow': (sky?.x ?? 0) * -0.32 + 'px',
+    '--wind-cycle': wind + 's',
+    '--wind-start': -(epoch % wind) + 's',
+    '--orbit-start': -(epoch % 24) + 's',
+    '--sail-start': -(epoch % 19) + 's',
+    '--strength': dynamic ? 1.4 : 1,
+    '--night': stars,
+    opacity: Math.min(1, intensity / 55),
+    filter: intensity === 55 ? undefined : 'saturate(' + (0.55 + intensity * 0.0082) + ')',
+  } as CSSProperties
   return (
     <div
       className="hz-scene"
@@ -127,10 +167,9 @@ export function HorizonScene({
       {...playback}
       data-land={name}
       data-finished={rate === 1}
-      style={{
-        opacity: Math.min(1, intensity / 55),
-        filter: intensity === 55 ? undefined : 'saturate(' + (0.55 + intensity * 0.0082) + ')',
-      }}
+      data-pulse={pulse || undefined}
+      data-guest={guest}
+      style={sceneStyle}
     >
       <svg className="coast" viewBox="0 0 400 186" preserveAspectRatio="none" aria-hidden="true">
         <defs>
@@ -172,24 +211,50 @@ export function HorizonScene({
             className="hz-rise"
             style={{ transform: 'translateY(' + (name === 'dunes' ? 36 - rate * 64 : 0) + 'px)' }}
           >
-            <ellipse cx="136" cy="99" rx="104" ry="80" fill={url('glow')} />
+            <g
+              className="hz-sun"
+              style={{
+                transform:
+                  'translate(' + (sky?.x ?? 0) + 'px,' + (name === 'dunes' ? 0 : (sky?.y ?? 0)) + 'px)',
+              }}
+            >
+              <ellipse cx="136" cy="99" rx="104" ry="80" fill={url('glow')} />
+              <circle cx="136" cy="99" r="20" fill="var(--sun)" />
+            </g>
             <path
+              className="hz-cloud"
               fill="var(--light)"
               opacity=".42"
               d="M0 69q6-2 13-2 7-5 16-1 11-1 20 3Zm59-27q14-3 22-2 8-5 20-1 14-1 28 3Zm143 33q16-5 29-4 9-7 22-3 16-2 22 3 12-1 30 4Z"
             />
-            <circle cx="136" cy="99" r="20" fill="var(--sun)" />
           </g>
         )}
-        {light === 'night' && (
+        {sky && name !== 'orbit' && (
+          <ellipse
+            opacity={sky.mist}
+            cx="116"
+            cy="100"
+            rx="191"
+            ry="18"
+            fill="var(--light)"
+            className="hz-fog"
+          />
+        )}
+        {stars > 0 && (
           <path
+            opacity={stars}
             stroke="var(--light)"
             strokeWidth="1.8"
             strokeLinecap="round"
             d="M47 62h.2m36-33h.2m12 32h.2m77-40h.2m28 52h.2m31-28h.2M164 43h.2M20 54h.2M240 92h.2"
           />
         )}
-        {(name === 'peaks' || name === 'dunes') && <Passage kind="flock" />}
+        {(name === 'peaks' || name === 'dunes') && (
+          <>
+            <Passage kind="flock" />
+            <Guest visitor={guest} rate={rate} />
+          </>
+        )}
         {name === 'sea' && (
           <>
             <path
@@ -247,7 +312,9 @@ export function HorizonScene({
               <path d="M-17 1V-7h10V1" fill="var(--tower)" />
               <path d="m-20-6 8-6 8 6z" fill="var(--roof)" />
               <circle className="beacon" cy="-25" r="39" fill={url('glow')} />
-              {light === 'night' && <circle className="hz-lantern" cy="-25" r="20" fill={url('glow')} />}
+              <g opacity={stars}>
+                <circle className="hz-lantern" cy="-25" r="20" fill={url('glow')} />
+              </g>
             </g>
             <path
               fill={url('rock')}
@@ -255,7 +322,12 @@ export function HorizonScene({
             />
             <path fill="var(--mid)" opacity=".6" d="m43 103 25 4 10 10 13 4 8 6-28-8-7-9Z" />
             <path fill="var(--near)" d="m0 93 27 19 19 4 10 9 16 2 8 7 14 1 9 3-103 5Z" />
-            <path fill="var(--rock)" opacity=".17" d="m0 143 107-6-21 7-32 1 16 4-70 6Z" />
+            <path
+              className="hz-shadow"
+              fill="var(--rock)"
+              opacity=".17"
+              d="m0 143 107-6-21 7-32 1 16 4-70 6Z"
+            />
             <path fill="var(--near)" d="m99 135 6-4h9l8 4Zm-13 5 3-3 6 3ZM362 128l8-3 7 3Z" />
             <g>
               <use href={'#' + id + 'pine'} transform="translate(6 92) scale(1.4)" />
@@ -268,15 +340,24 @@ export function HorizonScene({
               <use href={'#' + id + 'pine'} transform="translate(383 114) scale(.54)" />
               <use href={'#' + id + 'pine'} transform="translate(377 114) scale(.36)" />
             </g>
+            <Guest visitor={guest} rate={rate} />
+            {rate === 1 && (
+              <g fill="var(--near)" opacity=".78">
+                <path d="M86 141h34v2H86ZM106 138h2v10h-2Zm10 0h2v10h-2Z" />
+                <path fill="var(--light)" d="M85 140h35v1H85Z" />
+              </g>
+            )}
             <g className="voyage" style={{ transform: `translate(${337 - rate * 201}px,141px)` }}>
               <Sailing>
-                <g className="boat">
-                  <path d="M-18 1h39l-6 5h-26Z" fill="var(--near)" />
-                  <path d="M0-34V2" stroke="var(--near)" strokeWidth="1.2" />
-                  <path fill="#fff9e8" d="M-2-30-16-2h14Z" />
-                  <path className="hz-canvas" fill="var(--sail)" d="M2-33Q17-15 18-2H2Z" />
-                  <path fill="#fff2da" opacity=".45" d="M2-33Q6-16 18-2H2Z" />
-                  <path className="hz-flag" fill="#e47d4a" d="M0-34h-8l8 3Z" />
+                <g className="hz-catch" key={pulse}>
+                  <g className="boat">
+                    <path d="M-18 1h39l-6 5h-26Z" fill="var(--near)" />
+                    <path d="M0-34V2" stroke="var(--near)" strokeWidth="1.2" />
+                    <path fill="#fff9e8" d="M-2-30-16-2h14Z" />
+                    <path className="hz-canvas" fill="var(--sail)" d="M2-33Q17-15 18-2H2Z" />
+                    <path fill="#fff2da" opacity=".45" d="M2-33Q6-16 18-2H2Z" />
+                    <path className="hz-flag" fill="#e47d4a" d="M0-34h-8l8 3Z" />
+                  </g>
                 </g>
                 <path
                   className="hz-reflection"
@@ -305,6 +386,7 @@ export function HorizonScene({
             />
             <path fill="var(--rock)" d="M72 58 56 98 81 101 60 125 173 119 120 78 102 82Z" />
             <path
+              className="hz-summit"
               fill="var(--light)"
               d="M40 77 72 58 102 82 120 78 137 90 118 86 97 92 86 78 75 83 70 68 62 85 58 75Z"
             />
@@ -364,6 +446,7 @@ export function HorizonScene({
               opacity=".52"
               d="M3 136q69-14 143-2m42 12q114 24 184-6M32 123q108-2 178-18"
             />
+            <ellipse className="hz-shadow" cx="65" cy="128" rx="28" ry="2" fill="var(--rock)" opacity=".36" />
             <g transform="translate(66 127) rotate(-7)" fill="var(--near)">
               <path
                 className="hz-palm"
@@ -377,9 +460,9 @@ export function HorizonScene({
             <path fill="var(--far)" d="M0 99Q49 81 164 113T400 91V159H0Z" />
             <path fill="var(--mid)" d="M0 138Q112 89 204 120T400 110V168H0Z" />
             <path fill={url('ground')} d="M0 132Q171 171 254 132T400 143V186H0Z" />
-            {[24, 58, 91, 137, 170, 223, 255, 297, 325, 367, 391].map((x, i) => {
-              const h = 29 + ((i * 23) % 47)
-              const angle = i % 2 ? -12 : 10
+            {flowers.map((x, i) => {
+              const h = stemLength(i)
+              const angle = stemAngle(i)
               const open = Math.max(0, Math.min(1, rate * 11 - (10 - i)))
               return (
                 <g key={x} transform={`translate(${x} 160) rotate(${angle})`}>
@@ -413,6 +496,7 @@ export function HorizonScene({
               )
             })}
             <Passage kind="butterfly" />
+            <Guest visitor={guest} rate={rate} />
           </>
         )}
         {name === 'orbit' && (
@@ -429,6 +513,8 @@ export function HorizonScene({
               />
             ))}
             <Passage kind="meteor" />
+            <Guest visitor={guest} rate={rate} />
+            <Constellation rate={rate} pulse={pulse} />
             <g transform="translate(135 106) rotate(-12)">
               <circle r="71" fill={url('glow')} />
               <circle r="31" fill={url('rock')} />
@@ -470,6 +556,11 @@ export function HorizonScene({
             </g>
             <path fill={url('ground')} d="M0 167Q204 139 400 116V186H0Z" />
           </>
+        )}
+        {!!pulse && name !== 'none' && (
+          <g className="hz-response" key={pulse}>
+            <AfterCheck land={name} rate={rate} glow={url('glow')} />
+          </g>
         )}
       </svg>
     </div>

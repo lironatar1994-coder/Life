@@ -2,46 +2,97 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { useTheme } from './Appearance'
 import { useLife } from './common'
 
-// Pause on the current frame while scrolled away or in another tab. The browser
-// interpolates all the motion. No frame callbacks or clocks in React.
-export function usePlayback<T extends Element>() {
-  const { reduced, sceneMotion } = useTheme()
+// Only a local check (or an explicit demo step) can start a reaction. Changes
+// in the denominator, navigation and a completed day restored at launch cannot.
+export type ResponseProps = { rate?: number; mark?: object; demo?: boolean; source?: string }
+export function useResponse({ rate = 0, mark, demo, source }: ResponseProps, moving: boolean) {
+  const previous = useRef({ rate, mark, source })
+  const [pulse, fire] = useState(0)
+  useEffect(() => {
+    const before = previous.current
+    previous.current = { rate, mark, source }
+    if (rate < before.rate || !moving || source !== before.source) fire(0)
+    else if (rate > before.rate && (demo ? rate === 0.5 || rate === 1 : mark && mark !== before.mark))
+      fire((n) => n + 1)
+  }, [rate, mark, demo, moving, source])
+  useEffect(() => {
+    if (!pulse) return
+    const timer = window.setTimeout(() => fire(0), 4500)
+    return () => clearTimeout(timer)
+  }, [pulse])
+  return moving ? pulse : 0
+}
+
+// Only active artwork animates. Scrolling freezes the current frame until
+// the page settles. A running clock quiets the scene without changing prefs.
+export function usePlayback<T extends Element>(sample = false) {
+  const { reduced, sceneMotion, sceneMode } = useTheme()
+  const { user } = useLife()
   const ref = useRef<T>(null)
   const moving = sceneMotion && !reduced
+  const focus = !sample && (user.timer?.start != null || user.others?.some((t) => t.start != null))
+  const [visible, setVisible] = useState(!document.hidden)
   useEffect(() => {
     const root = ref.current
     if (!moving || !root) return
     let onScreen = true
-    const update = () => root.toggleAttribute('data-paused', document.hidden || !onScreen)
+    let settle: number | undefined
+    const update = () => setVisible(onScreen && !document.hidden)
+    const scroll = () => {
+      root.setAttribute('data-scrolling', '')
+      clearTimeout(settle)
+      settle = window.setTimeout(() => root.removeAttribute('data-scrolling'), 170)
+    }
     const observer = new IntersectionObserver(([entry]) => {
       onScreen = entry.isIntersecting
       update()
     })
     observer.observe(root)
     document.addEventListener('visibilitychange', update)
+    if (!sample) window.addEventListener('scroll', scroll, { passive: true })
     update()
     return () => {
       observer.disconnect()
       document.removeEventListener('visibilitychange', update)
-      root.removeAttribute('data-paused')
+      window.removeEventListener('scroll', scroll)
+      clearTimeout(settle)
+      root.removeAttribute('data-scrolling')
     }
-  }, [moving])
-  return { ref, 'data-moving': moving, 'data-still': !moving }
+  }, [moving, sample])
+  return {
+    ref,
+    'data-moving': moving,
+    'data-still': !moving,
+    'data-mode': reduced ? 'quiet' : sceneMode,
+    'data-paused': !visible || undefined,
+    'data-focus': focus || undefined,
+  }
 }
 
-export function InkStroke({ sample = false }: { sample?: boolean }) {
+export function InkStroke({ sample = false, ...props }: { sample?: boolean } & ResponseProps) {
   const { wallpaper, palette } = useTheme()
   const { user } = useLife()
   if (!sample && (wallpaper !== 'none' || palette !== 'mono' || user.prefs?.showLandscape)) return null
-  return <Ink />
+  return <Ink sample={sample} {...props} />
 }
 
-function Ink() {
-  const playback = usePlayback<SVGSVGElement>()
+function Ink({ sample, ...props }: { sample: boolean } & ResponseProps) {
+  const playback = usePlayback<SVGSVGElement>(sample)
+  const pulse = useResponse(props, playback['data-moving'])
+  const finished = props.rate === 1
   return (
-    <svg {...playback} className="hz-ink" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true">
+    <svg
+      {...playback}
+      className="hz-ink"
+      data-finished={finished}
+      data-pulse={pulse || undefined}
+      viewBox="0 0 100 10"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+    >
       <path
-        d="M98 4Q60 -1 3 6Q28 4 58 6"
+        key={pulse}
+        d={finished ? 'M98 8Q68 3 13 9L24 1M13 9 6 5' : 'M98 4Q60 -1 3 6Q28 4 58 6'}
         pathLength="1"
         stroke="currentColor"
         strokeWidth="1.7"

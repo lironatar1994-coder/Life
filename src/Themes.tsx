@@ -105,7 +105,7 @@ function Sample({
       }}
     >
       <div className="demo-page">
-        {scene && <HorizonScene rate={1 - left / 6} />}
+        {scene && <HorizonScene rate={1 - left / 6} mark={marks.at(-1)} studio />}
         {!scene && wallpaper !== 'none' && (
           <div className="demo-wall">
             <WallpaperArt key={wallpaper} name={wallpaper} intensity={intensity} live={liveWaves} centered />
@@ -117,7 +117,7 @@ function Sample({
               {horizonOn(user.prefs) ? (
                 <>
                   {example}
-                  <InkStroke />
+                  <InkStroke rate={1 - left / 6} mark={marks.at(-1)} />
                 </>
               ) : (
                 <>

@@ -2,7 +2,11 @@ import assert from 'node:assert/strict'
 
 // Only run in an isolated guest context. No persistent account or shared cookies.
 export async function exerciseHorizon(browser, url) {
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, locale: 'he-IL' })
+  const page = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    locale: 'he-IL',
+    hasTouch: true,
+  })
   const errors = []
   page.on('pageerror', (e) => errors.push(String(e)))
   page.setDefaultTimeout(6500)
@@ -87,6 +91,47 @@ export async function exerciseHorizon(browser, url) {
     () => parseFloat(document.querySelector('.kc-heading .hz-flock').style.animationDelay) > 0,
   )
 
+  const holdPoint = async (name) => {
+    const box = await btn(name, menu).boundingBox()
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+  }
+  const session = await page.context().newCDPSession(page)
+  const touch = (type, touchPoints = []) => session.send('Input.dispatchTouchEvent', { type, touchPoints })
+  const toggle = await holdPoint('דינמי')
+  await page.touchscreen.tap(toggle.x, toggle.y)
+  await wait('.kc-heading [data-mode=dynamic]')
+  await page.waitForFunction(() => document.querySelector('.look-top small').textContent !== 'שומר…')
+  await touch('touchStart', [await holdPoint('רכס')])
+  await wait('.look-sample .hz-balloon')
+  await menu.locator('.look-frame[data-progress="100"] [data-finished=true]').waitFor({ timeout: 10000 })
+  assert.equal(await menu.locator('.look-sample .look-time').innerText(), '21:30')
+  await touch('touchEnd')
+  await menu.locator('.look-sample').waitFor({ state: 'detached' })
+  for (const label of ['חוף', 'גן ורדים']) {
+    const { x, y } = await holdPoint(label)
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    await wait('.look-sample')
+    await page.mouse.up()
+    await menu.locator('.look-sample').waitFor({ state: 'detached' })
+  }
+  await page.reload()
+  await wait('.kc-heading [data-land=sea][data-mode=dynamic]')
+  assert.equal(await page.locator('.kc-check.done').count(), 4)
+  await click('עריכת המראה')
+  await click('שקט', menu)
+  await wait('.kc-heading [data-mode=quiet]')
+  await wait('.look-scenes button:enabled')
+  await btn('גלקסיה', menu).focus()
+  await page.keyboard.down('Space')
+  await wait('.look-sample[data-stills=true]')
+  assert.equal(await menu.locator('.look-frame').count(), 3)
+  await page.keyboard.up('Space')
+  await menu.locator('.look-sample').waitFor({ state: 'detached' })
+  assert.equal(await scene.getAttribute('data-land'), 'sea')
+  await click('חי', menu)
+  await wait('.kc-heading [data-mode=live]')
+  console.log('Horizon modes, mobile hold through nightfall, stored selection, keyboard and still preview OK')
   await click('עצירת התנועה במראות', menu)
   await wait('.kc-heading .hz-scene[data-moving=false]')
   assert.equal(await liveTiles.count(), 0)
@@ -157,11 +202,13 @@ export async function exerciseHorizon(browser, url) {
   const water = row('שתיית מים')
   await click('הוספה · שתיית מים')
   await water.getByText('6 מתוך 8 כוסות').waitFor()
+  assert.equal(await scene.getAttribute('data-pulse'), null)
   await click('הוספה · שתיית מים')
   await water.getByText('7 מתוך 8 כוסות').waitFor()
   await click('הוספה · שתיית מים')
   await water.locator('.kc-check.done').waitFor()
   assert.notEqual(await boat.getAttribute('style'), start)
+  await wait('.kc-heading .hz-foam')
   await water.locator('.kc-check').click()
   await water.getByText('7 מתוך 8 כוסות').waitFor()
   assert.equal(await boat.getAttribute('style'), start)
@@ -170,14 +217,18 @@ export async function exerciseHorizon(browser, url) {
   await row('תרגול שפה').locator('.kc-check').click()
   await wait('.hz-scene[data-finished=true]')
   await wait('h1[aria-label="סיימת להיום"]')
+  await wait('.kc-heading .hz-beam')
   await tab('טבלה')
   await wait('.kc-week')
   assert.equal(await page.locator('.current-day .kc-check.done').count(), 6)
   await tab('היום')
   await row('קריאה').locator('.kc-again').click()
   await wait('.hz-clock')
+  await wait('.kc-heading .hz-scene[data-focus]')
+  assert.equal(await scene.locator('.hz-flock').evaluate((el) => el.getAnimations()[0].playState), 'paused')
   await click('השהיה', row('קריאה'))
   await btn('המשך', row('קריאה')).waitFor()
+  await wait('.kc-heading .hz-scene:not([data-focus])')
   await tab('יומן')
   await wait('.kc-timer')
   await tab('היום')

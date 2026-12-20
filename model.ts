@@ -92,6 +92,7 @@ export const colorSchemes = ['light', 'dark', 'system'] as const
 export const optionValues = {
   typeface: ['signature', 'heebo', 'rubik', 'frank'],
   headline: ['personal', 'today', 'weekday', 'custom'],
+  sceneMode: ['live', 'quiet', 'dynamic'],
   lighting: ['auto', 'morning', 'day', 'sunset', 'night'],
   start: ['week', 'day', 'month', 'last'],
   order: ['default', 'board', 'chart', 'mirror', 'toolChart', 'chartTool', 'boardChart'],
@@ -249,6 +250,7 @@ export const appearanceFields = [
   'liveWaves',
   'lighting',
   'intensity',
+  'sceneMode',
   'sceneMotion',
   'typeface',
   'font',
@@ -296,7 +298,27 @@ export function adoptHorizon(data: Life) {
 }
 export const horizonOn = (p?: Preferences) => !!p?.horizon && !p.classicView && !p.previousLook
 // Motion is part of Horizon artwork. Never override a saved pause or enable legacy wallpapers.
-export const sceneMotionOn = (p?: Preferences) => p?.sceneMotion ?? horizonOn(p)
+export type SceneMode = (typeof optionValues.sceneMode)[number]
+export function sceneModeFor(p?: Preferences): SceneMode {
+  if (p?.sceneMotion === false) return 'quiet'
+  return p?.sceneMode ?? (p?.sceneMotion || horizonOn(p) ? 'live' : 'quiet')
+}
+export const sceneMotionOn = (p?: Preferences) => sceneModeFor(p) !== 'quiet'
+
+// Keep older pause controls and clients in sync, including resuming Dynamic.
+export function setSceneMotion(
+  p: { sceneMode?: SceneMode; sceneMotion?: boolean },
+  key: 'sceneMode' | 'sceneMotion',
+  val: SceneMode | boolean,
+) {
+  if (key === 'sceneMode') {
+    p.sceneMode = val as SceneMode
+    p.sceneMotion = val !== 'quiet'
+  } else {
+    p.sceneMotion = !!val
+    if (val && p.sceneMode === 'quiet') p.sceneMode = 'live'
+  }
+}
 export const presetsUI = {
   minimal: { tool: 'none', start: 'week', hideChart: true, hideHello: true, hideDate: true, summary: false },
   daily: { tool: 'tasks', start: 'day', hideChart: false, hideHello: false, hideDate: false, summary: true },
@@ -473,6 +495,7 @@ export const prefGroups = {
     'headlineText',
     'wallBottom',
     'sceneMotion',
+    'sceneMode',
     'lighting',
     'palette',
     'scheme',

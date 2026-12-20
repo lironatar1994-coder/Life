@@ -4,7 +4,8 @@ import { horizonOn, looks, optionValues } from '../model.ts'
 import { useLife } from './common'
 import { ModePicker, useTheme } from './Appearance'
 import { useDropdown } from './Dropdown'
-import { HorizonScene, MotionButton } from './HorizonScene'
+import { LookPreview, useLookPreview } from './LookPreview'
+import { HorizonScene, MotionButton, MotionChoice } from './HorizonScene'
 import { InkStroke } from './Living'
 import { colors, paletteNames, swatch } from './themeColors'
 import { displayLabels, displayOptions, titleChoice } from './displayText'
@@ -98,42 +99,50 @@ export function TextOptions() {
 }
 
 function Presets() {
+  const { preview, controls, id } = useLookPreview()
   const { act, busy } = useLife()
   const { palette, wallpaper, lighting, dark, wallBottom, saving } = useTheme()
   return (
-    <div className="look-scenes">
-      {Object.entries(looks).map(([key, look]) => {
-        const match =
-          look.palette === palette &&
-          look.wallpaper === wallpaper &&
-          (wallpaper === 'none' || (!wallBottom && look.lighting === lighting))
-        return (
-          <button
-            key={key}
-            aria-pressed={match}
-            disabled={busy || saving}
-            aria-label={look.title}
-            onClick={() => act({ op: 'look', key })}
-            style={colors(look.palette, dark)}
-          >
-            <span className="look-thumb">
-              {look.wallpaper === 'none' ? (
-                <span className="look-paper" aria-hidden="true">
-                  אב
-                  <InkStroke sample />
-                </span>
-              ) : (
-                <HorizonScene rate={0.5} sample={look} />
-              )}
-            </span>
-            <span>
-              {look.title}
-              {match && <Check size={14} />}
-            </span>
-          </button>
-        )
-      })}
-    </div>
+    <>
+      <div className="look-scenes" data-preview={!!preview}>
+        {Object.entries(looks).map(([key, look]) => {
+          const match =
+            look.palette === palette &&
+            look.wallpaper === wallpaper &&
+            (wallpaper === 'none' || (!wallBottom && look.lighting === lighting))
+          return (
+            <button
+              key={key}
+              aria-pressed={match}
+              disabled={busy || saving}
+              aria-label={look.title}
+              {...controls(look, () => act({ op: 'look', key }))}
+              style={colors(look.palette, dark)}
+            >
+              <span className="look-thumb">
+                {look.wallpaper === 'none' ? (
+                  <span className="look-paper" aria-hidden="true">
+                    אב
+                    <InkStroke sample />
+                  </span>
+                ) : (
+                  <HorizonScene rate={0.5} sample={look} />
+                )}
+              </span>
+              <span>
+                {look.title}
+                {match && <Check size={14} />}
+              </span>
+            </button>
+          )
+        })}
+        {preview && <LookPreview look={preview} />}
+      </div>
+      <span className="look-hint" id={id} aria-live="polite">
+        {preview ? 'תצוגה מקדימה · ' + preview.title : 'לחיצה ארוכה לתצוגת יום שלם'}
+      </span>
+      <MotionChoice />
+    </>
   )
 }
 
