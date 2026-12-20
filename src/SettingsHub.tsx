@@ -31,6 +31,7 @@ import {
   Advanced,
   Reset,
 } from './Preferences'
+import { themeTitle, themeSearch, paperNames } from './themeColors'
 import { tools } from './Tools'
 
 const areas = {
@@ -97,6 +98,7 @@ function label(p: Preferences | undefined, key: PickKey) {
 function sections(user: Account): Record<SectionId, Link[]> {
   return {
     look: [
+      [themeTitle, { kind: 'themes' }, themeSearch, label(user.prefs, 'palette')],
       [
         'הממשק החדש והקלאסי',
         { kind: 'interface' },
@@ -112,12 +114,7 @@ function sections(user: Account): Record<SectionId, Link[]> {
       ['סגנון שימוש', { kind: 'styles' }, 'פשוט יומיומי אישי מתקדם מדידות'],
       ['מסך הבית ומועדפים', { kind: 'home' }, 'גרף פריסות שמורות תאריך ברכה', label(user.prefs, 'start')],
       ['תצוגת הטבלה', { kind: 'tablePrefs' }, 'ריווח כותרות', label(user.prefs, 'density')],
-      [
-        'צבעים וטקסט',
-        { kind: 'appearance' },
-        'גופן כתב',
-        label(user.prefs, 'palette') + ' · ' + label(user.prefs, 'font'),
-      ],
+      ['צבעים וטקסט', { kind: 'appearance' }, 'גופן כתב', label(user.prefs, 'font')],
       ['כלים וגרפים', { kind: 'layout' }, 'סיכום תאריך עברי רצף כלי ראשי'],
     ],
     mobile: [],
@@ -246,6 +243,8 @@ export function SettingsHub({ initial = '' }: { initial?: string }) {
   const compact = compactMenu(user.prefs)
   const displayAreas = compact ? compactAreas : areas
   const pages = sections(user)
+  const wallQuery =
+    !!q && ['טפטים', 'רקע', 'עוצמה', ...Object.values(paperNames)].some((term) => term.includes(q))
   const links = ids
     .flatMap((id) => pages[id].map((item) => ({ id, item })))
     .filter(({ item }, i, arr) => arr.findIndex((x) => x.item[0] === item[0]) === i)
@@ -288,6 +287,7 @@ export function SettingsHub({ initial = '' }: { initial?: string }) {
   )
   const controls = (Object.keys(selectTitles) as PickKey[]).filter(
     (k) =>
+      (k !== 'palette' || active) &&
       match(selectTitles[k] + ' ' + values[k].join(' '), k) &&
       (!active || (user.prefs?.[k] && user.prefs[k] !== optionValues[k][0])),
   )
@@ -381,7 +381,18 @@ export function SettingsHub({ initial = '' }: { initial?: string }) {
         node: (
           <div key={item[0]}>
             {path(id)}
-            <Line item={item} />
+            <Line
+              item={
+                item[1].kind === 'themes' && wallQuery
+                  ? [
+                      'טפטים',
+                      { kind: 'themes', walls: true },
+                      '',
+                      paperNames[user.prefs?.wallpaper ?? 'none'],
+                    ]
+                  : item
+              }
+            />
           </div>
         ),
       })),

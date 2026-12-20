@@ -1,0 +1,325 @@
+import { useRef, useState, type PointerEvent } from 'react'
+import {
+  ChartNoAxesColumn,
+  Check,
+  ChevronDown,
+  ChevronsUpDown,
+  Dices,
+  Maximize2,
+  Minimize2,
+  Notebook,
+  Play,
+  Plus,
+  Sunrise,
+  Table2,
+  Timer,
+  Undo2,
+} from 'lucide-react'
+import { newPalettes, optionValues, shortDays, wallpapers } from '../model.ts'
+import { Dialog, useLife } from './common'
+import { SunMark } from './CleanHome'
+import { WeekLine, markerHeight } from './WeekLine'
+import { ModePicker, useTheme } from './Appearance'
+import { WallpaperArt } from './Wallpaper'
+import {
+  colors,
+  paletteNames,
+  paperNames,
+  swatch,
+  themeTitle,
+  type Palette,
+  type Wallpaper,
+} from './themeColors'
+
+const activities = [
+  { name: 'תכנון היום' },
+  { name: 'הליכה', minutes: 25 },
+  { name: 'שתיית מים' },
+  { name: 'קריאה', detail: 'הרגלים אטומיים · עמ׳ ⁦42–55⁩', minutes: 35 },
+  { name: 'אימון', detail: 'ריצה קלה ומתיחות', minutes: 45 },
+  { name: 'תרגול שפה' },
+]
+const mainChoices = newPalettes.slice(0, 6)
+const moreChoices = optionValues.palette.filter((p) => !mainChoices.some((id) => id === p))
+
+function Sample({
+  full,
+  expand,
+  cycle,
+}: {
+  full: boolean
+  expand: () => void
+  cycle: (step: number) => void
+}) {
+  const { user } = useLife()
+  const { wallpaper, intensity } = useTheme()
+  const [done, mark] = useState([true, true, false, true, true, false])
+  const left = done.filter((v) => !v).length
+  const point = useRef<{ x: number; y: number } | null>(null)
+  const swiped = useRef(false)
+  function up(e: PointerEvent) {
+    const start = point.current
+    point.current = null
+    if (!start) return
+    const delta = e.clientX - start.x
+    if (Math.abs(delta) < 45 || Math.abs(delta) < 1.8 * Math.abs(e.clientY - start.y)) return
+    swiped.current = true
+    cycle(delta > 0 ? 1 : -1)
+  }
+  const rates = [4 / 6, 5 / 6, 4 / 6, 5 / 6, 1, 4 / 6, 1 - left / 6]
+  return (
+    <section
+      aria-label="תצוגה מקדימה של יום לדוגמה"
+      className={'tone-demo' + (!left ? ' demo-finished' : '')}
+      onPointerDown={(e) => {
+        swiped.current = false
+        point.current = e.isPrimary ? { x: e.clientX, y: e.clientY } : null
+        if (e.isPrimary && e.pointerType === 'mouse' && e.target instanceof Element)
+          e.target.setPointerCapture(e.pointerId)
+      }}
+      onPointerUp={up}
+      onPointerCancel={() => (point.current = null)}
+      onClickCapture={(e) => {
+        if (swiped.current && e.detail) {
+          e.preventDefault()
+          e.stopPropagation()
+          swiped.current = false
+        }
+      }}
+    >
+      <div className="demo-page">
+        {wallpaper !== 'none' && (
+          <div className="demo-wall">
+            <WallpaperArt key={wallpaper} name={wallpaper} intensity={intensity} centered />
+          </div>
+        )}
+        <div className="demo-heading">
+          <div>
+            <strong>
+              היום <SunMark sample />
+            </strong>
+            <span>
+              יום שבת, 19 בדצמבר <ChevronDown size={13} />
+            </span>
+          </div>
+          <span className="demo-initial">{user.username ? user.name.charAt(0) : 'ל'}</span>
+          <button className="demo-expand" aria-label={full ? 'הקטנת התצוגה' : 'תצוגה מלאה'} onClick={expand}>
+            {full ? <Minimize2 size={19} /> : <Maximize2 size={19} />}
+          </button>
+        </div>
+        <div className="demo-week" aria-hidden="true">
+          <WeekLine rates={rates} />
+          {shortDays.map((v, i) => (
+            <div key={v}>
+              {v}
+              <b>{13 + i}</b>
+              <span className="kc-stem">
+                <i style={{ height: markerHeight(rates[i]) }} />
+              </span>
+            </div>
+          ))}
+        </div>
+        <div className="demo-caption">
+          <strong>
+            שגרה יומית <ChevronDown size={14} />
+          </strong>
+          <span aria-live="polite">{left ? 'נותרו ' + left + ' מתוך 6' : 'הכול הושלם ✓'}</span>
+        </div>
+        {activities.map(({ name, minutes, detail }, i) => {
+          const finished = done[i]
+          return (
+            <button
+              type="button"
+              key={name}
+              className={'demo-task' + (i === 2 || i === 5 ? ' demo-featured' : '')}
+              aria-label={'דוגמה · ' + name}
+              aria-pressed={finished}
+              onClick={() => mark((d) => d.map((v, n) => (i === n ? !v : v)))}
+            >
+              <i className={finished ? 'marked' : i === 2 ? 'water' : ''}>
+                {finished && <Check size={15} strokeWidth={2.7} />}
+              </i>
+              <span>
+                {name}
+                {i === 2 ? <small>{finished ? 8 : 5} מתוך 8 כוסות</small> : detail && <small>{detail}</small>}
+              </span>
+              {i === 2 && !finished ? (
+                <b className="demo-cup">
+                  <Plus size={13} />
+                  כוס
+                </b>
+              ) : minutes && finished ? (
+                <small>
+                  {minutes} דק׳ <Play size={12} fill="currentColor" />
+                </small>
+              ) : !finished && (minutes || i === 5) ? (
+                <b className="demo-start">
+                  <Play size={13} fill="currentColor" />
+                </b>
+              ) : null}
+            </button>
+          )
+        })}
+        <div className="demo-time">
+          <Timer size={16} /> שעה ו־45 דק׳ היום
+        </div>
+      </div>
+      <div className="demo-bottom" aria-hidden="true">
+        {[Sunrise, Table2, Notebook, ChartNoAxesColumn].map((Icon, i) => (
+          <span key={i}>
+            <Icon size={18} />
+            {['היום', 'טבלה', 'יומן', 'נתונים'][i]}
+          </span>
+        ))}
+        <b>
+          <Plus size={21} />
+        </b>
+      </div>
+    </section>
+  )
+}
+
+function PaletteCard({ id }: { id: Palette }) {
+  const { dark, palette, choose } = useTheme()
+  const c = swatch(id, dark),
+    selected = id === palette
+  return (
+    <button
+      type="button"
+      className="tone-choice"
+      aria-pressed={selected}
+      onClick={() => {
+        if (!selected) choose({ key: 'palette', val: id })
+      }}
+      aria-label={paletteNames[id]}
+      style={colors(id, dark)}
+    >
+      <span className="tone-strip" aria-hidden="true">
+        {[c.title, c.sub, c.wash, c.accent].map((v, i) => (
+          <i key={i} style={{ background: v }} />
+        ))}
+      </span>
+      <span>
+        {paletteNames[id]}
+        {selected && <Check size={16} strokeWidth={2.7} />}
+      </span>
+    </button>
+  )
+}
+function WallCard({ id, select }: { id: Wallpaper; select: (id: Wallpaper) => void }) {
+  const { wallpaper } = useTheme()
+  return (
+    <button
+      className="wall-choice"
+      onClick={() => select(id)}
+      aria-pressed={wallpaper === id}
+      aria-label={paperNames[id]}
+    >
+      <span className="wall-thumb">{id === 'none' ? <i /> : <WallpaperArt name={id} centered />}</span>
+      <span>
+        {paperNames[id]}
+        {wallpaper === id && <Check size={15} />}
+      </span>
+    </button>
+  )
+}
+export function Themes({ startOnWalls = false }: { startOnWalls?: boolean }) {
+  const { open } = useLife()
+  const { palette, wallpaper, intensity, choose, saving } = useTheme()
+  const [walls, showWalls] = useState(startOnWalls)
+  const [full, expand] = useState(false)
+  const [more, showMore] = useState(palette !== 'classic' && moreChoices.includes(palette))
+  const [prior, remember] = useState<Wallpaper>()
+  function select(id: Wallpaper) {
+    if (id === wallpaper) return
+    remember(wallpaper)
+    choose({ key: 'wallpaper', val: id })
+  }
+  function cycle(step: number) {
+    if (walls)
+      select(wallpapers[(wallpapers.indexOf(wallpaper) + wallpapers.length + step) % wallpapers.length])
+    else {
+      const ids: readonly Palette[] = more ? moreChoices : mainChoices
+      const index = ids.indexOf(palette)
+      choose({ key: 'palette', val: ids[index === -1 ? 0 : (index + ids.length + step) % ids.length] })
+    }
+  }
+  function shuffle() {
+    const possible = wallpapers.filter((w) => w !== 'none' && w !== wallpaper)
+    select(possible[Math.floor(Math.random() * possible.length)])
+  }
+  return (
+    <Dialog title={themeTitle} close={() => open(null)}>
+      <div className={'theme-studio' + (full ? ' show-all' : '')}>
+        <div className="tone-stage">
+          <Sample full={full} expand={() => expand(!full)} cycle={cycle} />
+        </div>
+        <div className="tone-settings">
+          <ModePicker />
+          <div className="tone-tabs" role="group" aria-label="עיצוב">
+            <button aria-pressed={!walls} onClick={() => showWalls(false)}>
+              ערכות נושא
+            </button>
+            <button aria-pressed={walls} onClick={() => showWalls(true)}>
+              טפטים
+            </button>
+          </div>
+          {!walls ? (
+            <div className="tone-options">
+              <div className={'tone-grid' + (more ? ' extra-tones' : '')}>
+                {(more ? moreChoices : mainChoices).map((id) => (
+                  <PaletteCard key={id} id={id} />
+                ))}
+                <button className="more-tones" onClick={() => showMore(!more)}>
+                  <ChevronsUpDown size={16} />
+                  {more ? 'ערכות נושא ראשיות' : 'עוד צבעים וערכות קודמות'}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="tone-options wall-options">
+              <div className="wall-grid">
+                {wallpapers.map((id) => (
+                  <WallCard key={id} id={id} select={select} />
+                ))}
+              </div>
+              <div className="wall-tools">
+                <button onClick={shuffle} aria-label="טפט בהפתעה">
+                  <Dices size={18} />
+                  טפט בהפתעה
+                </button>
+                {prior !== undefined && (
+                  <button onClick={() => select(prior)} aria-label="חזרה לטפט הקודם">
+                    <Undo2 size={17} />
+                    הקודם
+                  </button>
+                )}
+              </div>
+              {wallpaper === 'none' ? (
+                <span className="wall-hint">אפשר להחליק על התצוגה להחלפת טפט</span>
+              ) : (
+                <label className="wall-power">
+                  עוצמה
+                  <input
+                    data-instant
+                    type="range"
+                    aria-label="עוצמת הטפט"
+                    min={0}
+                    max={100}
+                    value={intensity}
+                    step={1}
+                    onChange={(e) => choose({ key: 'intensity', val: Number(e.currentTarget.value) })}
+                  />
+                  <bdi dir="ltr">{intensity}%</bdi>
+                </label>
+              )}
+            </div>
+          )}
+          <div className="theme-state" role="status" data-saving={saving}>
+            {saving ? 'שומר…' : paletteNames[palette] + ' · ' + paperNames[wallpaper]}
+          </div>
+        </div>
+      </div>
+    </Dialog>
+  )
+}

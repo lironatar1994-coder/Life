@@ -1,7 +1,40 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { fresh, scheduled, quickPrefs } from '../model.ts'
+import { fresh, scheduled, quickPrefs, optionValues, wallpapers, colorSchemes } from '../model.ts'
 import { mutate } from '../server/actions.mjs'
+test('new account appearance, old palettes, per-screen preferences and diary isolation', () => {
+  const data = fresh('Test', '2026-12-20', true)
+  assert.equal(data.prefs.palette, 'clementine')
+  assert.equal(data.prefs.wallpaper, undefined)
+  const diary = structuredClone([data.activities, data.log])
+  const pref = (key, val, screen = 'phone') => mutate(data, { op: 'pref', key, val, screen }, Date.now())
+  delete data.prefs
+  pref('intensity', 0)
+  assert.equal(data.prefs.palette, undefined)
+  pref('palette', 'violet')
+  pref('separate', true)
+  for (const [key, values] of Object.entries({
+    palette: optionValues.palette,
+    scheme: colorSchemes,
+    wallpaper: wallpapers,
+    intensity: [0, 70, 100],
+  })) {
+    for (const value of values) {
+      pref(key, value)
+      assert.equal(data.screens.phone.prefs[key], value)
+    }
+    for (const invalid of [null, false, 'unknown', {}, -1, 0.5, '100', 101])
+      assert.throws(() => pref(key, invalid))
+  }
+  pref('wallpaper', 'sea', 'desktop')
+  assert.equal(data.screens.desktop.prefs.palette, 'violet')
+  assert.equal(data.screens.phone.prefs.wallpaper, 'orbit')
+  mutate(data, { op: 'resetPrefs', key: 'appearance', screen: 'phone' }, Date.now())
+  assert.equal(data.screens.phone.prefs.wallpaper, undefined)
+  assert.equal(data.screens.desktop.prefs.wallpaper, 'sea')
+  assert.equal(data.prefs.palette, 'violet')
+  assert.deepEqual([data.activities, data.log], diary)
+})
 test('optional settings reject unknown values, presets preserve activity records', () => {
   const data = fresh('UI', '2026-12-18', true)
   const snapshot = JSON.stringify([data.activities, data.log])

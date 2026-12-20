@@ -35,8 +35,10 @@ import { CleanHome } from './CleanHome'
 import './clean.css'
 import './easy.css'
 import './rhythm.css'
+import { Appearance, currentScreen } from './Appearance'
+import './themes.css'
 import { addTarget, addLabels, YesterdayHint } from './Instant'
-import { initialPeriod, visualClasses } from './Preferences'
+import { initialPeriod } from './Preferences'
 import { prepareFeedback, feedback } from './feedback'
 import { request, cacheShell, type ResponseData, type Connection } from './connection'
 import { TimerPrompt } from './Time'
@@ -69,9 +71,6 @@ const links = [
   { key: 'stats', label: 'סטטיסטיקה', Icon: ChartNoAxesColumn },
   { key: 'journal', label: 'יומן', Icon: BookOpenText },
 ] as const
-function currentScreen() {
-  return matchMedia('(max-width:700px)').matches ? 'phone' : 'desktop'
-}
 function profile(raw: Account) {
   return raw.prefs?.separate
     ? {
@@ -136,6 +135,8 @@ function App() {
           'settings',
           'category',
           'interface',
+          'themes',
+          'appearance',
           'fullWatch',
           'journey',
           'motivation',
@@ -338,8 +339,8 @@ function App() {
     setError('')
     try {
       const payload = await request(endpoint, {
-        ...body,
         screen: currentScreen(),
+        ...body,
         revision: state.current?.revision,
         uid: state.current?.uid,
       })
@@ -645,6 +646,7 @@ function App() {
           modal?.kind === 'styles' ||
           [
             'interface',
+            'themes',
             'journey',
             'motivation',
             'challenges',
@@ -660,11 +662,9 @@ function App() {
         formError,
       }}
     >
-      <div
+      <Appearance
+        key={user.uid}
         className={
-          'appearance ' +
-          visualClasses(user.prefs) +
-          ' ' +
           playClasses(user, today) +
           (modern
             ? ' kc-shell' +
@@ -892,7 +892,7 @@ function App() {
             )}
           </div>
         )}
-      </div>
+      </Appearance>
     </Context.Provider>
   )
 }

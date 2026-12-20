@@ -83,9 +83,9 @@ function Guest() {
     </div>
   )
 }
-function SunMark() {
+export function SunMark({ sample = false }: { sample?: boolean }) {
   const { user } = useLife()
-  if (!user.prefs?.previousLook)
+  if (sample || !user.prefs?.previousLook)
     return (
       <svg className="kc-dawn" width="38" height="34" viewBox="0 0 38 34" fill="none" aria-hidden="true">
         <circle cx="22" cy="16" r="9.5" fill="#ffb536" />
@@ -356,6 +356,8 @@ function TableHeader({ pending, toggle }: { pending?: boolean; toggle: () => voi
   const { done, count } = stats.progress(anchor)
   const left = period === 'day' && pending !== undefined ? remaining(user, anchor).length : 0
   const finished = user.prefs?.dayCheers && count > 0 && !left && anchor === today
+  const allDone =
+    period === 'day' && count > 0 && anchor <= today && done === count && !remaining(user, anchor).length
   const label = pending ? 'הצגת הכול' : left ? 'נותרו ' + left + ' מתוך ' + (left + done) : 'הכול הושלם'
   const amount =
     period === 'day'
@@ -364,7 +366,7 @@ function TableHeader({ pending, toggle }: { pending?: boolean; toggle: () => voi
         : 'אין יעד יומי'
       : sum(range(anchor, period).map((k) => stats.progress(k).done)) + ' ביצועים'
   return (
-    <div className="kc-section">
+    <div className="kc-section" data-finished={allDone || undefined}>
       <button
         aria-label={plan ? 'החלפת טבלה · ' + tableName(user, plan) : 'תבניות מעקב'}
         onClick={() => open({ kind: 'plans' })}

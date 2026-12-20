@@ -111,6 +111,7 @@ export type Modal =
   | { kind: 'quick'; id: string; day: string }
   | { kind: 'taps' | 'finishTimer' }
   | { kind: 'taskEdit'; id: string }
+  | { kind: 'themes'; walls?: boolean }
   | { kind: 'appearance' | 'home' | 'feedback' | 'tablePrefs' | 'mobile' }
   | { kind: 'device' | 'daily' | 'rest' | 'timeSettings' | 'timeGoals' }
   | { kind: 'extras' | 'order' | 'weekly' | 'reminders' }

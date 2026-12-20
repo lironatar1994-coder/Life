@@ -39,6 +39,79 @@ try {
   assert.ok(await button('הגדרות').isVisible())
   await dimensions(390, 844)
   {
+    const studio = async () => {
+      await click('הגדרות')
+      await click('מראה ומסך הבית', modal)
+      await click('מראה וערכות נושא', modal)
+      await wait('.tone-demo')
+    }
+    const saved = () => wait('.theme-state[data-saving=false]')
+    await wait('.palette-clementine')
+    assert.equal(await page.locator('.page-wall').count(), 0)
+    await studio()
+    await click('דוגמה · שתיית מים')
+    await click('דוגמה · תרגול שפה')
+    await wait('.demo-finished')
+    await click('תצוגה מלאה')
+    assert.equal(await page.locator('.demo-task:visible').count(), 6)
+    await click('הקטנת התצוגה')
+    await click('ים ושמיים')
+    await click('כהה')
+    await wait('html.night .palette-marine')
+    await click('טפטים', modal)
+    const initial = await modal.locator('.tone-demo').boundingBox()
+    await click('פסגות')
+    await click('טפט בהפתעה')
+    assert.notEqual(
+      await modal.locator('.wall-choice[aria-pressed=true]').getAttribute('aria-label'),
+      'פסגות',
+    )
+    await click('חזרה לטפט הקודם')
+    await wait('.demo-wall .wall-peaks')
+    assert.deepEqual(await modal.locator('.tone-demo').boundingBox(), initial)
+    const power = modal.getByRole('slider', { name: 'עוצמת הטפט' })
+    await power.fill('78')
+    await saved()
+    await dimensions(320, 640)
+    assert.ok(
+      await modal.evaluate((d) => d.scrollHeight <= d.clientHeight + 1 && d.scrollWidth <= d.clientWidth),
+    )
+    assert.ok((await modal.locator('.wall-thumb .wall-sea svg').boundingBox()).width > 60)
+    await page.reload()
+    await wait('html.night .palette-marine .page-wall .wall-peaks')
+    assert.equal(await page.locator('.page-wall .wall-art').evaluate((el) => el.style.opacity), '0.78')
+    await wait('.kc-list')
+    await button('נותרו 2 מתוך 6').waitFor()
+    await cleanTab('טבלה')
+    await click('חודש')
+    await wait('.kc-month button.now')
+    assert.ok(
+      await page
+        .locator('.kc-month button.now')
+        .evaluate((b) => getComputedStyle(b.querySelector('strong')).color === getComputedStyle(b).color),
+    )
+    await cleanTab('היום')
+    await dimensions(390, 844)
+    await click('הגדרות')
+    await modal.getByRole('searchbox').fill('טפט')
+    await click('טפטים', modal)
+    await click('ללא טפט', modal)
+    await click('בהיר', modal)
+    await click('ערכות נושא', modal)
+    await click('עוד צבעים וערכות קודמות')
+    await click('סגול', modal)
+    await wait('.palette-violet')
+    await click('ערכות נושא ראשיות')
+    await click('פחם וקלמנטינה')
+    await saved()
+    await click('סגירה', modal)
+    await waitClose()
+    await wait('html:not(.night) .palette-clementine:not(.paper-on)')
+    console.log(
+      'Live palette and wallpaper previews, small screen, example isolation, persistence and undo OK',
+    )
+  }
+  {
     const firstDayRow = await page.locator('.kc-list tbody tr').first().boundingBox()
     assert.ok(firstDayRow.y < 235)
     const byName = (name) => page.locator('.kc-rows tbody tr').filter({ hasText: name })

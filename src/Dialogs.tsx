@@ -1,3 +1,4 @@
+import { Themes } from './Themes'
 import { InstallButton } from './Install'
 import { Composer, ShareBook, ImportBook } from './Library'
 import { JourneyDialog } from './Journey'
@@ -1147,6 +1148,7 @@ function History({ id, close }: { id: string; close: Close }) {
 export function Dialogs({ modal: m }: { modal: Modal }) {
   const { user, act, open, busy, play, plan } = useLife()
   const close = () => open(null)
+  if (m.kind === 'themes') return <Themes startOnWalls={m.walls} />
   if (
     m.kind === 'advanced' ||
     m.kind === 'home' ||

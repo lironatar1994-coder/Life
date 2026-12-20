@@ -1,3 +1,4 @@
+import { paletteNames, themeTitle, themeSearch } from './themeColors'
 import { WeekLine } from './WeekLine'
 import { useState } from 'react'
 import {
@@ -166,7 +167,7 @@ export const values = {
   font: ['רגיל', 'גדול', 'גדול מאוד'],
   motion: ['לפי המכשיר', 'אנימציות עדינות', 'הפחתת תנועה'],
   messages: ['כל ההודעות', 'רק שמירה ושינויים חשובים', 'רק שגיאות וביטול'],
-  palette: ['מקורי', 'כחול עמוק', 'סגול', 'אפרסק', 'תכלת', 'גרפיט'],
+  palette: optionValues.palette.map((id) => paletteNames[id]),
 }
 export const selectTitles = {
   start: 'תצוגה בפתיחה',
@@ -178,7 +179,6 @@ export const selectTitles = {
   messages: 'הודעות הצלחה',
   palette: 'צבע מוביל',
 }
-const palettes = ['#4962e9', '#244bb9', '#7c4bc5', '#c25934', '#087da9', '#49566b']
 export function initialPeriod(user: Account | null | undefined): Period {
   if (user?.prefs?.start === 'last') {
     const period = localStorage.getItem('life-view-' + user.uid)
@@ -259,7 +259,7 @@ export function PrefSwitch({ name }: { name: SwitchKey }) {
   )
 }
 export function Picker({ name }: { name: keyof typeof optionValues }) {
-  const { user, busy, act } = useLife()
+  const { user, busy, act, open } = useLife()
   const options = optionValues[name]
   const selected =
     user.prefs?.[name] ??
@@ -273,14 +273,17 @@ export function Picker({ name }: { name: keyof typeof optionValues }) {
   }
   if (name === 'palette')
     return (
-      <section className="palette-grid" role="group" aria-label="צבע מוביל">
-        {options.map((id, i) => (
-          <button key={id} disabled={busy} aria-pressed={selected === id} onClick={() => choose(id)}>
-            <i style={{ background: palettes[i] }}>{selected === id && <Check size={17} />}</i>
-            {values.palette[i]}
-          </button>
-        ))}
-      </section>
+      <button
+        type="button"
+        className="setting-line"
+        aria-label={themeTitle}
+        onClick={() => open({ kind: 'themes' })}
+      >
+        <Palette size={19} />
+        <span>{themeTitle}</span>
+        <small>{paletteNames[user.prefs?.palette ?? 'classic']}</small>
+        <ChevronLeft size={17} />
+      </button>
     )
   return (
     <label className="choice-line">
@@ -774,6 +777,7 @@ export function SettingsHome({ searchText = '' }: { searchText?: string }) {
         ['הממשק החדש והקלאסי', { kind: 'interface' }, 'עיצוב שורת ימים ברכה סטופר קבוע'],
         [titles.home, { kind: 'home' }, 'פתיחה ברכה סדר גרף יומי שבועי חודשי'],
         [titles.tablePrefs, { kind: 'tablePrefs' }, 'צפיפות כותרות גלילה החלקה ריווח'],
+        [themeTitle, { kind: 'themes' }, themeSearch],
         [titles.appearance, { kind: 'appearance' }, 'גודל כתב גופן נגישות'],
         [titles.mobile, { kind: 'mobile' }, 'נייד מקלדת ניווט חלונות אגודל מחוות שמירה ביטול הגנה'],
       ],
@@ -838,6 +842,7 @@ export function SettingsHome({ searchText = '' }: { searchText?: string }) {
       ? (Object.keys(selectTitles) as (keyof typeof selectTitles)[]).filter(
           (k) =>
             (!active || (user.prefs?.[k] && user.prefs[k] !== optionValues[k][0])) &&
+            (k !== 'palette' || active) &&
             (selectTitles[k].includes(q) || values[k].some((v) => v.includes(q))),
         )
       : []

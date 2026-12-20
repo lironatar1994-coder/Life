@@ -1,24 +1,11 @@
 import { useState } from 'react'
 import { InstallButton } from './Install'
-import { FileSpreadsheet, WifiOff, Sun, Moon, Monitor } from 'lucide-react'
+import { ModePicker } from './Appearance'
+import { FileSpreadsheet, WifiOff } from 'lucide-react'
 import { Dialog, useLife } from './common'
 import { clock, range, repetitions, weeklyTarget, weekdays, type Account } from '../model.ts'
 import { canEnable } from './connection'
 import type { Row } from 'write-excel-file/browser'
-
-const themeKey = 'ketzev-theme'
-const query = matchMedia('(prefers-color-scheme: dark)')
-function applyTheme() {
-  const choice = localStorage.getItem(themeKey)
-  const dark = choice === 'dark' || (choice === 'system' && query.matches)
-  document.documentElement.classList.toggle('night', dark)
-  document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#101625' : '#f6f8fd')
-}
-query.addEventListener('change', applyTheme)
-window.addEventListener('storage', (e) => {
-  if (e.key === themeKey) applyTheme()
-})
-applyTheme()
 
 async function excel(user: Account, today: string, period: string) {
   const { default: write } = await import('write-excel-file/browser')
@@ -153,7 +140,6 @@ async function excel(user: Account, today: string, period: string) {
 }
 export function DeviceSettings() {
   const { user, today, connection, open, act, busy } = useLife()
-  const [theme, setTheme] = useState(localStorage.getItem(themeKey) || 'light')
   const [period, setPeriod] = useState('all')
   const [loading, setLoading] = useState(false)
   const [note, setNote] = useState('')
@@ -184,28 +170,7 @@ export function DeviceSettings() {
         )}
         <section>
           <h3>מראה האפליקציה</h3>
-          <div className="segments">
-            {(
-              [
-                ['light', 'בהיר', Sun],
-                ['dark', 'כהה', Moon],
-                ['system', 'אוטומטי', Monitor],
-              ] as const
-            ).map(([id, label, Icon]) => (
-              <button
-                key={id}
-                aria-pressed={id === theme}
-                onClick={() => {
-                  localStorage.setItem(themeKey, id)
-                  setTheme(id)
-                  applyTheme()
-                }}
-              >
-                <Icon size={16} />
-                {label}
-              </button>
-            ))}
-          </div>
+          <ModePicker />
         </section>
         <section>
           <label className="tick">

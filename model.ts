@@ -74,12 +74,15 @@ export const toolNames: Tool[] = [
   'mission',
   'shortcuts',
 ]
+export const newPalettes = ['clementine', 'marine', 'berry', 'mono', 'indigo', 'clay', 'ink'] as const
+export const wallpapers = ['none', 'dunes', 'sea', 'peaks', 'bloom', 'orbit'] as const
+export const colorSchemes = ['light', 'dark', 'system'] as const
 export const optionValues = {
   start: ['week', 'day', 'month', 'last'],
   order: ['default', 'board', 'chart', 'mirror', 'toolChart', 'chartTool', 'boardChart'],
   watchSize: ['full', 'compact', 'auto'],
   density: ['normal', 'compact', 'roomy'],
-  palette: ['classic', 'blue', 'violet', 'peach', 'sky', 'graphite'],
+  palette: ['classic', 'blue', 'violet', 'peach', 'sky', 'graphite', ...newPalettes],
   font: ['normal', 'large', 'larger'],
   motion: ['system', 'soft', 'reduce'],
   messages: ['all', 'useful', 'quiet'],
@@ -195,7 +198,12 @@ export const switches = [
 export type Preferences = Partial<
   Record<(typeof switches)[number], boolean> & {
     [K in keyof typeof optionValues]: (typeof optionValues)[K][number]
-  } & { favorites: Tool[] }
+  } & {
+    favorites: Tool[]
+    wallpaper: (typeof wallpapers)[number]
+    intensity: number
+    scheme: (typeof colorSchemes)[number]
+  }
 >
 export const presetsUI = {
   minimal: { tool: 'none', start: 'week', hideChart: true, hideHello: true, hideDate: true, summary: false },
@@ -363,7 +371,7 @@ export const prefGroups = {
     'hideChart',
     'favorites',
   ],
-  appearance: ['palette', 'font', 'preview', 'moreIcons'],
+  appearance: ['palette', 'scheme', 'wallpaper', 'intensity', 'font', 'preview', 'moreIcons'],
   tablePrefs: [
     'tapGoal',
     'timeDetails',
@@ -967,6 +975,7 @@ export function fresh(
   const activities = planRows(demo ? 'general' : template, since)
   const data: Life = {
     name,
+    prefs: { palette: 'clementine' },
     activities,
     log: {},
     timer: null,
