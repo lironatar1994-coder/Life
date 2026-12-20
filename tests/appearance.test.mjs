@@ -1,0 +1,153 @@
+import { DatabaseSync } from 'node:sqlite'
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { migrateAppearance } from '../server/app.mjs'
+import { mutate } from '../server/actions.mjs'
+import {
+  appearanceVersion,
+  defaultLook,
+  fresh,
+  horizonOn,
+  displayProfile,
+  currentDesign,
+  looks,
+  optionValues,
+} from '../model.ts'
+
+test('Existing profiles and saved display layouts adopt Horizon once, preserving the diary and user choices made afterwards', () => {
+  const db = new DatabaseSync(':memory:')
+  try {
+    db.exec('CREATE TABLE users (id TEXT PRIMARY KEY, data TEXT, rev INTEGER, username TEXT)')
+    const user = fresh('לירון', '2026-12-20', true)
+    delete user.appearanceVersion
+    user.prefs = {
+      classicView: true,
+      previousLook: true,
+      horizon: false,
+      showLandscape: true,
+      scheme: 'dark',
+      lighting: 'night',
+      wallpaper: 'orbit',
+      palette: 'violet',
+      font: 'larger',
+      typeface: 'frank',
+      intensity: 0,
+      density: 'compact',
+      hideHello: true,
+      hideDate: true,
+      hideDayProgress: true,
+      hideWeekStrip: true,
+      ringStrip: true,
+      sceneMotion: true,
+      hideRowDetails: true,
+      motion: 'reduce',
+      separate: true,
+      oneHand: true,
+      runs: true,
+      tones: true,
+    }
+    user.layout.hebrew = true
+    user.timer = { id: 'read', start: 123456, parts: {} }
+    user.features = { reminders: true, focus: true }
+    user.screens = { phone: displayProfile(user), desktop: displayProfile(user) }
+    user.screens.desktop.prefs.wallpaper = 'none'
+    user.scenes = [{ name: 'שלי', view: displayProfile(user) }]
+    user.originalDesign = currentDesign(user)
+    user.priorScreens = { phone: currentDesign(user) }
+    const add = db.prepare('INSERT INTO users VALUES(?,?,?,?)')
+    const stored = JSON.parse(JSON.stringify(user))
+    add.run('a', JSON.stringify(user), 12, 'test')
+    const guest = fresh('אורח', '2026-12-20', true)
+    delete guest.prefs
+    delete guest.appearanceVersion
+    add.run('b', JSON.stringify(guest), 0, null)
+    const edited = fresh('custom', '2026-12-20')
+    edited.prefs.palette = 'berry'
+    add.run('c', JSON.stringify(edited), 7, 'new')
+    migrateAppearance(db)
+    const read = db.prepare('SELECT * FROM users WHERE id=?')
+    const saved = read.get('a')
+    const next = JSON.parse(saved.data)
+    assert.equal(saved.rev, 13)
+    assert.equal(saved.username, 'test')
+    assert.equal(next.appearanceVersion, appearanceVersion)
+    for (const key of [
+      'name',
+      'log',
+      'activities',
+      'timer',
+      'tasks',
+      'layout',
+      'features',
+      'autoDone',
+      'selected',
+    ])
+      assert.deepEqual(next[key], stored[key])
+    for (const p of [
+      next.prefs,
+      next.screens.phone.prefs,
+      next.screens.desktop.prefs,
+      next.scenes[0].view.prefs,
+    ]) {
+      assert.ok(horizonOn(p))
+      assert.equal(p.wallpaper, 'sea')
+      assert.equal(p.palette, 'marine')
+      assert.equal(p.scheme, 'light')
+      for (const key of [
+        'font',
+        'typeface',
+        'showLandscape',
+        'density',
+        'lighting',
+        'intensity',
+        'hideHello',
+        'hideDate',
+        'hideDayProgress',
+        'sceneMotion',
+      ])
+        assert.equal(p[key], undefined)
+      assert.equal(p.oneHand, true)
+      assert.equal(p.hideRowDetails, true)
+    }
+    assert.equal(next.prefs.motion, 'reduce')
+    assert.equal(next.prefs.runs, true)
+    assert.equal(next.scenes[0].name, 'שלי')
+    assert.deepEqual(JSON.parse(read.get('b').data).prefs, defaultLook)
+    assert.equal(read.get('c').rev, 7)
+    assert.equal(JSON.parse(read.get('c').data).prefs.palette, 'berry')
+    mutate(next, { op: 'look', screen: 'phone', key: 'garden' }, Date.now())
+    mutate(next, { op: 'headline', screen: 'phone', key: 'custom', text: 'בקצב שלי' }, Date.now())
+    db.prepare('UPDATE users SET data=? WHERE id=?').run(JSON.stringify(next), 'a')
+    migrateAppearance(db)
+    assert.equal(read.get('a').rev, 13)
+    assert.deepEqual(JSON.parse(read.get('a').data), next)
+    assert.equal(next.screens.phone.prefs.palette, 'rosewood')
+    assert.equal(next.screens.phone.prefs.headlineText, 'בקצב שלי')
+    assert.equal(next.screens.desktop.prefs.headlineText, undefined)
+    assert.equal(next.screens.desktop.prefs.palette, 'marine')
+    mutate(next, { op: 'style', key: 'original', screen: 'phone' }, Date.now())
+    assert.equal(next.screens.phone.prefs.palette, 'rosewood')
+  } finally {
+    db.close()
+  }
+})
+test('Color presets and Hebrew text settings are validated, independent and resettable', () => {
+  const data = fresh('A', '2026-12-20')
+  const apply = (body) => mutate(data, body, Date.now())
+  apply({ op: 'pref', key: 'typeface', val: 'frank' })
+  apply({ op: 'headline', key: 'custom', text: 'היום שלי' })
+  for (const [key, look] of Object.entries(looks)) {
+    apply({ op: 'look', key })
+    assert.equal(data.prefs.typeface, 'frank')
+    assert.equal(data.prefs.headlineText, 'היום שלי')
+    assert.ok(optionValues.palette.includes(look.palette))
+    assert.equal(data.prefs.palette, look.palette)
+    assert.equal(data.prefs.wallpaper, look.wallpaper)
+  }
+  assert.throws(() => apply({ op: 'look', key: '__proto__' }))
+  assert.throws(() => apply({ op: 'pref', key: 'typeface', val: 'bad' }))
+  for (const text of [' ', 'א'.repeat(33), 'a\nb'])
+    assert.throws(() => apply({ op: 'headline', key: 'custom', text }))
+  apply({ op: 'look', key: 'reset' })
+  assert.deepEqual(data.prefs, defaultLook)
+})

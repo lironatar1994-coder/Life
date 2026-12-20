@@ -16,7 +16,9 @@ import {
   Timer,
   Undo2,
 } from 'lucide-react'
-import { newPalettes, optionValues, shortDays, wallpapers } from '../model.ts'
+import { TextOptions, titleChoice } from './Personalize'
+import { greeting } from './horizon'
+import { horizonOn, optionValues, shortDays, wallpapers } from '../model.ts'
 import { CheckStroke, Dialog, useLife } from './common'
 import { HorizonScene, SceneControls, useScene } from './HorizonScene'
 import { PrefSwitch } from './Preferences'
@@ -43,7 +45,17 @@ const activities = [
   { name: 'אימון', detail: 'ריצה קלה ומתיחות', minutes: 45 },
   { name: 'תרגול שפה' },
 ]
-const mainChoices = newPalettes.slice(0, 6)
+const mainChoices: Palette[] = [
+  'marine',
+  'lavender',
+  'honey',
+  'rosewood',
+  'cosmos',
+  'mono',
+  'clementine',
+  'berry',
+  'clay',
+]
 const moreChoices = optionValues.palette.filter((p) => !mainChoices.some((id) => id === p))
 
 function Sample({
@@ -61,6 +73,17 @@ function Sample({
   const [done, mark] = useState([true, true, false, true, true, false])
   const [marks, drawCheck] = useCheckMotion(user.prefs?.motion)
   const left = done.filter((v) => !v).length
+  const heading = titleChoice(user.prefs)
+  const example =
+    heading === 'custom'
+      ? user.prefs?.headlineText
+      : heading === 'weekday'
+        ? 'יום שבת'
+        : heading === 'today'
+          ? 'היום'
+          : left
+            ? greeting(user.username ? user.name : '')
+            : 'סיימת להיום'
   const point = useRef<{ x: number; y: number } | null>(null)
   const swiped = useRef(false)
   function up(e: PointerEvent) {
@@ -103,12 +126,8 @@ function Sample({
         <div className="demo-heading">
           <div>
             <strong>
-              {scene ? (
-                left ? (
-                  'בוקר טוב'
-                ) : (
-                  'סיימת להיום'
-                )
+              {horizonOn(user.prefs) ? (
+                example
               ) : (
                 <>
                   היום <SunMark sample />
@@ -250,12 +269,20 @@ function WallCard({ id, select }: { id: Wallpaper; select: (id: Wallpaper) => vo
     </button>
   )
 }
-export function Themes({ startOnWalls = false }: { startOnWalls?: boolean }) {
+export function Themes({
+  startOnWalls = false,
+  startOnText = false,
+}: {
+  startOnWalls?: boolean
+  startOnText?: boolean
+}) {
+  const [textTab, setTextTab] = useState(startOnText)
   const { open, user } = useLife()
   const { palette, wallpaper, intensity, liveWaves, choose, saving } = useTheme()
   const [walls, showWalls] = useState(startOnWalls)
   const [landscape, setLandscape] = useState(false)
   function tab(wall: boolean, scene = false) {
+    setTextTab(false)
     showWalls(wall)
     setLandscape(scene)
   }
@@ -268,6 +295,7 @@ export function Themes({ startOnWalls = false }: { startOnWalls?: boolean }) {
     choose({ key: 'wallpaper', val: id })
   }
   function cycle(step: number) {
+    if (textTab) return
     if (walls)
       select(wallpapers[(wallpapers.indexOf(wallpaper) + wallpapers.length + step) % wallpapers.length])
     else {
@@ -289,19 +317,26 @@ export function Themes({ startOnWalls = false }: { startOnWalls?: boolean }) {
         <div className="tone-settings">
           <ModePicker />
           <div className="tone-tabs" role="group" aria-label="עיצוב">
-            <button aria-pressed={!walls} onClick={() => tab(false)}>
+            <button aria-pressed={!textTab && !walls} onClick={() => tab(false)}>
               ערכות נושא
             </button>
-            <button aria-pressed={walls && !landscape} onClick={() => tab(true)}>
+            <button aria-pressed={!textTab && walls && !landscape} onClick={() => tab(true)}>
               טפטים
             </button>
             {!user.prefs?.classicView && !user.prefs?.previousLook && (
-              <button aria-pressed={landscape} onClick={() => tab(true, true)}>
+              <button aria-pressed={!textTab && landscape} onClick={() => tab(true, true)}>
                 אופק
               </button>
             )}
+            <button aria-pressed={textTab} onClick={() => setTextTab(true)}>
+              טקסט
+            </button>
           </div>
-          {landscape ? (
+          {textTab ? (
+            <div className="tone-options font-options">
+              <TextOptions />
+            </div>
+          ) : landscape ? (
             <div className="tone-options hz-land-options">
               <PrefSwitch name="horizon" />
               {!user.prefs?.horizon ? (

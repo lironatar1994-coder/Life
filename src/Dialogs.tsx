@@ -1146,7 +1146,7 @@ function History({ id, close }: { id: string; close: Close }) {
 export function Dialogs({ modal: m }: { modal: Modal }) {
   const { user, act, open, busy } = useLife()
   const close = () => open(null)
-  if (m.kind === 'themes') return <Themes startOnWalls={m.walls} />
+  if (m.kind === 'themes') return <Themes startOnWalls={m.walls} startOnText={m.text} />
   if (
     m.kind === 'advanced' ||
     m.kind === 'home' ||

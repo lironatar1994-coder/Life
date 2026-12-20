@@ -15,10 +15,11 @@ import { WallpaperArt } from './Wallpaper'
 import { horizonOn, colorSchemes, type Preferences } from '../model.ts'
 
 const query = matchMedia('(prefers-color-scheme: dark)')
-const themeKey = 'ketzev-theme'
-function fallback() {
-  const saved = localStorage.getItem(themeKey)
-  return colorSchemes.find((s) => s === saved) ?? 'light'
+// Account preferences now own the scheme, including per-device overrides.
+try {
+  localStorage.removeItem('ketzev-theme')
+} catch {
+  /* Storage may be disabled. */
 }
 type Look = Required<
   Pick<
@@ -35,34 +36,25 @@ export function currentScreen() {
   return matchMedia('(max-width:700px)').matches ? 'phone' : 'desktop'
 }
 
-// Keep the old local mode as the fallback until an account explicitly picks a mode.
 function showMode(dark: boolean, background: string) {
   document.documentElement.classList.toggle('night', dark)
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', background)
 }
 function initialMode() {
-  const scheme = fallback()
-  const dark = scheme === 'dark' || (scheme === 'system' && query.matches)
-  showMode(dark, dark ? '#101625' : '#f6f8fd')
+  showMode(false, '#f6f8fd')
 }
 initialMode()
 
 export function Appearance({ children, className }: { children: ReactNode; className: string }) {
   const { user, act, busy } = useLife()
   const [system, setSystem] = useState(query.matches)
-  const [legacy, setLegacy] = useState(fallback)
   const [queue, enqueue] = useState<Write[]>([])
   const writing = useRef(false)
   useEffect(() => {
     const media = () => setSystem(query.matches)
-    const storage = (e: StorageEvent) => {
-      if (e.key === themeKey) setLegacy(fallback())
-    }
     query.addEventListener('change', media)
-    window.addEventListener('storage', storage)
     return () => {
       query.removeEventListener('change', media)
-      window.removeEventListener('storage', storage)
     }
   }, [])
 
@@ -92,7 +84,7 @@ export function Appearance({ children, className }: { children: ReactNode; class
   const p = user.prefs
   const look: Look = {
     palette: p?.palette ?? 'classic',
-    scheme: p?.scheme ?? legacy,
+    scheme: p?.scheme ?? 'light',
     wallpaper: p?.wallpaper ?? 'none',
     intensity: p?.intensity ?? 55,
     liveWaves: p?.liveWaves ?? false,
@@ -119,6 +111,7 @@ export function Appearance({ children, className }: { children: ReactNode; class
           (horizonOn(p) ? ' hz' : '') +
           (wallpaper !== 'none' ? ' paper-on' : '')
         }
+        data-face={p?.typeface || 'signature'}
         style={colors(palette, dark)}
       >
         {wallpaper !== 'none' && (!horizonOn(p) || look.wallBottom || p?.showLandscape) && (

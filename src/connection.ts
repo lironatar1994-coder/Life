@@ -1,11 +1,18 @@
 import { mutate } from '../server/actions.mjs'
-import type { Account } from '../model.ts'
+import { adoptHorizon, appearanceVersion, appearanceFields, type Account } from '../model.ts'
 import type { Command } from './common'
 
 export type Connection = { enabled: boolean; pending: number; offline: boolean; conflict?: string }
 export type ResponseData = { user: Account | null; now: number; connection?: Connection }
 type Operation = { body: Command; nonce: string; at: number }
-type Stored = { base: Account; queue: Operation[]; offset: number; lastContact: number; conflict?: string }
+type Stored = {
+  preparedLook?: number
+  base: Account
+  queue: Operation[]
+  offset: number
+  lastContact: number
+  conflict?: string
+}
 const url = import.meta.env.BASE_URL
 const key = 'ketzev-local-' + url
 const shell = 'ketzev-shell-' + url
@@ -56,8 +63,17 @@ async function send(endpoint: string, body?: Command): Promise<ResponseData> {
   if (!res.ok) throw failure(payload.error, res.status)
   return payload
 }
+// Discard only obsolete styling commands, never the offline diary or its nonces.
+// Keep the true server revision until the first successful upload.
+function prepareLook(s: Stored) {
+  if ((s.base.appearanceVersion ?? 0) >= appearanceVersion || s.preparedLook === appearanceVersion) return
+  s.queue = s.queue.filter(({ body }) => body.op !== 'pref' || !appearanceFields.some((k) => k === body.key))
+  s.preparedLook = appearanceVersion
+  save(s)
+}
 function project(s: Stored) {
   const user = structuredClone(s.base)
+  adoptHorizon(user)
   for (const change of s.queue) {
     mutate(user, change.body, change.at, change.nonce)
     user.revision++
@@ -77,6 +93,13 @@ function local(s: Stored, offline = true): ResponseData {
   }
 }
 function safeRetry(old: Account, current: Account, ops: Operation[]) {
+  // This is the one revision contributed by the server's appearance migration.
+  if (
+    (old.appearanceVersion ?? 0) < appearanceVersion &&
+    current.appearanceVersion === appearanceVersion &&
+    current.revision === old.revision + 1
+  )
+    return true
   // Rebase independent edits only. Never overwrite another device's edits to the same day or timer.
   const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
   return ops.every(({ body }) => {
@@ -169,6 +192,7 @@ async function upload(s: Stored, force = false): Promise<ResponseData> {
 }
 async function run(endpoint: string, body?: Command): Promise<ResponseData> {
   let s = read()
+  if (s) prepareLook(s)
   if (endpoint === 'enableLocal') {
     if (!canEnable) throw failure('שמירה במכשיר אינה נתמכת בדפדפן הזה')
     if (s?.queue.length) throw failure('יש לסנכרן קודם את השינויים הממתינים')
@@ -217,6 +241,7 @@ async function run(endpoint: string, body?: Command): Promise<ResponseData> {
       const backup = localStorage.getItem(archive(id))
       if (backup) {
         s = JSON.parse(backup) as Stored
+        prepareLook(s)
         save(s)
         localStorage.removeItem(archive(id))
       }

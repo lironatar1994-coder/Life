@@ -74,10 +74,24 @@ export const toolNames: Tool[] = [
   'mission',
   'shortcuts',
 ]
-export const newPalettes = ['clementine', 'marine', 'berry', 'mono', 'indigo', 'clay', 'ink'] as const
+export const newPalettes = [
+  'clementine',
+  'marine',
+  'berry',
+  'mono',
+  'indigo',
+  'clay',
+  'ink',
+  'lavender',
+  'honey',
+  'rosewood',
+  'cosmos',
+] as const
 export const wallpapers = ['none', 'dunes', 'sea', 'peaks', 'bloom', 'orbit'] as const
 export const colorSchemes = ['light', 'dark', 'system'] as const
 export const optionValues = {
+  typeface: ['signature', 'heebo', 'rubik', 'frank'],
+  headline: ['personal', 'today', 'weekday', 'custom'],
   lighting: ['auto', 'morning', 'day', 'sunset', 'night'],
   start: ['week', 'day', 'month', 'last'],
   order: ['default', 'board', 'chart', 'mirror', 'toolChart', 'chartTool', 'boardChart'],
@@ -212,9 +226,74 @@ export type Preferences = Partial<
     wallpaper: (typeof wallpapers)[number]
     intensity: number
     liveWaves: boolean
+    headlineText: string
     scheme: (typeof colorSchemes)[number]
   }
 >
+// The appearance migration is independent of tasks, schedules, measurements and navigation.
+export const appearanceVersion = 1
+export const defaultLook = { horizon: true, palette: 'marine', wallpaper: 'sea', scheme: 'light' } as const
+export const looks = {
+  coast: { title: 'חוף', palette: 'marine', wallpaper: 'sea', lighting: 'auto' },
+  violetHills: { title: 'רכס', palette: 'lavender', wallpaper: 'peaks', lighting: 'sunset' },
+  sunrise: { title: 'שחר', palette: 'honey', wallpaper: 'dunes', lighting: 'morning' },
+  garden: { title: 'גן ורדים', palette: 'rosewood', wallpaper: 'bloom', lighting: 'day' },
+  galaxy: { title: 'גלקסיה', palette: 'cosmos', wallpaper: 'orbit', lighting: 'night' },
+  paper: { title: 'נייר', palette: 'mono', wallpaper: 'none', lighting: 'auto' },
+} as const
+export const appearanceFields = [
+  'palette',
+  'scheme',
+  'wallpaper',
+  'wallBottom',
+  'liveWaves',
+  'lighting',
+  'intensity',
+  'sceneMotion',
+  'typeface',
+  'font',
+  'headline',
+  'headlineText',
+  'density',
+  'classicView',
+  'previousLook',
+  'horizon',
+  'showLandscape',
+  'hideHello',
+  'showGreeting',
+  'hideDate',
+  'squareMarks',
+  'ringStrip',
+  'showActivityIcons',
+  'hideDayProgress',
+  'hideWeekStrip',
+  'soften',
+  'fixedSpacing',
+] as const
+export function resetLook(prefs: Preferences = {}) {
+  const next = { ...prefs }
+  for (const key of appearanceFields) delete next[key]
+  return Object.assign(next, defaultLook)
+}
+
+export function adoptHorizon(data: Life) {
+  if ((data.appearanceVersion ?? 0) >= appearanceVersion) return false
+  data.prefs = resetLook(data.prefs)
+  for (const profile of [
+    ...Object.values(data.screens ?? {}),
+    ...(data.scenes ?? []).map((scene) => scene.view),
+  ]) {
+    if (profile) profile.prefs = resetLook(profile.prefs)
+  }
+  // Undo snapshots may contain only design keys. Preserve the saved tools and layout.
+  for (const design of [data.originalDesign, ...Object.values(data.priorScreens ?? {})]) {
+    if (!design) continue
+    const p: Preferences = design.prefs
+    for (const key of appearanceFields) delete p[key]
+  }
+  data.appearanceVersion = appearanceVersion
+  return true
+}
 export const horizonOn = (p?: Preferences) => !!p?.horizon && !p.classicView && !p.previousLook
 export const presetsUI = {
   minimal: { tool: 'none', start: 'week', hideChart: true, hideHello: true, hideDate: true, summary: false },
@@ -387,6 +466,9 @@ export const prefGroups = {
     'favorites',
   ],
   appearance: [
+    'typeface',
+    'headline',
+    'headlineText',
     'wallBottom',
     'sceneMotion',
     'lighting',
@@ -558,6 +640,7 @@ export function applyProfile<T extends Life>(data: T, profile?: DisplayProfile):
   }
 }
 export type Life = {
+  appearanceVersion?: number
   journey?: import('./src/quests.ts').Journey
   books?: Record<string, Recipe>
   boards?: Partial<Record<BoardKey, Record<string, string>>>
@@ -1012,7 +1095,8 @@ export function fresh(
   const activities = planRows(demo ? 'general' : template, since)
   const data: Life = {
     name,
-    prefs: { horizon: true, palette: 'marine', wallpaper: 'sea' },
+    appearanceVersion,
+    prefs: { ...defaultLook },
     activities,
     log: {},
     timer: null,

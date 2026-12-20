@@ -27,6 +27,9 @@ import {
   quickPrefs,
   applyProfile,
   prefGroups,
+  defaultLook,
+  resetLook,
+  looks,
   activeTimer,
   actionList,
   optionValues,
@@ -67,7 +70,9 @@ export function mutate(data, body, now, operationId) {
   if (
     data.prefs?.separate &&
     (screen === 'phone' || screen === 'desktop') &&
-    (['layout', 'scene', 'preset', 'counter', 'shortcuts', 'design', 'style'].includes(op) ||
+    (['look', 'headline', 'layout', 'scene', 'preset', 'counter', 'shortcuts', 'design', 'style'].includes(
+      op,
+    ) ||
       (op === 'pref' && displayFields.includes(body.key)) ||
       (op === 'resetPrefs' && ['home', 'appearance', 'tablePrefs', 'mobile'].includes(body.key)))
   ) {
@@ -442,11 +447,54 @@ export function mutate(data, body, now, operationId) {
       data.options[key] = val
       return
     }
+    case 'look': {
+      const { key } = body
+      if (key === 'reset') {
+        data.prefs = resetLook(data.prefs)
+        return
+      }
+      check(typeof key === 'string' && Object.hasOwn(looks, key))
+      const { palette, wallpaper, lighting } = looks[key]
+      data.prefs = {
+        ...data.prefs,
+        horizon: true,
+        previousLook: false,
+        classicView: false,
+        showLandscape: false,
+        palette,
+        wallpaper,
+        lighting,
+        wallBottom: false,
+        intensity: 55,
+      }
+      return
+    }
+    case 'headline': {
+      check(optionValues.headline.includes(body.key))
+      const prefs = (data.prefs ??= {})
+      if (body.key === 'custom') {
+        const text = value(body.text, 32, true)
+        check(!/[\r\n]/.test(text))
+        prefs.headlineText = text
+      }
+      prefs.headline = body.key
+      prefs.hideHello = body.key === 'today'
+      prefs.showGreeting = !prefs.hideHello
+      return
+    }
     case 'resetPrefs': {
       check(typeof body.key === 'string' && Object.hasOwn(prefGroups, body.key))
       if (body.key === 'watches') check(!data.others?.length, 'יש לסיים את המדידות הנוספות')
       for (const key of prefGroups[body.key]) if (data.prefs) delete data.prefs[key]
-      if (body.key === 'home') data.layout = { ...defaultLayout }
+      if (body.key === 'home') {
+        data.layout = { ...defaultLayout }
+        data.prefs = { ...data.prefs, horizon: true }
+      }
+      if (body.key === 'appearance') {
+        data.prefs = { ...data.prefs, ...defaultLook }
+        delete data.prefs.hideHello
+        delete data.prefs.showGreeting
+      }
       for (const key of {
         notifications: ['later', 'silence'],
         mobile: ['left', 'right'],
@@ -474,6 +522,8 @@ export function mutate(data, body, now, operationId) {
       check(typeof key === 'string')
       if (key === 'autoSwitch' && val) check(!data.others?.length, 'יש לסיים את המדידות הנוספות')
       if (key === 'parallel' && !val) check(!data.others?.length, 'יש לסיים קודם את המדידות הנוספות')
+      if (key === 'headline')
+        return mutate(data, { op: 'headline', key: val, text: data.prefs?.headlineText }, now)
       if (key === 'favorites')
         check(
           Array.isArray(val) &&
@@ -491,7 +541,7 @@ export function mutate(data, body, now, operationId) {
       data.prefs[key] = val
       if (key === 'dayChart' && val) data.prefs.hideChart = false
       if (key === 'hideChart') data.prefs.dayChart = !val
-      if (key === 'showGreeting' && val) data.prefs.hideHello = false
+      if (key === 'showGreeting') data.prefs.hideHello = !val
       if (key === 'hideHello') data.prefs.showGreeting = !val
       if (key === 'watchCard' && val) data.prefs.hideTool = false
       if (key === 'runNotes' && val) data.prefs.runs = true

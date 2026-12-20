@@ -1,4 +1,5 @@
 import { HorizonScene, useScene } from './HorizonScene'
+import { Personalize, titleChoice } from './Personalize'
 import { greeting, dayProgress } from './horizon'
 import { BoardPicker } from './Plans'
 import { useDropdown } from './Dropdown'
@@ -285,6 +286,10 @@ function Heading({ view, success, scope }: Pick<Props, 'view' | 'success' | 'sco
     if (period === 'week') return current ? 'השבוע' : 'שבוע'
     if (period === 'month') return 'חודש'
     if (!current) return dateOf(anchor).toLocaleDateString('he-IL', { weekday: 'long' })
+    if (horizon && titleChoice(p) === 'custom' && p?.headlineText) return p.headlineText
+    if (horizon && titleChoice(p) === 'weekday')
+      return dateOf(anchor).toLocaleDateString('he-IL', { weekday: 'long' })
+    if (horizon && titleChoice(p) === 'today') return 'היום'
     if (horizon && rate === 1 && !p?.hideDayProgress) return 'סיימת להיום'
     if (horizon && !p?.hideHello && p?.showGreeting !== false) return greeting(user.username ? user.name : '')
     return p?.showGreeting && !p?.hideHello ? 'שלום ' + user.name : 'היום'
@@ -294,13 +299,21 @@ function Heading({ view, success, scope }: Pick<Props, 'view' | 'success' | 'sco
     track && period !== 'day'
       ? caption(anchor, period)
       : dateOf(track ? anchor : today).toLocaleDateString('he-IL', {
-          weekday: day && !current && !p?.previousLook ? undefined : 'long',
+          weekday:
+            day && ((!current && !p?.previousLook) || (horizon && titleChoice(p) === 'weekday'))
+              ? undefined
+              : 'long',
           day: 'numeric',
           month: 'long',
         })
   const hebrew = track && user.layout?.hebrew
   return (
-    <div className="kc-heading" data-scene={scene || undefined} data-day={day || undefined}>
+    <div
+      className="kc-heading"
+      data-scene={scene || undefined}
+      data-day={day || undefined}
+      data-custom={(day && horizon && current && titleChoice(p) === 'custom') || undefined}
+    >
       {scene && <HorizonScene rate={p?.hideDayProgress ? 0 : rate} />}
       {track && calendar.panel('בחירת תאריך', <Calendar close={calendar.close} />, 'date-popup')}
       <div className="kc-title">
@@ -352,6 +365,7 @@ function Heading({ view, success, scope }: Pick<Props, 'view' | 'success' | 'sco
             <ChevronDown size={15} />
           </button>
         ))}
+      {horizon && day && <Personalize />}
       <div className="kc-actions">
         <Guest />
         <Profile />

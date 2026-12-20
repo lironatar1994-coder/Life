@@ -4,6 +4,10 @@ import type { CSSProperties } from 'react'
 export type Palette = NonNullable<Preferences['palette']>
 export type Wallpaper = NonNullable<Preferences['wallpaper']>
 export const paletteNames: Record<Palette, string> = {
+  lavender: 'לבנדר',
+  honey: 'דבש',
+  rosewood: 'ורד עתיק',
+  cosmos: 'ליל כוכבים',
   clementine: 'פחם וקלמנטינה',
   marine: 'ים ושמיים',
   berry: 'שזיף ופטל',
@@ -26,6 +30,8 @@ export const paperNames: Record<Wallpaper, string> = {
   bloom: 'פריחה',
   orbit: 'מסלולים',
 }
+export const faces = ['אופק', 'היבו', 'רוביק', 'פרנק ריהל']
+export const headlines = ['ברכה אישית', 'היום', 'יום בשבוע', 'כותרת שלי']
 export const themeTitle = 'מראה וערכות נושא'
 export const waterSearch = ['גלים חיים', 'טפט חי', 'טפט מונפש', 'ים בתנועה']
 export const themeSearch = [
@@ -46,6 +52,110 @@ export const themeSearch = [
 // Paper, ink, secondary text, action, emphasis, wash, check, check background, week, curve.
 type Swatches = [string, string, string, string, string, string, string, string, string, string]
 const themes: Record<(typeof newPalettes)[number], [Swatches, Swatches]> = {
+  lavender: [
+    [
+      '#FCFBFF',
+      '#292244',
+      '#675D7F',
+      '#7052BF',
+      '#543C95',
+      '#EEE8FF',
+      '#5B4B78',
+      '#EBE6F5',
+      '#F0EDF9',
+      '#84759F',
+    ],
+    [
+      '#1B1827',
+      '#F4EFFF',
+      '#C0B7D5',
+      '#C9B3FF',
+      '#D8C8FF',
+      '#393052',
+      '#C3B4E6',
+      '#362E49',
+      '#292337',
+      '#A899CF',
+    ],
+  ],
+  honey: [
+    [
+      '#FFFCF6',
+      '#352615',
+      '#715C43',
+      '#A45A06',
+      '#80400A',
+      '#FFEBCC',
+      '#68533E',
+      '#F8EAD6',
+      '#FAF1E2',
+      '#A58561',
+    ],
+    [
+      '#201A13',
+      '#FFF4DE',
+      '#D2BDA0',
+      '#FFC06D',
+      '#FFD28E',
+      '#493119',
+      '#F1CE97',
+      '#422F1D',
+      '#302519',
+      '#D1A66C',
+    ],
+  ],
+  rosewood: [
+    [
+      '#FFFBFA',
+      '#43252F',
+      '#795561',
+      '#AB445D',
+      '#87334B',
+      '#FDE4E8',
+      '#824459',
+      '#FAE5E9',
+      '#F9EFF1',
+      '#B07582',
+    ],
+    [
+      '#26181F',
+      '#FFEFF2',
+      '#D6B4C1',
+      '#FFA7B8',
+      '#FFCDCF',
+      '#502838',
+      '#F6B1C0',
+      '#482935',
+      '#38212C',
+      '#D38B9E',
+    ],
+  ],
+  cosmos: [
+    [
+      '#FAFBFF',
+      '#19224E',
+      '#555F87',
+      '#4356B8',
+      '#263878',
+      '#DFE7FF',
+      '#485795',
+      '#E2E8FF',
+      '#ECF0FC',
+      '#717EB1',
+    ],
+    [
+      '#101529',
+      '#EAF0FF',
+      '#B3BCE5',
+      '#9FB5FF',
+      '#BDD0FF',
+      '#222E59',
+      '#B8C7F4',
+      '#29365F',
+      '#1B2342',
+      '#97A6E0',
+    ],
+  ],
   clementine: [
     [
       '#FCFBF8',

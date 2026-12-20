@@ -1,4 +1,4 @@
-import { paletteNames, themeTitle, themeSearch } from './themeColors'
+import { faces, headlines, paletteNames, themeTitle, themeSearch } from './themeColors'
 import { WeekLine } from './WeekLine'
 import { useState } from 'react'
 import {
@@ -161,6 +161,8 @@ export const names: Record<SwitchKey, string> = {
   keepScroll: 'שמירת מיקום הגלילה',
 }
 export const values = {
+  typeface: faces,
+  headline: headlines,
   lighting: ['לפי השעה', 'בוקר', 'יום', 'שקיעה', 'לילה'],
   start: ['שבועי', 'יומי', 'חודשי', 'כמו בפעם האחרונה'],
   order: [
@@ -180,6 +182,8 @@ export const values = {
   palette: optionValues.palette.map((id) => paletteNames[id]),
 }
 export const selectTitles = {
+  typeface: 'סגנון הכתב',
+  headline: 'כותרת היום',
   lighting: 'תאורה בנוף',
   start: 'תצוגה בפתיחה',
   order: 'סדר הרכיבים',
@@ -283,6 +287,13 @@ export function Picker({ name }: { name: keyof typeof optionValues }) {
   const choose = async (val: string) => {
     await act({ op: 'pref', key: name, val })
   }
+  if (name === 'headline')
+    return (
+      <button className="setting-line" onClick={() => open({ kind: 'themes', text: true })}>
+        כותרת היום
+        <ChevronLeft size={17} />
+      </button>
+    )
   if (name === 'palette')
     return (
       <button
@@ -629,6 +640,8 @@ export function PreferencesDialog({ kind }: { kind: Page }) {
         )}
         {kind === 'appearance' && (
           <>
+            <Picker name="typeface" />
+            {horizonOn(prefs) && <Picker name="headline" />}
             {prefs?.classicView ? (
               <PrefSwitch name="preview" />
             ) : (

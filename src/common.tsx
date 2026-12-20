@@ -110,7 +110,7 @@ export type Modal =
   | { kind: 'activity'; id?: string; copyFrom?: string; tracking?: Tracking }
   | { kind: 'taps' | 'finishTimer' }
   | { kind: 'taskEdit'; id: string }
-  | { kind: 'themes'; walls?: boolean }
+  | { kind: 'themes'; walls?: boolean; text?: boolean }
   | { kind: 'appearance' | 'home' | 'feedback' | 'tablePrefs' | 'mobile' }
   | { kind: 'device' | 'daily' | 'rest' | 'timeSettings' | 'timeGoals' }
   | { kind: 'extras' | 'order' | 'weekly' | 'reminders' }

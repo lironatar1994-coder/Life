@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from 'react'
-import { horizonOn, optionValues } from '../model.ts'
+import { horizonOn, optionValues, type looks } from '../model.ts'
 import { useTheme } from './Appearance'
 import { useLife } from './common'
 
@@ -62,14 +62,24 @@ export function SceneControls() {
   )
 }
 
-export function HorizonScene({ rate }: { rate: number }) {
+export function HorizonScene({
+  rate,
+  sample,
+}: {
+  rate: number
+  sample?: (typeof looks)[keyof typeof looks]
+}) {
   const { user } = useLife()
-  const { wallpaper: name, intensity, lighting, sceneMotion, liveWaves, dark } = useTheme()
+  const theme = useTheme()
+  const { wallpaper: name, lighting } = sample ?? theme
+  const { sceneMotion, liveWaves, dark } = theme
+  const intensity = sample ? 55 : theme.intensity
   const id = useId()
   const url = (s: string) => 'url(#' + id + s + ')'
   const [phase, setPhase] = useState(daylight)
   const [visible, setVisible] = useState(!document.hidden)
   useEffect(() => {
+    if (sample) return
     const update = () => {
       setVisible(!document.hidden)
       setPhase(daylight())
@@ -80,9 +90,9 @@ export function HorizonScene({ rate }: { rate: number }) {
       document.removeEventListener('visibilitychange', update)
       clearInterval(interval)
     }
-  }, [])
+  }, [sample])
   const light = lighting === 'auto' ? phase : lighting
-  const reduced = user.prefs?.motion === 'reduce'
+  const reduced = !!sample || user.prefs?.motion === 'reduce'
   const moving = !reduced && visible && (sceneMotion || (name === 'sea' && liveWaves))
   return (
     <div

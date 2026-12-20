@@ -6,7 +6,7 @@ import { mkdirSync, readFileSync, readdirSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, extname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { fresh, keyOf, templates, isPlan } from '../model.ts'
+import { fresh, keyOf, templates, isPlan, adoptHorizon, appearanceVersion } from '../model.ts'
 import { dueAlerts, reminderService } from './reminders.mjs'
 import { check, mutate, value } from './actions.mjs'
 
@@ -52,6 +52,26 @@ async function bodyOf(req) {
   check(body && typeof body === 'object' && !Array.isArray(body))
   return body
 }
+export function migrateAppearance(db) {
+  // One transaction on upgrade. Later restarts leave every new choice untouched.
+  db.exec('BEGIN IMMEDIATE')
+  try {
+    const older = db
+      .prepare("SELECT id FROM users WHERE coalesce(json_extract(data,'$.appearanceVersion'),0) < ?")
+      .all(appearanceVersion)
+    const read = db.prepare('SELECT data FROM users WHERE id=?')
+    const save = db.prepare('UPDATE users SET data=?,rev=rev+1 WHERE id=?')
+    for (const { id } of older) {
+      const data = JSON.parse(read.get(id).data)
+      if (adoptHorizon(data)) save.run(JSON.stringify(data), id)
+    }
+    db.exec('COMMIT')
+  } catch (error) {
+    db.exec('ROLLBACK')
+    throw error
+  }
+}
+
 export function createApp(file = process.env.KETZEV_DB || dbPath) {
   if (file !== ':memory:') mkdirSync(dirname(file), { recursive: true })
   const db = new DatabaseSync(file)
@@ -67,6 +87,7 @@ export function createApp(file = process.env.KETZEV_DB || dbPath) {
     CREATE TABLE IF NOT EXISTS receipts(uid TEXT REFERENCES users(id) ON DELETE CASCADE,
       nonce TEXT NOT NULL, created INTEGER NOT NULL, PRIMARY KEY(uid,nonce));
     CREATE INDEX IF NOT EXISTS receipt_time ON receipts(created);`)
+  migrateAppearance(db)
   const reminders = reminderService(db)
   const get = (token) =>
     db

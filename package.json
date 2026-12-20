@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^5.3.1",
+    "@fontsource-variable/frank-ruhl-libre": "^5.3.1",
     "@fontsource-variable/heebo": "^5.3.1",
     "@fontsource-variable/rubik": "^5.3.1",
     "lucide-react": "^1.94.0",
