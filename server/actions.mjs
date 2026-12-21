@@ -545,7 +545,10 @@ export function mutate(data, body, now, operationId) {
       if (key === 'hideChart') data.prefs.dayChart = !val
       if (key === 'showGreeting') data.prefs.hideHello = !val
       if (key === 'hideHello') data.prefs.showGreeting = !val
-      if (key === 'watchCard' && val) data.prefs.hideTool = false
+      if (key === 'watchCard' && val) {
+        data.prefs.hideTool = false
+        delete data.prefs.rowCountdown
+      }
       if (key === 'runNotes' && val) data.prefs.runs = true
       if (key === 'runs' && !val) data.prefs.runNotes = false
       if (key === 'autoSwitch' && val && data.prefs.parallel) data.prefs.parallel = false
@@ -613,12 +616,35 @@ export function mutate(data, body, now, operationId) {
       const { tool, summary, streak, graph, hebrew } = body
       check(toolNames.includes(tool) && ['time', 'progress'].includes(graph))
       check([summary, streak, hebrew].every((v) => typeof v === 'boolean'))
+      // One atomic choice, scoped to the current display profile. Never
+      // start, stop or switch a running measurement when editing layout.
+      if (body.clockView !== undefined) {
+        const row = body.clockView === 'row'
+        check(row || ['compact', 'full', 'auto'].includes(body.clockView))
+        check(row || tool === 'timer' || tool === 'countdown')
+        data.prefs ??= {}
+        const p = data.prefs
+        p.watchCard = !row && tool === 'timer'
+        p.rowCountdown = row && tool === 'countdown'
+        p.dockWatch = false
+        if (row) {
+          p.externalClock = false
+          p.hideActions = false
+          p.hideBoard = false
+        } else {
+          p.watchSize = body.clockView
+          p.hideTool = false
+        }
+        data.layout = { tool, summary, streak, graph, hebrew }
+        return
+      }
       if (
         !data.prefs?.classicView &&
         (body.pickTool === true || tool !== (data.layout ?? defaultLayout).tool)
       ) {
         data.prefs ??= {}
         data.prefs.hideTool = false
+        delete data.prefs.rowCountdown
         data.prefs.watchCard = tool === 'timer'
       }
       data.layout = { tool, summary, streak, graph, hebrew }

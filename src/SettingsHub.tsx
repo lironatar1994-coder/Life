@@ -9,6 +9,17 @@ import {
   ChartNoAxesColumn,
   ListChecks,
   Smartphone,
+  PanelsTopLeft,
+  BookOpen,
+  Timer,
+  SlidersHorizontal,
+  CalendarDays,
+  Table2,
+  LayoutGrid,
+  Type,
+  Plus,
+  Target,
+  Vibrate,
   Zap,
   ChevronLeft,
   Star,
@@ -95,9 +106,18 @@ function label(p: Preferences | undefined, key: PickKey) {
     )
   ]
 }
-function sections(user: Account): Record<SectionId, Link[]> {
+function sections(user: Account, today: string): Record<SectionId, Link[]> {
   return {
     look: [
+      ...(!user.prefs?.classicView
+        ? [
+            [
+              'תצוגה בנייד',
+              { kind: 'visual' },
+              'המחשה חזותית טיימר מיקום פלוס ריווח שורות מחוות הישגים',
+            ] as Link,
+          ]
+        : []),
       [themeTitle, { kind: 'themes' }, themeSearch, label(user.prefs, 'palette')],
       [
         'הממשק החדש והקלאסי',
@@ -163,6 +183,7 @@ function sections(user: Account): Record<SectionId, Link[]> {
       ['יום עמוס', { kind: 'busyDay' }, 'יום קצר'],
     ],
     reports: [
+      ['הרגעים שלי השבוע', { kind: 'moments', day: today }, 'סיכום השבוע תמונה שמירה הישגים'],
       ['יעדי זמן', { kind: 'timeGoals' }],
       ['יעדים שבועיים ומצב רוח', { kind: 'extras' }, 'סקירה דירוג'],
     ],
@@ -176,9 +197,39 @@ function sections(user: Account): Record<SectionId, Link[]> {
   }
 }
 function Line({ item: [name, target, , value], onPress }: { item: Link; onPress?: (m: Modal) => void }) {
-  const { open } = useLife()
+  const { open, user } = useLife()
+  const Icon = (
+    {
+      visual: Smartphone,
+      themes: Palette,
+      interface: PanelsTopLeft,
+      studio: SlidersHorizontal,
+      tablePrefs: Table2,
+      appearance: Type,
+      plans: LayoutGrid,
+      manage: ListChecks,
+      activity: Plus,
+      daily: CalendarDays,
+      extras: Star,
+      fullWatch: Timer,
+      timeSettings: Clock3,
+      timeGoals: Target,
+      profile: UserRound,
+      feedback: Vibrate,
+      mobile: Smartphone,
+      taps: Zap,
+      device: Smartphone,
+      moments: BookOpen,
+      category: target.kind === 'category' && target.id === 'alerts' ? Bell : ChartNoAxesColumn,
+    } as Partial<Record<Modal['kind'], typeof Star>>
+  )[target.kind]
   return (
     <button className="setting-line" aria-label={name} onClick={() => (onPress || open)(target)}>
+      {Icon && !user.prefs?.plainChoices && (
+        <i className="ve-symbol">
+          <Icon size={17} />
+        </i>
+      )}
       <span>{name}</span>
       {value && <small>{value}</small>}
       <ChevronLeft size={17} />
@@ -240,7 +291,7 @@ function stored(key: string): string[] {
   }
 }
 export function SettingsHub({ initial = '' }: { initial?: string }) {
-  const { user, open, busy, act } = useLife()
+  const { user, open, busy, act, today } = useLife()
   const [search, filter] = useState(initial),
     [active, only] = useState(false),
     [manage, edit] = useState(false)
@@ -252,7 +303,7 @@ export function SettingsHub({ initial = '' }: { initial?: string }) {
   const pins = user.options?.pins || []
   const compact = compactMenu(user.prefs)
   const displayAreas = compact ? compactAreas : areas
-  const pages = sections(user)
+  const pages = sections(user, today)
   const wallQuery =
     !!q &&
     ['טפטים', 'רקע', 'עוצמה', ...waterSearch, ...Object.values(paperNames)].some((term) => term.includes(q))
@@ -293,6 +344,7 @@ export function SettingsHub({ initial = '' }: { initial?: string }) {
   const flags = (Object.keys(names) as Flag[]).filter(
     (k) =>
       k !== 'sceneMotion' &&
+      k !== 'rowCountdown' &&
       (match(names[k], k) || match(preferenceName(k))) &&
       (!active || prefOn(user.prefs, k)) &&
       (!compact || !['hideChart', 'hideHello', 'preview'].includes(k)),
@@ -471,6 +523,18 @@ export function SettingsHub({ initial = '' }: { initial?: string }) {
             </button>
           </div>
         )}
+        {!q && !active && !manage && !user.prefs?.classicView && (
+          <button className="ve-open" onClick={() => open({ kind: 'visual' })}>
+            <Smartphone size={20} />
+            תצוגה בנייד
+            <span aria-hidden="true">
+              <i />
+              <i />
+              <i />
+            </span>
+            <ChevronLeft size={17} />
+          </button>
+        )}
         {!q && (
           <div className="pref-bar">
             <button
@@ -551,7 +615,7 @@ function FeatureToggle({ k, name }: { k: Feature; name: string }) {
   )
 }
 export function SettingsCategory({ id }: { id: SectionId }) {
-  const { user, open, act } = useLife()
+  const { user, open, act, today } = useLife()
   const p = user.prefs || {}
   const compact = compactMenu(p)
   return (
@@ -569,7 +633,7 @@ export function SettingsCategory({ id }: { id: SectionId }) {
           <Line item={['כניסה לחשבון', { kind: 'auth', mode: 'login' }]} />
         )}
         {id === 'alerts' && <FeatureToggle k="reminders" name="תזכורות אישיות" />}
-        {sections(user)
+        {sections(user, today)
           [id].filter(
             (item) =>
               (!compact || id !== 'look' || !['styles', 'layout', 'home'].includes(item[1].kind)) &&
@@ -603,7 +667,7 @@ export function SettingsCategory({ id }: { id: SectionId }) {
                 <details className="adv">
                   <summary>אפשרויות נוספות</summary>
                   {compact &&
-                    sections(user)
+                    sections(user, today)
                       .look.filter((item) => ['styles', 'layout', 'home'].includes(item[1].kind))
                       .map((item) => <Line key={item[0]} item={item} />)}
                   <PrefSwitch name="phoneHome" />
@@ -635,6 +699,13 @@ export function SettingsCategory({ id }: { id: SectionId }) {
         )}
         {id === 'clock' && (
           <>
+            {!p.classicView && !p.plainChoices && (
+              <button className="ve-open" onClick={() => open({ kind: 'visual' })}>
+                <Timer size={18} />
+                תצוגת השעון בשורות ובכרטיס
+                <ChevronLeft size={16} />
+              </button>
+            )}
             {!p.classicView && <PrefSwitch name="watchCard" />}
             <Picker name="watchSize" />
             {p.watchSize === 'auto' && <small>הסטופר נפתח בזמן מדידה ומצטמצם בסיום.</small>}

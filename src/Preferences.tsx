@@ -48,6 +48,13 @@ const titles = {
   mobile: 'נייד ונגישות',
 }
 export const names: Record<SwitchKey, string> = {
+  plainDay: 'כותרת יום רגילה',
+  plainArt: 'נוף ללא התקדמות',
+  plainStats: 'נתונים ללא הדגשת הישגים',
+  hideMoments: 'הסתרת קיצורי דרך לסיכום השבוע',
+  plainNotes: 'יומן ללא סיכום קריאה',
+  plainChoices: 'בחירות טקסט בהגדרות',
+  rowCountdown: 'טיימר בשורת הפעילות',
   horizon: 'עיצוב אופק',
   wallBottom: 'טפט בתחתית המסך',
   sceneMotion: displayLabels.sceneMotion,
@@ -232,6 +239,12 @@ export function visualClasses(p?: Preferences) {
     .join(' ')
 }
 const positive: Partial<Record<SwitchKey, string>> = {
+  plainDay: 'הישגים בכותרת היום',
+  plainArt: 'נוף שמתפתח עם ההישגים',
+  plainStats: 'הדגשת הישגים בטבלה ובנתונים',
+  hideMoments: 'קיצורי דרך לסיכום השבוע',
+  plainNotes: 'ציר זמן וסיכום קריאה ביומן',
+  plainChoices: 'המחשות בהגדרות ובהוספה',
   hideWeekStrip: 'שורת הימים',
   hideDayProgress: 'סיכום ההשלמות',
   hideRowDetails: 'פרטים מתחת לשם הפעילות',
@@ -673,6 +686,13 @@ export function PreferencesDialog({ kind }: { kind: Page }) {
         )}
         {kind === 'feedback' && (
           <>
+            {!prefs?.classicView && !prefs?.plainChoices && (
+              <button className="ve-open" onClick={() => open({ kind: 'visual', tab: 'touch' })}>
+                <Check size={18} />
+                ניסוי סימון, צליל ורטט
+                <ChevronLeft size={16} />
+              </button>
+            )}
             <section>
               {!prefs?.classicView && (
                 <>
@@ -694,6 +714,13 @@ export function PreferencesDialog({ kind }: { kind: Page }) {
         )}
         {kind === 'mobile' && (
           <>
+            {!prefs?.classicView && (
+              <button className="ve-open" onClick={() => open({ kind: 'visual', tab: 'touch' })}>
+                <SlidersHorizontal size={18} />
+                המחשת מחוות וסימון
+                <ChevronLeft size={16} />
+              </button>
+            )}
             <section>
               <h3>מסך וניווט</h3>
               <PrefSwitch name="phoneHome" />
@@ -748,6 +775,13 @@ export function PreferencesDialog({ kind }: { kind: Page }) {
         )}
         {kind === 'tablePrefs' && (
           <>
+            {!prefs?.classicView && !prefs?.plainChoices && (
+              <button className="ve-open" onClick={() => open({ kind: 'visual' })}>
+                <SlidersHorizontal size={18} />
+                תצוגה מקדימה של השורות
+                <ChevronLeft size={16} />
+              </button>
+            )}
             <section>
               <PrefSwitch name="directRows" />
               <small>

@@ -1,0 +1,69 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { mutate } from '../server/actions.mjs'
+import { fresh, blank, statsFor, displayProfile, defaultLayout } from '../model.ts'
+import { achievements, entryFact, pagesRead, weekFacts } from '../src/achievementData.ts'
+
+test('Page counts require an explicit range, never a bookmark or personal text', () => {
+  for (const value of ['42-55', '42 – 55', '42־55', '42—55']) assert.equal(pagesRead(value), 14)
+  for (const value of ['55', '0-3', '9-4', '3/10', 'פרק 8', ' ']) assert.equal(pagesRead(value), 0)
+  assert.equal(entryFact({ ...blank, page: '55' }), 'עמ׳ 55')
+  assert.equal(entryFact({ ...blank, page: '42-55' }), '14 עמודים')
+})
+
+test('Daily totals include active time but only completed activities, with board scope and comparable weeks', () => {
+  const today = '2026-12-21'
+  const user = fresh('בדיקה', today)
+  const [walk, read, other] = user.activities
+  const done = { ...blank, done: true }
+  user.log = {
+    '2026-12-13': { [walk.id]: done },
+    '2026-12-15': { [read.id]: done },
+    '2026-12-20': { [read.id]: done, [walk.id]: done },
+    [today]: {
+      [read.id]: { ...done, page: '42-55', ms: 55000 },
+      [walk.id]: { ...blank, ms: 5000, reps: 2 },
+      [other.id]: done,
+    },
+    '2026-12-22': { [walk.id]: done },
+  }
+  user.timer = { id: walk.id, start: Date.now(), parts: {} }
+  const scoped = { ...user, activities: [walk, read] }
+  const stats = statsFor(user, { [today]: 10000 })
+  const daily = achievements(scoped, stats, [today])
+  assert.equal(daily.count, 1)
+  assert.equal(daily.ms, 70000)
+  assert.equal(daily.pages, 14)
+  const week = weekFacts(scoped, stats, today, today)
+  assert.equal(week.count, 3)
+  assert.deepEqual(week.bars, [2, 1])
+  assert.equal(week.prior.count, 1)
+  assert.equal(week.record, true)
+  assert.deepEqual(weekFacts(scoped, stats, '2027-01-02', today).days, week.days)
+})
+
+test('Clock layout and achievement switches stay in the phone profile and preserve measurements', () => {
+  const user = fresh('בדיקה', '2026-12-21', true)
+  user.prefs.separate = true
+  user.screens = { phone: displayProfile(user), desktop: displayProfile(user) }
+  const desktop = structuredClone(user.screens.desktop)
+  const log = structuredClone(user.log)
+  user.timer = { id: user.activities[1].id, start: Date.now(), parts: {} }
+  const timer = structuredClone(user.timer)
+  const change = (clockView) =>
+    mutate(user, { op: 'layout', ...defaultLayout, screen: 'phone', tool: 'countdown', clockView })
+  change('row')
+  assert.equal(user.screens.phone.prefs.rowCountdown, true)
+  assert.equal(user.screens.phone.prefs.watchCard, false)
+  change('compact')
+  assert.equal(user.screens.phone.prefs.rowCountdown, false)
+  assert.equal(user.screens.phone.prefs.watchSize, 'compact')
+  assert.throws(() => change('mistake'))
+  for (const key of ['plainDay', 'plainStats', 'plainArt', 'plainNotes', 'plainChoices', 'hideMoments']) {
+    mutate(user, { op: 'pref', screen: 'phone', key, val: true })
+    assert.equal(user.screens.phone.prefs[key], true)
+  }
+  assert.deepEqual(user.screens.desktop, desktop)
+  assert.deepEqual(user.log, log)
+  assert.deepEqual(user.timer, timer)
+})

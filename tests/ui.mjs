@@ -1,4 +1,5 @@
 import { exerciseHorizon } from './horizon-ui.mjs'
+import { exerciseAchievements } from './achievement-ui.mjs'
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
@@ -28,6 +29,7 @@ const dimensions = async (width, height) => {
 }
 try {
   await exerciseHorizon(browser, 'http://127.0.0.1:' + server.address().port)
+  await exerciseAchievements(browser, 'http://127.0.0.1:' + server.address().port)
   await page.goto('http://127.0.0.1:' + server.address().port)
   const cleanTab = (name) => click(name, page.locator('.kc-tabs'))
   const toClassic = async () => {

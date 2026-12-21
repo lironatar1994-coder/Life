@@ -257,6 +257,23 @@ html:not(.night) .kc-rhythm.palette-classic {
     min-height: 41px;
   }
 }
+/* Leave the date the full row beneath the guest controls on small phones. */
+@media (max-width: 365px) {
+  .kc-rhythm.kc-shell:not(.hz) .kc-heading[data-day]:has(.kc-date) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 6px;
+    align-items: center;
+  }
+  .kc-rhythm.kc-shell:not(.hz) .kc-heading[data-day] .kc-title:has(.kc-date) {
+    display: contents;
+  }
+  .kc-rhythm.kc-shell:not(.hz) .kc-heading[data-day] .kc-date {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+}
 @media (min-width: 800px) {
   .kc-rhythm.kc-shell .kc-main:not(.kc-report, .kc-building) {
     max-width: 806px;

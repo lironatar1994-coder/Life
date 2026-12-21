@@ -72,10 +72,11 @@ function inlineActive(user: Account, a: Activity, day: string, today: string) {
     !p?.bare &&
     !p?.dockWatch &&
     !p?.watchCard &&
-    user.layout?.tool !== 'countdown' &&
+    (user.layout?.tool !== 'countdown' || p?.rowCountdown) &&
     day === today &&
     user.timer?.id === a.id &&
-    !user.timer.limit &&
+    (!user.timer.limit || p?.rowCountdown) &&
+    !user.timer.rest &&
     !user.others?.length
   )
 }
@@ -183,14 +184,22 @@ export function Stopwatch({
       <div className="hz-clock" ref={attach} role="group" aria-label="מדידה פעילה">
         <button aria-label={label} disabled={busy} onClick={toggle}>
           <span>
-            {running ? <Pause fill="currentColor" size={15} /> : <Play fill="currentColor" size={15} />}
+            {ended ? (
+              <CheckStroke size={15} />
+            ) : running ? (
+              <Pause fill="currentColor" size={15} />
+            ) : (
+              <Play fill="currentColor" size={15} />
+            )}
           </span>
         </button>
-        <button className="hz-stop" aria-label="סיום ושמירה" disabled={busy} onClick={finish}>
-          <span>
-            <Square fill="currentColor" size={13} />
-          </span>
-        </button>
+        {(!ended || t.pomodoro) && (
+          <button className="hz-stop" aria-label="סיום ושמירה" disabled={busy} onClick={finish}>
+            <span>
+              <Square fill="currentColor" size={13} />
+            </span>
+          </button>
+        )}
       </div>
     )
   if (strip && t) {
@@ -633,6 +642,8 @@ function ActivityName({
   const { open, stats, today, user, elapsed } = useLife()
   const horizon = simple && dayView && horizonOn(user.prefs)
   const active = horizon && inlineActive(user, a, k, today)
+  const displayTime =
+    active && user.timer?.limit ? Math.max(0, Math.ceil((user.timer.limit - elapsed) / 1000) * 1000) : elapsed
   const timer = useRef(0),
     held = useRef(false),
     pos = useRef([0, 0])
@@ -750,7 +761,7 @@ function ActivityName({
           {active ? (
             <small className="hz-time">
               <bdi dir="ltr" role="timer">
-                {elapsed >= 3600000 ? clock(elapsed) : clock(elapsed).slice(3)}
+                {displayTime >= 3600000 ? clock(displayTime) : clock(displayTime).slice(3)}
               </bdi>
               {a.timeGoal && !user.prefs?.hideRowDetails && ' · יעד ' + a.timeGoal.minutes + ' דק׳'}
             </small>
@@ -813,6 +824,14 @@ function DailyAction({ a, day, primary }: { a: Activity; day: string; primary: b
   const again =
     timed(a) && day === today && !a.archived && !user.prefs?.timeDetails && e.done && !active && !parallel
   const count = counted(a) && !e.done
+  const countdown =
+    !active &&
+    !parallel &&
+    !user.others?.length &&
+    user.layout?.tool === 'countdown' &&
+    user.prefs?.rowCountdown &&
+    horizonOn(user.prefs)
+  const begin = () => play(a.id, countdown)
   if (inlineActive(user, a, day, today)) return <Stopwatch inline />
   if (primary && !count && !timer)
     return (
@@ -846,7 +865,7 @@ function DailyAction({ a, day, primary }: { a: Activity; day: string; primary: b
           className="kc-minutes kc-again"
           disabled={busy}
           aria-label={'מדידה נוספת · ' + a.name}
-          onClick={() => play(a.id)}
+          onClick={begin}
         >
           {time > 0 && user.layout?.summary !== false && <bdi>{shortDuration(time)}</bdi>}
           <Play size={15} fill="currentColor" />
@@ -856,14 +875,23 @@ function DailyAction({ a, day, primary }: { a: Activity; day: string; primary: b
           disabled={busy}
           className={primary ? 'kc-action kc-play hz-next' : 'kc-action kc-play'}
           aria-label={
-            (parallel ? 'הצגת סטופר' : running ? 'השהיה' : active ? 'המשך מדידה' : 'הפעלת סטופר') +
+            (parallel
+              ? 'הצגת סטופר'
+              : running
+                ? 'השהיה'
+                : active
+                  ? 'המשך מדידה'
+                  : countdown
+                    ? 'הפעלת טיימר'
+                    : 'הפעלת סטופר') +
             ' · ' +
             a.name
           }
-          onClick={() => (active && user.timer?.limit ? open({ kind: 'fullWatch' }) : play(a.id))}
+          onClick={() => (active && user.timer?.limit ? open({ kind: 'fullWatch' }) : begin())}
         >
           <span>
             {running ? <Pause fill="currentColor" size={15} /> : <Play fill="currentColor" size={14} />}
+            {countdown && !primary && <bdi>{user.countdown?.minutes || 25}:00</bdi>}
             {primary && (resume ? 'להמשיך' : 'התחלה')}
           </span>
         </button>

@@ -1,4 +1,5 @@
 import { HorizonScene, useScene } from './HorizonScene'
+import { WinTitle, momentsOn } from './Achievements'
 import { InkStroke } from './Living'
 import { Personalize } from './Personalize'
 import { sections, titleChoice, todayTitle } from './displayText'
@@ -272,7 +273,7 @@ function Calendar({ close }: { close: () => void }) {
   )
 }
 function Heading({ view, success, scope }: Pick<Props, 'view' | 'success' | 'scope'>) {
-  const { user, anchor, period, today, setDate, marks } = useLife()
+  const { user, anchor, period, today, setDate, marks, open } = useLife()
   const calendar = useDropdown()
   const p = user.prefs
   const track = view === 'track',
@@ -281,15 +282,19 @@ function Heading({ view, success, scope }: Pick<Props, 'view' | 'success' | 'sco
   const horizon = horizonOn(p)
   const scene = useScene()
   const sceneDay = day ? anchor : today
-  const { rate } = dayProgress(scope.user, scope.stats, sceneDay)
+  const { rate, done } = dayProgress(scope.user, scope.stats, sceneDay)
+  const wins = day && anchor <= today && momentsOn(p)
+  const total = scope.stats.total(sceneDay)
+  const shortHeading = !day && horizon && (view === 'journal' ? !p?.plainNotes : !p?.plainStats)
   const mark = marks.findLast(
     (m) =>
       m.key.startsWith(sceneDay + ':') && scope.user.activities.some((a) => sceneDay + ':' + a.id === m.key),
   )
-  const progress = { rate: p?.hideDayProgress ? 0 : rate, mark, source: user.uid + sceneDay }
+  const progress = { rate: p?.hideDayProgress || p?.plainArt ? 0 : rate, mark, source: user.uid + sceneDay }
   function headingTitle() {
     if (view === 'stats') return sections.stats
-    if (view === 'journal') return sections.journal
+    if (view === 'journal') return shortHeading && !p?.plainNotes ? 'היומן שלי' : sections.journal
+    if (shortHeading && current) return period === 'week' ? 'השבוע שלך' : 'החודש שלך'
     if (!day && !p?.previousLook) return sections.week
     if (period === 'week') return current ? 'השבוע' : 'שבוע'
     if (period === 'month') return 'חודש'
@@ -313,11 +318,13 @@ function Heading({ view, success, scope }: Pick<Props, 'view' | 'success' | 'sco
   return (
     <div
       className="kc-heading"
-      data-scene={scene || undefined}
+      data-scene={(scene && !shortHeading) || undefined}
+      data-achievements={wins || undefined}
+      data-short={shortHeading || undefined}
       data-day={day || undefined}
       data-custom={(day && horizon && current && titleChoice(p) === 'custom') || undefined}
     >
-      {scene && <HorizonScene {...progress} />}
+      {scene && !shortHeading && <HorizonScene {...progress} />}
       {track && calendar.panel('בחירת תאריך', <Calendar close={calendar.close} />, 'date-popup')}
       <div className="kc-title">
         <h1 aria-label={title}>
@@ -331,7 +338,33 @@ function Heading({ view, success, scope }: Pick<Props, 'view' | 'success' | 'sco
           )}
           {day && current && (user.features?.mood ? <MoodButton /> : !horizon && <SunMark />)}
         </h1>
-        {(!track || !p?.hideDate) &&
+        {wins && (
+          <button
+            className="win-link"
+            aria-label={current ? 'מה עשיתי היום' : 'סיכום היום'}
+            onClick={() => open({ kind: 'wins', day: anchor })}
+          >
+            <WinTitle count={done} animate={!!mark} />
+            <span>
+              {success ? (
+                <span role="status">✓ {success}</span>
+              ) : total > 0 && !p?.hideDailyTotal ? (
+                <>
+                  <Timer size={16} />
+                  {p?.preciseTotal ? <bdi>{clock(total)}</bdi> : readableTime(total).replace('דק׳', 'דקות')}
+                  {current ? ' היום' : ''}
+                </>
+              ) : current ? (
+                'סיכום היום'
+              ) : (
+                'סיכום הפעילויות'
+              )}
+              <ChevronLeft size={15} />
+            </span>
+          </button>
+        )}
+        {(!wins || p?.hideBoard) &&
+          (!track || !p?.hideDate) &&
           (track ? (
             <button className="kc-date" aria-label="מעבר לתאריך" {...calendar.trigger}>
               {success ? (
@@ -344,7 +377,7 @@ function Heading({ view, success, scope }: Pick<Props, 'view' | 'success' | 'sco
               {!success && hebrew ? ' · ' + hebrewDate(anchor) : ''}
               {!success && !p?.previousLook && <ChevronDown size={14} />}
             </button>
-          ) : view === 'journal' ? (
+          ) : view === 'journal' && !shortHeading ? (
             <span className="kc-date">הערות ועמודים</span>
           ) : null)}
       </div>
@@ -378,9 +411,16 @@ function Heading({ view, success, scope }: Pick<Props, 'view' | 'success' | 'sco
   )
 }
 function TableHeader({ pending, toggle }: { pending?: boolean; toggle: () => void }) {
-  const { user, open, anchor, period, stats, today, setDate } = useLife()
+  const { user, open, anchor, period, stats, today, setDate, go } = useLife()
   const browse = period !== 'day' && !user.prefs?.previousLook
   const horizon = horizonOn(user.prefs) && period === 'day'
+  const featured = period === 'day' && anchor <= today && momentsOn(user.prefs)
+  const showPeriod =
+    period !== 'day' && horizonOn(user.prefs) && !user.prefs?.plainStats && !user.prefs?.hideDayProgress
+  const days = showPeriod ? range(anchor, period).filter((k) => k <= today) : []
+  const periodTime = sum(days.map(stats.total))
+  const periodDone = sum(days.map((k) => stats.progress(k).done))
+  const calendar = useDropdown()
   const { done, count } = horizon ? dayProgress(user, stats, anchor) : stats.progress(anchor)
   const left = period === 'day' && pending !== undefined ? remaining(user, anchor).length : 0
   const finished = user.prefs?.dayCheers && count > 0 && !left && anchor === today
@@ -404,60 +444,111 @@ function TableHeader({ pending, toggle }: { pending?: boolean; toggle: () => voi
       sum(range(anchor, period).map((k) => stats.progress(k).done)) + ' ביצועים'
     )
   return (
-    <div
-      className="kc-section"
-      data-finished={allDone || undefined}
-      data-wins={(wins && !pending) || undefined}
-    >
-      <BoardPicker />
-      {gameOn(user) && !user.prefs?.showLandscape && (
-        <button
-          className="kc-game"
-          aria-label="המסע שלי"
-          title="המסע שלי"
-          onClick={() => open({ kind: 'journey' })}
-        >
-          <Sparkles size={17} />
-        </button>
-      )}
-      {browse && (
-        <button
-          className="kc-browse"
-          aria-label="לתקופה הקודמת"
-          onClick={() => setDate(shift(anchor, period, -1))}
-        >
-          <ChevronRight size={18} />
-        </button>
-      )}
-      {!user.prefs?.hideDayProgress &&
-        (pending === undefined || (!pending && !count && !left) ? (
-          <span aria-live="polite">{amount}</span>
-        ) : (
+    <>
+      <div
+        className="kc-section"
+        data-finished={allDone || undefined}
+        data-wins={(wins && !pending) || undefined}
+      >
+        <BoardPicker />
+        {featured && !user.prefs?.hideBoard && !user.prefs?.hideDate && (
+          <>
+            <button className="win-date" aria-label="מעבר לתאריך" {...calendar.trigger}>
+              <span>
+                {dateOf(anchor).toLocaleDateString('he-IL', {
+                  weekday: 'long',
+                  day: 'numeric',
+                  month: 'long',
+                })}
+                {user.layout?.hebrew && <small>{hebrewDate(anchor)}</small>}
+              </span>
+            </button>
+            {calendar.panel('בחירת תאריך', <Calendar close={calendar.close} />, 'date-popup')}
+          </>
+        )}
+        {gameOn(user) && !user.prefs?.showLandscape && (
           <button
-            className="kc-remaining"
-            disabled={!pending && !left}
-            aria-pressed={pending}
-            onClick={toggle}
-            title={pending ? 'הצגת כל הפעילויות' : left ? 'הצגת מה שנשאר' : 'הכול הושלם'}
+            className="kc-game"
+            aria-label="המסע שלי"
+            title="המסע שלי"
+            onClick={() => open({ kind: 'journey' })}
           >
-            {finished && <Sparkles className="kc-success" size={16} />}
-            <span aria-live="polite" aria-atomic="true">
-              {pending ? 'הצגת הכול' : amount}
-            </span>
-            {!user.prefs?.previousLook &&
-              (pending ? <List size={16} /> : left > 0 && <ListFilter size={16} />)}
+            <Sparkles size={17} />
           </button>
-        ))}
-      {browse && (
+        )}
+        {browse && (
+          <button
+            className="kc-browse"
+            aria-label="לתקופה הקודמת"
+            onClick={() => setDate(shift(anchor, period, -1))}
+          >
+            <ChevronRight size={18} />
+          </button>
+        )}
+        {!user.prefs?.hideDayProgress &&
+          (pending === undefined || (!pending && !count && !left) ? (
+            featured || showPeriod ? null : (
+              <span aria-live="polite">{amount}</span>
+            )
+          ) : (
+            <button
+              className={'kc-remaining' + (featured && !pending ? ' win-filter' : '')}
+              disabled={!pending && !left}
+              aria-pressed={pending}
+              onClick={toggle}
+              title={pending ? 'הצגת כל הפעילויות' : left ? 'הצגת מה שנשאר' : 'הכול הושלם'}
+            >
+              {finished && <Sparkles className="kc-success" size={16} />}
+              <span aria-live="polite" aria-atomic="true">
+                {pending ? 'הצגת הכול' : amount}
+              </span>
+              {!user.prefs?.previousLook &&
+                (pending ? <List size={16} /> : left > 0 && <ListFilter size={16} />)}
+            </button>
+          ))}
+        {browse && (
+          <button
+            className="kc-browse"
+            aria-label="לתקופה הבאה"
+            onClick={() => setDate(shift(anchor, period, 1))}
+          >
+            <ChevronLeft size={18} />
+          </button>
+        )}
+      </div>
+      {showPeriod && (periodDone > 0 || (periodTime > 0 && !user.prefs?.hideDailyTotal)) && (
         <button
-          className="kc-browse"
-          aria-label="לתקופה הבאה"
-          onClick={() => setDate(shift(anchor, period, 1))}
+          className="win-period"
+          onClick={() =>
+            period === 'week' && !user.prefs?.hideMoments
+              ? open({ kind: 'moments', day: anchor })
+              : go('stats', period, anchor)
+          }
         >
-          <ChevronLeft size={18} />
+          <strong>
+            {!periodDone ? 'זמן שהשקעת' : periodDone === 1 ? 'השלמה אחת' : periodDone + ' השלמות'}{' '}
+            {days.includes(today)
+              ? period === 'week'
+                ? 'השבוע'
+                : 'החודש'
+              : period === 'week'
+                ? 'בשבוע הזה'
+                : 'בחודש הזה'}
+          </strong>
+          {periodTime > 0 && !user.prefs?.hideDailyTotal && (
+            <small>
+              {user.prefs?.preciseTotal ? (
+                <bdi>{clock(periodTime)}</bdi>
+              ) : (
+                readableTime(periodTime).replace('דק׳', 'דקות')
+              )}{' '}
+              של פעילות
+            </small>
+          )}
+          <ChevronLeft size={17} />
         </button>
       )}
-    </div>
+    </>
   )
 }
 function Board() {
@@ -519,7 +610,7 @@ function Board() {
       ) : (
         <Grid pendingOnly={pending} simple={!detailed} key={period + anchor + String(p?.delayDone)} />
       )}
-      {day && total > 0 && !p?.hideDailyTotal && (
+      {day && total > 0 && !p?.hideDailyTotal && !momentsOn(p) && (
         <button className="kc-total" onClick={() => go('stats', 'day', anchor)}>
           <Timer size={17} />
           {p?.preciseTotal ? clock(total) : readableTime(total)}
@@ -535,6 +626,7 @@ function visibleTool(user: ReturnType<typeof useLife>['user']) {
   const p = user.prefs
   if (p?.bare || p?.hideTool) return 'none'
   const tool = (user.layout || defaultLayout).tool
+  if (tool === 'countdown' && p?.rowCountdown && horizonOn(p) && !p.hideBoard && !p.hideActions) return 'none'
   return tool === 'timer' && !p?.watchCard && !p?.hideBoard ? 'none' : tool
 }
 function Track({ scope }: Pick<Props, 'scope'>) {

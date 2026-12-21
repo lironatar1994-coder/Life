@@ -104,6 +104,13 @@ export const optionValues = {
   messages: ['all', 'useful', 'quiet'],
 } as const
 export const switches = [
+  'plainDay',
+  'plainArt',
+  'plainStats',
+  'hideMoments',
+  'plainNotes',
+  'plainChoices',
+  'rowCountdown',
   'horizon',
   'wallBottom',
   'sceneMotion',
@@ -450,6 +457,13 @@ export type Settings = {
 }
 export const prefGroups = {
   home: [
+    'plainDay',
+    'plainArt',
+    'plainStats',
+    'hideMoments',
+    'plainNotes',
+    'plainChoices',
+    'rowCountdown',
     'horizon',
     'externalClock',
     'smartNext',
@@ -574,6 +588,7 @@ export const prefGroups = {
 export const designKeys = [
   'dayChart',
   'watchCard',
+  'rowCountdown',
   'showGreeting',
   'phoneHome',
   'hideChart',

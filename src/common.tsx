@@ -86,6 +86,9 @@ export type View = 'track' | 'stats' | 'journal'
 export type Plan = import('../model.ts').BoardKey
 export type Difficulty = import('../model.ts').Difficulty
 export type Modal =
+  | { kind: 'visual'; tab?: 'layout' | 'touch' | 'wins' }
+  | { kind: 'wins'; day: string }
+  | { kind: 'moments'; day: string }
   | { kind: 'journey' | 'motivation' | 'challenges' | 'busyDay' | 'rewards' | 'weeklyGame' | 'importBook' }
   | { kind: 'book'; source?: Plan | 'current'; suggested?: import('../model.ts').Recipe }
   | { kind: 'shareBook'; key: Plan }
@@ -119,7 +122,7 @@ export type Modal =
   | { kind: 'settings'; search?: string }
   | { kind: 'manage' | 'password' | 'profile' }
   | { kind: 'discard' }
-  | { kind: 'switch'; id: string }
+  | { kind: 'switch'; id: string; countdown?: boolean }
   | { kind: 'auth'; mode: 'register' | 'login' }
 export type Command = Record<string, unknown>
 export type Request = (body: Command, message?: string, endpoint?: string) => Promise<boolean>
@@ -141,7 +144,7 @@ type Session = {
   busy: boolean
   open: (v: Modal | null) => void
   act: Request
-  play: (id: string) => void
+  play: (id: string, countdown?: boolean) => void
   go: (v: View, p?: Period, day?: string) => void
   anchor: string
   period: Period

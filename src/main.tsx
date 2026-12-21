@@ -45,6 +45,7 @@ import './horizon.css'
 import './typography.css'
 import './personalize.css'
 import './living.css'
+import './achievements.css'
 import { AddButton, YesterdayHint } from './Instant'
 import { initialPeriod } from './Preferences'
 import { prepareFeedback, feedback, useCheckMotion } from './feedback'
@@ -150,6 +151,9 @@ function App() {
       (nav.current.length ||
         [
           'settings',
+          'visual',
+          'wins',
+          'moments',
           'category',
           'interface',
           'themes',
@@ -166,7 +170,15 @@ function App() {
       const root = document.querySelector('dialog[open]')
       const search = root?.querySelector<HTMLInputElement>('input[type=search]')?.value
       nav.current.push({
-        modal: modal.kind === 'settings' ? { kind: 'settings', search } : modal,
+        modal:
+          modal.kind === 'settings'
+            ? { kind: 'settings', search }
+            : modal.kind === 'visual'
+              ? {
+                  kind: 'visual',
+                  tab: root?.querySelector<HTMLElement>('.visual-editor')?.dataset.tab as typeof modal.tab,
+                }
+              : modal,
         scroll: root?.scrollTop || 0,
       })
     }
@@ -587,16 +599,16 @@ function App() {
       ? sum(Object.values(live)) >= timer.limit
       : user.checkAfter && sum(Object.values(live)) >= user.checkAfter * 60000)
   const alertKey = prompt ? timer.id + '-' + timer.start : ''
-  function play(id: string) {
+  function play(id: string, countdown = false) {
     const t = user?.timer
     if (t && t.id !== id) {
       if (user?.others?.some((item) => item.id === id)) return act({ op: 'foreground', id })
-      if (user?.prefs?.parallel && !t.limit) return act({ op: 'start', id, parallel: true })
+      if (user?.prefs?.parallel && !t.limit && !countdown) return act({ op: 'start', id, parallel: true })
       if (user?.prefs?.autoSwitch && !t.rest)
-        return act({ op: 'start', id, replace: true }, 'הזמן נשמר והמדידה החדשה התחילה')
-      return open({ kind: 'switch', id })
+        return act({ op: 'start', id, replace: true, countdown }, 'הזמן נשמר והמדידה החדשה התחילה')
+      return open({ kind: 'switch', id, countdown })
     }
-    act({ op: t ? (t.start === null ? 'resume' : 'pause') : 'start', id })
+    act({ op: t ? (t.start === null ? 'resume' : 'pause') : 'start', id, countdown })
   }
   const guest = !user.username
   const modern = !user.prefs?.classicView
@@ -682,6 +694,7 @@ function App() {
         inSettings:
           !!nav.current.length ||
           modal?.kind === 'settings' ||
+          modal?.kind === 'visual' ||
           modal?.kind === 'category' ||
           modal?.kind === 'mobile' ||
           modal?.kind === 'styles' ||

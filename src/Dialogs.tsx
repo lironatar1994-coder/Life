@@ -903,6 +903,7 @@ function EditActivity({
           ))}
         </div>
       </div>
+      {compact && !user.prefs?.plainChoices && <TrackingTrial key={tracking} kind={tracking} />}
       {tracking !== 'check' && (
         <div className={tracking === 'count' ? 'pair' : ''}>
           <label>
@@ -1143,9 +1144,15 @@ function History({ id, close }: { id: string; close: Close }) {
     </Dialog>
   )
 }
+import { VisualSettings, TrackingTrial } from './VisualSettings'
+import { DailyWins, WeekMoments } from './Achievements'
+
 export function Dialogs({ modal: m }: { modal: Modal }) {
   const { user, act, open, busy } = useLife()
   const close = () => open(null)
+  if (m.kind === 'visual') return <VisualSettings initial={m.tab} />
+  if (m.kind === 'wins') return <DailyWins day={m.day} />
+  if (m.kind === 'moments') return <WeekMoments day={m.day} />
   if (m.kind === 'themes') return <Themes startOnWalls={m.walls} startOnText={m.text} />
   if (
     m.kind === 'advanced' ||
@@ -1223,7 +1230,9 @@ export function Dialogs({ modal: m }: { modal: Modal }) {
             onClick={async () => {
               if (
                 await act(
-                  discard ? { op: 'discard' } : { op: 'start', id: m.id, replace: true },
+                  discard
+                    ? { op: 'discard' }
+                    : { op: 'start', id: m.id, replace: true, countdown: m.countdown },
                   discard ? 'המדידה בוטלה' : 'הזמן נשמר והמדידה החדשה התחילה',
                 )
               )

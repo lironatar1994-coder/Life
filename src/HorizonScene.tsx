@@ -302,6 +302,19 @@ export function HorizonScene({
             />
             <path fill="var(--rock)" opacity=".47" d="M0 91 66 97 110 112 122 115 146 123 0 130Z" />
             <path fill={url('ocean')} d="M0 121H400V186H0Z" />
+            <g className="hz-harbor">
+              {[344, 322, 299, 277, 252, 225, 199, 173].map((x, i) => (
+                <g
+                  key={x}
+                  transform={`translate(${x} ${119 - (i % 3)})`}
+                  opacity={Math.min(1, Math.max(0, rate * 8 - i))}
+                >
+                  <circle r="6" fill={url('glow')} />
+                  <circle r="1.45" fill="#fff3b4" />
+                  <path d="M-1 4h3m-2 3h2" stroke="var(--light)" strokeLinecap="round" />
+                </g>
+              ))}
+            </g>
             <path
               fill="var(--light)"
               className="hz-glitter"
@@ -453,6 +466,26 @@ export function HorizonScene({
               strokeWidth="2.7"
             />
             <circle className="beacon" cx="72" cy="62" r="33" fill={url('glow')} />
+            <g className="hz-harbor">
+              {[
+                [305, 154],
+                [246, 152],
+                [209, 144],
+                [162, 134],
+                [118, 114],
+                [84, 103],
+                [71, 76],
+              ].map(([x, y], i) => (
+                <g
+                  key={x}
+                  transform={`translate(${x} ${y})`}
+                  opacity={Math.max(0, Math.min(1, rate * 7 - i))}
+                >
+                  <circle fill={url('glow')} r="11" />
+                  <circle fill="#ffdc88" r="2.6" stroke="var(--near)" strokeWidth=".75" />
+                </g>
+              ))}
+            </g>
             <path stroke="var(--near)" d="M72 59V42" />
             <g transform="translate(72 42)">
               <path className="hz-flag" fill="var(--roof)" d="M0 0l16 5-16 4Z" />
@@ -474,6 +507,21 @@ export function HorizonScene({
               d="M3 136q69-14 143-2m42 12q114 24 184-6M32 123q108-2 178-18"
             />
             <ellipse className="hz-shadow" cx="65" cy="128" rx="28" ry="2" fill="var(--rock)" opacity=".36" />
+            <g transform="translate(135 140)">
+              <g className="hz-oasis" style={{ transform: 'scale(' + rate + ')' }}>
+                <path d="M-66 2Q-40-10-26-7T44-9Q91-7 71 1Q27 14-66 2" fill="#3689a5" />
+                <path
+                  d="M-51 2H-18M-15-3H12M13 3H50M-8 5H2"
+                  stroke="#eefeff"
+                  strokeLinecap="round"
+                  className="sparkle"
+                />
+                <path
+                  d="M22-7q-5-17 3-30l-1 30M24-37q-16-12-21 4 13-5 21-4-14 2-15 13 7-8 15-13-4-16-14-13 9 5 14 13 6-16 16-11-12 5-16 11 17-9 21 4-12-6-21-4 12 2 14 13-8-9-14-13"
+                  fill="var(--near)"
+                />
+              </g>
+            </g>
             <g transform="translate(66 127) rotate(-7)" fill="var(--near)">
               <path
                 className="hz-palm"

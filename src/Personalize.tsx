@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Check, ChevronLeft, Palette, RotateCcw, X } from 'lucide-react'
+import { Check, ChevronLeft, Palette, RotateCcw, Smartphone, X } from 'lucide-react'
 import { horizonOn, looks, optionValues } from '../model.ts'
 import { useLife } from './common'
 import { ModePicker, useTheme } from './Appearance'
@@ -38,6 +38,7 @@ export function TextOptions() {
         {optionValues.font.map((size, i) => (
           <button
             key={size}
+            data-size={p?.plainChoices ? undefined : size}
             disabled={busy}
             aria-pressed={(p?.font ?? 'normal') === size}
             onClick={() => act({ op: 'pref', key: 'font', val: size })}
@@ -248,6 +249,17 @@ export function Personalize() {
               </>
             ) : (
               <>
+                <button
+                  aria-label="תצוגה בנייד"
+                  className="look-visual"
+                  onClick={() => {
+                    menu.close()
+                    open({ kind: 'visual' })
+                  }}
+                >
+                  <Smartphone size={16} />
+                  <span>תצוגה בנייד</span>
+                </button>
                 <button
                   onClick={() => {
                     menu.close()

@@ -1,4 +1,6 @@
 import { WeeklyCoach } from './HorizonTools'
+import { WinTotals } from './Achievements'
+import { achievements, pagesRead } from './achievementData'
 import { ActivityFilter } from './ActivityPicker'
 import { Insights } from './Measurements'
 import { Fragment, useState } from 'react'
@@ -26,6 +28,7 @@ export function Reports() {
   const [mode, setMode] = useState((user.layout ?? defaultLayout).graph)
   const [expanded, setExpanded] = useState(false)
   const horizon = horizonOn(user.prefs)
+  const showcase = horizon && !user.prefs?.plainStats
   const progressMode = mode === 'progress'
   const totals = days.map(stats.total)
   const total = sum(totals)
@@ -61,8 +64,34 @@ export function Reports() {
     <section className="panel reports">
       <PeriodBar />
       {user.prefs?.insights && <Insights key={period + anchor} />}
-      <div className="report-grid" data-expanded={expanded}>
-        <div className="summary">
+      {showcase && pastDays.length > 0 && (
+        <>
+          {!user.prefs?.hideDayProgress && !user.prefs?.hideDailyTotal && (
+            <WinTotals data={achievements(user, stats, pastDays)} />
+          )}
+          <div className="win-links report-links">
+            {period === 'day' && (
+              <button onClick={() => open({ kind: 'wins', day: anchor })}>
+                <CheckCheck size={17} />
+                סיכום היום
+              </button>
+            )}
+            {!user.prefs?.hideMoments && (
+              <button onClick={() => open({ kind: 'moments', day: anchor })}>
+                <NotebookPen size={17} />
+                הרגעים שלי השבוע
+                <ChevronLeft size={16} />
+              </button>
+            )}
+          </div>
+        </>
+      )}
+      <div
+        className="report-grid"
+        data-expanded={expanded}
+        data-wins={(showcase && pastDays.length > 0) || undefined}
+      >
+        <div className="summary" data-time={!progressMode || undefined}>
           <div className="segments report-metric">
             <button aria-pressed={!progressMode} onClick={() => setMode('time')}>
               <Clock3 size={16} /> זמן כולל
@@ -175,6 +204,7 @@ export function Reports() {
               <span className="line">
                 <i
                   style={{
+                    ...(showcase ? { background: 'var(--' + a.color + ')' } : {}),
                     width: (progressMode ? Math.min(100, ratio(times, expected)) : ratio(ms, total)) + '%',
                   }}
                 />
@@ -253,8 +283,11 @@ export function Journal() {
         return [{ a, day, e }]
       }),
     )
+  const timeline = grouped && horizonOn(user.prefs) && !user.prefs?.plainNotes
+  const todayBooks = notes.filter(({ day, e }) => day === today && pagesRead(e.page) > 0)
+  const pages = sum(todayBooks.map(({ e }) => pagesRead(e.page)))
   return (
-    <section className="panel journal">
+    <section className="panel journal" data-timeline={timeline || undefined}>
       <div className="filters">
         <label>
           <Search />
@@ -268,6 +301,17 @@ export function Journal() {
         </label>
         <ActivityFilter value={filter} change={setFilter} journal />
       </div>
+      {timeline && pages > 0 && (
+        <button className="reading-win" onClick={() => open({ kind: 'wins', day: today })}>
+          <strong>{pages === 1 ? 'עמוד אחד היום' : pages + ' עמודים היום'}</strong>
+          {todayBooks.length === 1 && (
+            <span>
+              {todayBooks[0].e.book || todayBooks[0].a.name} · עמ׳ <bdi dir="ltr">{todayBooks[0].e.page}</bdi>
+            </span>
+          )}
+          <ChevronLeft size={18} />
+        </button>
+      )}
       {filter && compact && (
         <button className="kc-clear-filter" aria-label="הסרת סינון לפי פעילות" onClick={() => setFilter('')}>
           <span>

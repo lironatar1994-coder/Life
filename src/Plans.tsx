@@ -97,6 +97,22 @@ export function PlanGallery() {
                       .map((a) => a.name)
                       .join(' · ')}
                   </small>
+                  {!user.prefs?.plainChoices && !user.prefs?.classicView && (
+                    <span className="plan-sketch" aria-hidden="true">
+                      {rows.slice(0, 3).map((row, i) => (
+                        <span key={i}>
+                          <b>{row.name}</b>
+                          {shortDays.map((_, j) => (
+                            <i
+                              key={j}
+                              data-on={row.days.includes(j) || undefined}
+                              style={{ '--dot': 'var(--' + row.color + ')' } as CSSProperties}
+                            />
+                          ))}
+                        </span>
+                      ))}
+                    </span>
+                  )}
                 </button>
                 <LibraryActions source={key} />
               </div>

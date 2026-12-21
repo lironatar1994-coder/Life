@@ -91,6 +91,17 @@ function Ink({ sample, ...props }: { sample: boolean } & ResponseProps) {
       aria-hidden="true"
     >
       <path
+        className="ink-progress"
+        d="M98 4Q60 -1 3 6Q28 4 58 6"
+        pathLength="1"
+        stroke="currentColor"
+        strokeDasharray="1"
+        strokeDashoffset={1 - (props.rate || 0)}
+        strokeLinecap="round"
+        strokeWidth="1.8"
+        fill="none"
+      />
+      <path
         key={pulse}
         d={finished ? 'M98 8Q68 3 13 9L24 1M13 9 6 5' : 'M98 4Q60 -1 3 6Q28 4 58 6'}
         pathLength="1"
