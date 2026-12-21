@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { migrateAppearance } from '../server/app.mjs'
 import { mutate } from '../server/actions.mjs'
 import { displayOptions, todayTitle } from '../src/displayText.ts'
-import { skyAt, nextVisit } from '../src/sceneTime.ts'
+import { israelSun, sceneHour, skyAt, nextVisit } from '../src/sceneTime.ts'
 import {
   appearanceVersion,
   defaultLook,
@@ -214,6 +214,28 @@ test('Local sky is continuous around midnight, clears morning mist and brings ba
     assert.ok(skyAt(19, dark).stars < skyAt(21, dark).stars)
     assert.ok(skyAt(9, dark).x < skyAt(16, dark).x)
     assert.ok(Math.abs(skyAt(23.999, dark).x - skyAt(0, dark).x) < 0.001)
+  }
+})
+test('Israel twilight follows the season, with the same solar instant across DST changes', () => {
+  const phase = (iso) => sceneHour(new Date(iso), 'Asia/Jerusalem')
+  const stars = (iso) => skyAt(phase(iso), false).stars
+  const winter = israelSun(new Date('2026-12-20'))
+  const summer = israelSun(new Date('2026-06-21'))
+  assert.ok(Math.abs(winter.sunset + 2 - 16.67) < 0.08)
+  assert.ok(Math.abs(summer.sunset + 3 - 19.83) < 0.08)
+  assert.equal(stars('2026-12-20T18:00:00+02:00'), 1)
+  assert.equal(stars('2026-12-20T05:30:00+02:00'), 1)
+  assert.equal(stars('2026-06-21T18:00:00+03:00'), 0)
+  assert.ok(stars('2026-12-20T17:15:00+02:00') > stars('2026-12-20T16:45:00+02:00'))
+  assert.ok(stars('2026-06-21T20:05:00+03:00') < stars('2026-06-21T21:00:00+03:00'))
+  assert.equal(phase('2026-03-27T02:00:00+02:00'), phase('2026-03-27T03:00:00+03:00'))
+  const local = new Date(2026, 11, 20, 14, 30)
+  assert.equal(sceneHour(local, 'Europe/London'), 14.5)
+  for (const year of [2026, 2028]) {
+    for (let h = 0; h < 366 * 24; h++) {
+      const hour = sceneHour(new Date(Date.UTC(year, 0, 1, h)), 'Asia/Jerusalem')
+      assert.ok(hour >= 0 && hour < 24)
+    }
   }
 })
 test('Rare visitors have cooldowns and alternate at the coast', () => {

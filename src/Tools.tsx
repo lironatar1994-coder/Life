@@ -33,7 +33,7 @@ export const tools = {
     description: 'ספירה לאחור ופומודורו. לחיצה על הזמן משנה את האורך.',
   },
   targets: { label: 'יעדים', Icon: Target, description: 'התקדמות לעבר יעדי זמן יומיים ושבועיים' },
-  recap: { label: 'סיכום יום', Icon: ClipboardCheck, description: 'מה הושלם היום, כמה זמן הושקע ומה נשאר' },
+  recap: { label: 'סיכום יום', Icon: ClipboardCheck, description: 'מה עשית היום וכמה זמן השקעת' },
   suggest: { label: 'המלצה', Icon: Compass, description: 'מה כדאי לעשות היום לפי התכנון והיעדים' },
   insight: { label: 'תובנה', Icon: Lightbulb, description: 'מה אפשר ללמוד מהיומן ומהדירוגים האישיים' },
   none: {

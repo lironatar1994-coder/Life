@@ -111,7 +111,7 @@
   --rock: #302d50;
   --near: #1b1f37;
 }
-.hz-scene[data-dark='false']:is([data-phase='night'], [data-land='orbit']) {
+.hz-scene[data-dark='false'][data-land='orbit'] {
   --air: #99acd5;
 }
 .hz-scene .coast {
@@ -142,6 +142,22 @@
 }
 .hz-scene .beacon {
   opacity: 0;
+}
+/* On the phone the title sits directly over the sky. On wider screens
+   the artwork fades out before it reaches the title. */
+@media (max-width: 799px) {
+  .hz .kc-heading > .hz-scene[data-night]::after {
+    background:
+      linear-gradient(0deg, var(--paper), transparent 20%),
+      linear-gradient(220deg, #071731e8, #10244399 30%, transparent 61%);
+  }
+  .hz .kc-heading:not([data-day]):not(:has(.kc-range)) .hz-moon {
+    translate: 87px -26px;
+  }
+  .hz.kc-shell .kc-main .kc-heading:has(> .hz-scene[data-night]) .kc-title :is(h1, h1 > button:first-child, .kc-date, .kc-feedback) {
+    color: #fff;
+    text-shadow: 0 1px 4px #081c38;
+  }
 }
 .hz-scene[data-finished='true'] .beacon {
   opacity: 1;
@@ -276,9 +292,23 @@
   display: block;
   max-width: 100%;
 }
-.hz .kc-main .kc-list .completed-row .kc-label strong {
-  font-weight: 475;
-  color: var(--tone-sub);
+.kc-shell .kc-main .kc-section[data-wins] [aria-live] b {
+  font-size: calc(16px * var(--scale, 1));
+  font-weight: 720;
+  color: var(--tone-action, var(--deep));
+  font-variant-numeric: tabular-nums;
+}
+.hz.kc-shell:not(.dim-done) .kc-main .kc-list .completed-row .kc-label strong,
+.theme-studio .demo-task[aria-pressed='true'] > span {
+  font-weight: 670;
+  color: var(--tone-title);
+}
+.hz.kc-shell:not(.dim-done) .kc-main .kc-list tr:not(.completed-row) .kc-label strong {
+  font-weight: 515;
+}
+.hz.kc-shell:not(.dim-done) .kc-main .kc-week .kc-rows .kc-check .kc-disk.full {
+  background: var(--hz-deep);
+  color: var(--tone-on);
 }
 .hz.kc-shell .kc-main .kc-list .kc-rows tr:not(.group-row) {
   grid-template-columns: 28px minmax(0, 1fr) auto;

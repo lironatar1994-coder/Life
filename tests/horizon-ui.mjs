@@ -1,7 +1,40 @@
 import assert from 'node:assert/strict'
 
+async function exerciseEvening(browser, url) {
+  const page = await browser.newPage({
+    viewport: { width: 360, height: 760 },
+    timezoneId: 'Asia/Jerusalem',
+    locale: 'he-IL',
+    hasTouch: true,
+    isMobile: true,
+  })
+  page.setDefaultTimeout(6000)
+  try {
+    await page.clock.setFixedTime(new Date('2026-12-20T18:03:00+02:00'))
+    await page.goto(url)
+    const sky = page.locator('.kc-heading .hz-scene')
+    await sky.locator('.hz-moon').waitFor()
+    assert.equal(await sky.getAttribute('data-night'), 'true')
+    const progress = page.locator('.kc-section .kc-remaining')
+    assert.match(await progress.innerText(), /השלמת 4 מתוך 6/)
+    const names = page.locator('.kc-list .kc-name strong')
+    const order = await names.allTextContents()
+    await page.locator('.kc-list tr').filter({ hasText: 'תרגול שפה' }).locator('.kc-check').click()
+    await progress.getByText('השלמת 5', { exact: true }).waitFor()
+    assert.deepEqual(await names.allTextContents(), order)
+    await page.clock.setFixedTime(new Date('2026-06-21T18:03:00+03:00'))
+    await page.evaluate(() => window.dispatchEvent(new Event('pageshow')))
+    await sky.locator('.hz-moon').waitFor({ state: 'detached' })
+    assert.equal(await sky.getAttribute('data-night'), null)
+    assert.equal(await sky.evaluate((el) => el.style.getPropertyValue('--night')), '0')
+  } finally {
+    await page.close()
+  }
+}
+
 // Only run in an isolated guest context. No persistent account or shared cookies.
 export async function exerciseHorizon(browser, url) {
+  await exerciseEvening(browser, url)
   const page = await browser.newPage({
     viewport: { width: 390, height: 844 },
     locale: 'he-IL',

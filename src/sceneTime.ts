@@ -1,4 +1,61 @@
-// Local solar rhythm, independent of network, weather and location permissions.
+// Map the actual date to the illustration's keyframes. The device zone is
+// enough for an Israel-wide approximation. No location request or network.
+// NOAA fractional year, equation of time and sunset hour angle:
+// https://gml.noaa.gov/grad/solcalc/solareqns.PDF
+export function israelSun(date: Date) {
+  const year = date.getUTCFullYear()
+  const jan = Date.UTC(year, 0, 1)
+  const day = Date.UTC(year, date.getUTCMonth(), date.getUTCDate())
+  const a = (2 * Math.PI * (day - jan)) / (Date.UTC(year + 1, 0, 1) - jan)
+  const { sin, cos, acos } = Math
+  const rad = Math.PI / 180
+  const lat = 32.08 * rad
+  const east = 34.78
+  const correction =
+    229.18 *
+    (0.000075 + 0.001868 * cos(a) - 0.032077 * sin(a) - 0.014615 * cos(2 * a) - 0.040849 * sin(2 * a))
+  const decl =
+    0.006918 -
+    0.399912 * cos(a) +
+    0.070257 * sin(a) -
+    0.006758 * cos(2 * a) +
+    0.000907 * sin(2 * a) -
+    0.002697 * cos(3 * a) +
+    0.00148 * sin(3 * a)
+  const halfDay = acos((cos(90.833 * rad) - sin(lat) * sin(decl)) / (cos(lat) * cos(decl))) / (15 * rad)
+  // Hours UTC, so a DST change never moves the sun.
+  const noon = (720 - 4 * east - correction) / 60
+  return { sunrise: noon - halfDay, noon, sunset: noon + halfDay }
+}
+
+export function sceneHour(date: Date, zone: string) {
+  if (!['Asia/Jerusalem', 'Asia/Tel_Aviv', 'Israel'].includes(zone))
+    return date.getHours() + date.getMinutes() / 60 + date.getSeconds() / 3600
+  const { sunrise, noon, sunset } = israelSun(date)
+  const time = date.getUTCHours() + date.getUTCMinutes() / 60 + date.getUTCSeconds() / 3600
+  // The moon crosses midnight continuously. Finish twilight about 50 min
+  // after sunset, and use a shorter golden hour than the daytime plateau.
+  const keys = [
+    [0, 3],
+    [sunrise - 0.85, 4.5],
+    [sunrise, 6.5],
+    [sunrise + 1.75, 10],
+    [noon, 13],
+    [sunset - 1.35, 16],
+    [sunset, 18.5],
+    [sunset + 0.85, 20.5],
+    [24, 27],
+  ]
+  const i = keys.findIndex(([at]) => at > time)
+  const [start, from] = keys[i - 1]
+  const [end, to] = keys[i]
+  return (from + ((time - start) * (to - from)) / (end - start)) % 24
+}
+
+export function localSceneHour() {
+  return sceneHour(new Date(), Intl.DateTimeFormat().resolvedOptions().timeZone)
+}
+
 const hues = ['air', 'mist', 'sea', 'shallows', 'far', 'mid', 'rock', 'near', 'gold', 'sun'] as const
 const skies = {
   dawn: [
@@ -38,16 +95,16 @@ const skies = {
     '#fff1c6',
   ],
   night: [
-    '#99acd5',
-    '#2c4c75',
-    '#345978',
+    '#112548',
+    '#345886',
+    '#315879',
     '#1a334d',
     '#395475',
     '#305273',
     '#1f4261',
     '#0d263c',
     '#e4b786',
-    '#ffdfac',
+    '#fff3d5',
   ],
 }
 const darkSkies = {
@@ -110,12 +167,13 @@ export function skyAt(hour: number, dark: boolean, place?: Place | 'none') {
     tint('--rock', '#142344', 78)
     tint('--mid', '#536a99', 56)
   } else if (place === 'dunes') {
-    tint('--mid', '#e7a35f', 60)
-    tint('--rock', '#a2513c', 65)
-    tint('--far', '#edc698', 61)
+    const light = 1 - mix(2) * 0.72
+    tint('--mid', '#e7a35f', 60 * light)
+    tint('--rock', '#a2513c', 65 * light)
+    tint('--far', '#edc698', 61 * light)
   } else if (place === 'bloom') {
-    tint('--mid', '#8caa96', 57)
-    tint('--rock', '#356858', 70)
+    tint('--mid', '#8caa96', 57 - mix(2) * 42)
+    tint('--rock', '#356858', 70 - mix(2) * 46)
   }
   return { colors, stars: mix(2), mist: mix(3), x: mix(4), y: mix(5) }
 }

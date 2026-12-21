@@ -174,7 +174,7 @@
     animation: hzBreeze 24s ease-in-out infinite alternate;
   }
   .hz-scene[data-moving='true'] .hz-sailing {
-    animation: hzSail 19s var(--sail-start) ease-in-out infinite;
+    animation: hzSail var(--sail-period) var(--sail-start) ease-in-out infinite;
   }
   .hz-scene[data-moving='true'] .boat {
     animation: hzFloat 4.3s ease-in-out infinite;
@@ -362,7 +362,7 @@
   .hz-scene[data-moving='true'] .hz-canvas {
     animation: hzBillow 6.7s ease-in-out infinite, hzWindFill var(--wind-cycle) var(--wind-start) ease-in-out infinite;
   }
-  .hz-scene[data-moving='true'][data-finished='true'] .hz-sailing { animation:none; }
+  .hz-scene[data-moving='true'][data-finished='true'] .hz-sailing { animation-name:hzMoored; }
   .hz-scene[data-moving='true'][data-pulse] .hz-catch {animation:hzCatch 1.8s ease-in-out;}
   .hz-scene[data-moving='true'][data-pulse] .hz-butterfly { visibility:hidden; }
   .hz-scene[data-moving='true'][data-pulse][data-finished='true'] .hz-petals {
@@ -396,4 +396,22 @@
   .hz-scene[data-focus] .boat { animation-duration:9s; }
   .hz-scene[data-moving='true'] :is(.hz-sun,.hz-shadow) { transition:transform 3s linear; }
   .look-sample .hz-scene[data-moving='true'] :is(.hz-sun,.hz-shadow) {transition-duration:.72s;}
+}
+
+/* Preserve the arrival point while the boat rocks gently at the dock. */
+@keyframes hzMoored {
+  0%, 100% { transform:translateX(-1px); }
+  43% { transform:translateX(4px); }
+  74% { transform:translateX(1px); }
+}
+.hz-sweep { opacity:.09; }
+@keyframes hzSweep {
+  0%, 100% { transform:rotate(12deg) scaleX(.3); opacity:.03; }
+  35% { transform:rotate(-7deg) scaleX(1); opacity:.18; }
+  68% { transform:rotate(7deg) scaleX(.84); opacity:.08; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hz-scene[data-moving='true']:not([data-focus], [data-pulse]) .hz-sweep {
+    animation: hzSweep 8s var(--wind-start) ease-in-out infinite;
+  }
 }

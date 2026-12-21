@@ -108,8 +108,8 @@ const between = (min: number, max: number) => min + Math.random() * (max - min)
 
 function breeze() {
   return {
-    '--port': -between(9, 16) + 'px',
-    '--starboard': between(7, 16) + 'px',
+    '--port': -between(13, 21) + 'px',
+    '--starboard': between(11, 20) + 'px',
     '--lull': between(-10, 2) + 'px',
   } as CSSProperties
 }
@@ -135,7 +135,7 @@ export function Sailing({ children }: { children: ReactNode }) {
 function route(kind: Visitor, first: boolean) {
   const meteor = kind === 'meteor'
   const flock = kind === 'flock'
-  const duration = meteor ? between(1.3, 2.1) : flock ? between(14, 24) : between(12, 21)
+  const duration = meteor ? between(1.3, 2.1) : flock ? between(11, 18) : between(12, 21)
   const reverse = Math.random() < 0.5
   const delay = first
     ? meteor

@@ -161,7 +161,15 @@ function Sample({
           <strong>
             שגרה יומית <ChevronDown size={14} />
           </strong>
-          <span aria-live="polite">{left ? 'נותרו ' + left + ' מתוך 6' : 'הכול הושלם ✓'}</span>
+          <span aria-live="polite">
+            {left === done.length ? (
+              '6 פעילויות'
+            ) : (
+              <>
+                השלמת {done.length - left} מתוך {done.length}
+              </>
+            )}
+          </span>
         </div>
         {activities.map(({ name, minutes, detail }, i) => {
           const finished = done[i]
@@ -169,7 +177,9 @@ function Sample({
             <button
               type="button"
               key={name}
-              className={'demo-task' + (i === 2 || i === 5 ? ' demo-featured' : '')}
+              className={
+                'demo-task' + (i === 2 || i === (horizonOn(user.prefs) ? 1 : 5) ? ' demo-featured' : '')
+              }
               aria-label={'דוגמה · ' + name}
               aria-pressed={finished}
               data-ink={(finished && marks.some((m) => m.key === name)) || undefined}

@@ -133,9 +133,10 @@ export function TodayTool({ tool }: { tool: 'recap' | 'insight' | 'targets' | 's
     recap = tool === 'recap'
   const tip: { title: string; text: string; a?: Activity } =
     tool === 'insight' ? insight(user, today, stats) : recommendation(user, today, stats)
-  const actions = remaining(user, today)
   const rows = user.activities.filter((a) =>
-    targets ? !a.archived && timed(a) && a.timeGoal : !!user.log[today]?.[a.id] || actions.includes(a),
+    targets
+      ? !a.archived && timed(a) && a.timeGoal
+      : !!user.log[today]?.[a.id] || stats.time(a.id, today) > 0,
   )
   return (
     <section className="panel tasks-tool day-tool">
@@ -152,11 +153,10 @@ export function TodayTool({ tool }: { tool: 'recap' | 'insight' | 'targets' | 's
       </div>
       {targets || recap ? (
         <div className="day-list">
-          {recap && (
-            <small>
-              הושלמו {progress.done} מתוך {progress.count} · להמשך היום {actions.length}
-              {actions.some((a) => weeklyTarget(user, a, today)) ? ' כולל יעדים גמישים' : ''}
-            </small>
+          {recap && progress.done > 0 && (
+            <strong>
+              {progress.done === 1 ? 'השלמת פעילות אחת' : 'השלמת ' + progress.done + ' פעילויות'}
+            </strong>
           )}
           {rows.map((a) => (
             <div key={a.id}>
@@ -169,7 +169,7 @@ export function TodayTool({ tool }: { tool: 'recap' | 'insight' | 'targets' | 's
                   ) : (
                     <small>
                       {stats.time(a.id, today) ? clock(stats.time(a.id, today)) + ' · ' : ''}
-                      {stats.entry(a.id, today).done ? 'בוצע' : actions.includes(a) ? 'נותר להיום' : 'תועד'}
+                      {stats.entry(a.id, today).done ? 'בוצע' : 'תועד'}
                     </small>
                   )}
                 </span>
@@ -183,7 +183,7 @@ export function TodayTool({ tool }: { tool: 'recap' | 'insight' | 'targets' | 's
                 בחירת יעד זמן ראשון
               </button>
             ) : (
-              <p>עדיין אין פעילויות להיום</p>
+              <p>כאן יופיעו הפעילויות שתיעדת היום</p>
             ))}
         </div>
       ) : (

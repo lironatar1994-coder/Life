@@ -6,12 +6,7 @@ import { useLife } from './common'
 import { displayLabels, displayOptions } from './displayText'
 import { Passage, Sailing, usePlayback, useResponse } from './Living'
 import { AfterCheck, Constellation, Guest, flowers, stemAngle, stemLength, useVisit } from './SceneDetails'
-import { skyAt, visits } from './sceneTime'
-
-function localHour() {
-  const d = new Date()
-  return d.getHours() + d.getMinutes() / 60
-}
+import { localSceneHour, skyAt, visits } from './sceneTime'
 
 export function useScene() {
   const { user } = useLife()
@@ -124,7 +119,7 @@ export function HorizonScene({
   const url = (s: string) => 'url(#' + id + s + ')'
   const demo = hour !== undefined
   const auto = demo || lighting === 'auto'
-  const [clock, setClock] = useState(localHour)
+  const [clock, setClock] = useState(localSceneHour)
   const [epoch] = useState(() => Date.now() / 1000)
   const active = playback['data-moving'] && !playback['data-paused'] && !playback['data-focus']
   const pulse = useResponse({ rate, mark, demo, source: name + source }, playback['data-moving'])
@@ -133,17 +128,25 @@ export function HorizonScene({
   const guest = demo && dynamic && name !== 'none' ? visits[name][0] : visit
   useEffect(() => {
     if (!auto || demo) return
-    const update = () => setClock(localHour())
+    const update = () => {
+      if (!document.hidden) setClock(localSceneHour())
+    }
     update()
     document.addEventListener('visibilitychange', update)
-    const interval = window.setInterval(update, 60000)
+    window.addEventListener('pageshow', update)
+    window.addEventListener('focus', update)
+    const interval = window.setInterval(update, 30000)
     return () => {
       document.removeEventListener('visibilitychange', update)
+      window.removeEventListener('pageshow', update)
+      window.removeEventListener('focus', update)
       clearInterval(interval)
     }
   }, [auto, demo])
   const sky = auto ? skyAt(hour ?? clock, dark, name) : null
   const stars = sky?.stars ?? (lighting === 'night' ? 1 : 0)
+  const moon = Math.max(0, (stars - 0.22) / 0.78)
+  const sailPeriod = dynamic ? 11 : 16
   const light = auto ? 'auto' : lighting
   const wind = dynamic ? 14 : 23
   const sceneStyle = {
@@ -152,7 +155,8 @@ export function HorizonScene({
     '--wind-cycle': wind + 's',
     '--wind-start': -(epoch % wind) + 's',
     '--orbit-start': -(epoch % 24) + 's',
-    '--sail-start': -(epoch % 19) + 's',
+    '--sail-period': sailPeriod + 's',
+    '--sail-start': -(epoch % sailPeriod) + 's',
     '--strength': dynamic ? 1.4 : 1,
     '--night': stars,
     opacity: Math.min(1, intensity / 55),
@@ -163,6 +167,7 @@ export function HorizonScene({
       className="hz-scene"
       aria-hidden="true"
       data-phase={light}
+      data-night={(stars >= 0.6 && intensity >= 46) || undefined}
       data-dark={dark}
       {...playback}
       data-land={name}
@@ -213,6 +218,7 @@ export function HorizonScene({
           >
             <g
               className="hz-sun"
+              opacity={Math.max(0, 1 - 2.4 * stars)}
               style={{
                 transform:
                   'translate(' + (sky?.x ?? 0) + 'px,' + (name === 'dunes' ? 0 : (sky?.y ?? 0)) + 'px)',
@@ -240,14 +246,30 @@ export function HorizonScene({
             className="hz-fog"
           />
         )}
+        {moon > 0 && name !== 'orbit' && (
+          <g
+            className="hz-moon"
+            opacity={moon}
+            transform={`translate(${125 + (sky?.x ?? 0) * 0.36} ${83 + (sky?.y ?? 0) * 0.22})`}
+          >
+            <circle r="31" fill={url('glow')} opacity=".26" />
+            <path fill="#fff4cf" d="M-2-12A12.3 12.3 0 1 0 12 3 10.7 10.7 0 0 1-2-12Z" />
+          </g>
+        )}
         {stars > 0 && (
-          <path
-            opacity={stars}
-            stroke="var(--light)"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            d="M47 62h.2m36-33h.2m12 32h.2m77-40h.2m28 52h.2m31-28h.2M164 43h.2M20 54h.2M240 92h.2"
-          />
+          <g opacity={stars}>
+            <path
+              className="hz-star"
+              fill="var(--light)"
+              d="M111 38l1 3 3 1-3 1-1 3-1-3-3-1 3-1ZM177 64l1 2 2 1-2 1-1 2-1-2-2-1 2-1ZM56 47l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8Z"
+            />
+            <path
+              stroke="var(--light)"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              d="M47 62h.2m36-33h.2m12 32h.2m77-40h.2m28 52h.2m31-28h.2M164 43h.2M20 54h.2M240 92h.2"
+            />
+          </g>
         )}
         {(name === 'peaks' || name === 'dunes') && (
           <>
@@ -266,7 +288,7 @@ export function HorizonScene({
               opacity=".3"
               d="m168 104 13 2 31-13-17 10-10 5-30 3Zm182-21-32 18 49-15 18-3-24-2Z"
             />
-            <path fill={url('haze')} d="M0 0H400V127H0Z" />
+            <path fill={url('haze')} opacity={1 - moon * 0.7} d="M0 0H400V127H0Z" />
             <Passage kind="flock" />
             <path
               fill="var(--mid)"
@@ -300,6 +322,11 @@ export function HorizonScene({
                 d="M149 125h21m16 4h22m-61 4h30m87 1h30m58-5h19m-11 11h17m-32 7h46m-254-5h25m-44 7h33m-59 13h64m55-7h46m-4 14h136"
               />
             </g>
+            {stars > 0 && (
+              <g transform="translate(55 79)" opacity={stars}>
+                <path className="hz-sweep" fill="var(--light)" d="M0 -2L155 8Q166 22 153 31L0 2Z" />
+              </g>
+            )}
             <g transform="translate(55 104)">
               <path fill="var(--roof)" d="M-10-30 0-38 10-30Z" />
               <path stroke="var(--near)" strokeWidth="1.3" d="M0-37v-5m-8 13H8" />
