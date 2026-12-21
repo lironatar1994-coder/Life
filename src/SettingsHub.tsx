@@ -1,6 +1,7 @@
 import { InstallButton } from './Install'
 import { useState, useRef } from 'react'
 import { FlowSettings } from './FlowSettings'
+import { MomentHub } from './MomentSettings'
 import {
   Bell,
   Trophy,
@@ -24,6 +25,7 @@ import {
   Zap,
   ChevronLeft,
   Star,
+  Sparkles,
   Search,
   LogOut,
   History,
@@ -110,6 +112,9 @@ function label(p: Preferences | undefined, key: PickKey) {
 function sections(user: Account, today: string): Record<SectionId, Link[]> {
   return {
     look: [
+      ...(user.prefs?.horizon && !user.prefs.classicView && !user.prefs.previousLook
+        ? [['רגעים', { kind: 'momentOptions' }, 'גלויות יומיות קיצורים גרף וטבעת טבלה קומפקטית'] as Link]
+        : []),
       ...(!user.prefs?.classicView
         ? [
             [
@@ -202,6 +207,7 @@ function Line({ item: [name, target, , value], onPress }: { item: Link; onPress?
   const Icon = (
     {
       visual: Smartphone,
+      momentOptions: PanelsTopLeft,
       themes: Palette,
       interface: PanelsTopLeft,
       studio: SlidersHorizontal,
@@ -304,8 +310,23 @@ export function SettingsHub({ initial = '', section }: { initial?: string; secti
   const pins = user.options?.pins || []
   const compact = compactMenu(user.prefs)
   const visual = compact && flowOn(user.prefs) && !user.prefs?.plainHub && !user.prefs?.plainChoices
+  const simpleHub = visual && user.prefs?.momentHub
+  const [part, panel] = useState(initial ? -2 : (section ?? -1))
+  function visit(next: number) {
+    panel(next)
+    filter('')
+    edit(false)
+    only(false)
+    const dialog = searchBox.current?.closest('dialog')
+    if (dialog) dialog.scrollTop = 0
+  }
   const searchBox = useRef<HTMLInputElement>(null)
   function browse(focus: boolean) {
+    if (simpleHub) {
+      panel(-2)
+      if (focus) requestAnimationFrame(() => searchBox.current?.focus())
+      return
+    }
     const input = searchBox.current
     if (!input) return
     if (focus) input.focus({ preventScroll: true })
@@ -491,22 +512,40 @@ export function SettingsHub({ initial = '', section }: { initial?: string; secti
   }
   return (
     <Dialog
-      title="הגדרות"
+      title={
+        simpleHub && part !== -1 ? (
+          <button className="moment-return" onClick={() => visit(-1)}>
+            <ChevronLeft size={18} />
+            הגדרות
+          </button>
+        ) : (
+          'הגדרות'
+        )
+      }
       actions={
         visual && (
-          <button className="icon" aria-label="פתיחת חיפוש בהגדרות" onClick={() => browse(true)}>
-            <Search size={18} />
-          </button>
+          <>
+            {!simpleHub && (
+              <button className="moment-entry" onClick={() => open({ kind: 'momentOptions' })}>
+                <Sparkles size={16} />
+                רגעים
+              </button>
+            )}
+            <button className="icon" aria-label="פתיחת חיפוש בהגדרות" onClick={() => browse(true)}>
+              <Search size={18} />
+            </button>
+          </>
         )
       }
       close={() => open(null)}
     >
-      {visual && (
+      {simpleHub && <div data-hub-page={part}>{part === -1 && <MomentHub visit={visit} />}</div>}
+      {visual && (!simpleHub || part >= 0) && (
         <div className="flow-studio" hidden={!!q || active || manage}>
-          <FlowSettings initial={section} browse={() => browse(false)} />
+          <FlowSettings initial={Math.max(0, part)} browse={() => browse(false)} />
         </div>
       )}
-      <div className={compact ? 'settings-hub kc-hub' : 'settings-hub'}>
+      <div hidden={!!simpleHub && part !== -2} className={compact ? 'settings-hub kc-hub' : 'settings-hub'}>
         <label className="pref-search">
           <Search size={18} />
           <input

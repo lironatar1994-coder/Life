@@ -1,6 +1,7 @@
 import { exerciseHorizon } from './horizon-ui.mjs'
 import { exerciseAchievements } from './achievement-ui.mjs'
 import { exerciseFlow } from './flow-ui.mjs'
+import { exerciseMoments } from './moments-ui.mjs'
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
@@ -32,6 +33,7 @@ try {
   await exerciseHorizon(browser, 'http://127.0.0.1:' + server.address().port)
   await exerciseAchievements(browser, 'http://127.0.0.1:' + server.address().port)
   await exerciseFlow(browser, 'http://127.0.0.1:' + server.address().port)
+  await exerciseMoments(browser, 'http://127.0.0.1:' + server.address().port)
   await page.goto('http://127.0.0.1:' + server.address().port)
   const cleanTab = (name) => click(name, page.locator('.kc-tabs'))
   const toClassic = async () => {

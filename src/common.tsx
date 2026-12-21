@@ -88,6 +88,7 @@ export type Difficulty = import('../model.ts').Difficulty
 export type Modal =
   | { kind: 'visual'; tab?: 'layout' | 'touch' | 'wins' }
   | { kind: 'feedbackPreview' }
+  | { kind: 'momentOptions' }
   | { kind: 'continueReading'; id: string; day: string }
   | { kind: 'wins'; day: string }
   | { kind: 'moments'; day: string }
@@ -148,6 +149,7 @@ type Session = {
   act: Request
   play: (id: string, countdown?: boolean) => void
   go: (v: View, p?: Period, day?: string) => void
+  rollingReport?: boolean
   anchor: string
   period: Period
   setDate: (k: string, p?: Period) => void
@@ -232,7 +234,10 @@ export function caption(key: string, p: Period) {
   )
 }
 const periods = { day: 'יומי', week: 'שבועי', month: 'חודשי' }
-export function PeriodBar() {
+export function PeriodBar({
+  rollingStart,
+  roll,
+}: { rollingStart?: string; roll?: (on: boolean) => void } = {}) {
   const { anchor, period, today, setDate } = useLife()
   const current = range(anchor, period).includes(today)
   return (
@@ -245,11 +250,19 @@ export function PeriodBar() {
         >
           <ChevronRight />
         </button>
-        <h2>{caption(anchor, period)}</h2>
+        <h2>
+          {rollingStart
+            ? shortDate(rollingStart) + ' – ' + shortDate(anchor > today ? today : anchor)
+            : caption(anchor, period)}
+        </h2>
         <button
           className="icon next"
           aria-label="לתקופה הבאה"
-          onClick={() => setDate(shift(anchor, period, 1))}
+          disabled={!!rollingStart && anchor >= today}
+          onClick={() => {
+            const next = shift(anchor, period, 1)
+            setDate(rollingStart && next > today ? today : next)
+          }}
         >
           <ChevronLeft />
         </button>
@@ -260,11 +273,20 @@ export function PeriodBar() {
         )}
       </div>
       <div className="segments" role="group" aria-label="טווח זמן">
-        {(['day', 'week', 'month'] as const).map((p) => (
-          <button aria-pressed={p === period} key={p} onClick={() => setDate(current ? today : anchor, p)}>
-            {periods[p]}
-          </button>
-        ))}
+        {(['day', 'rolling', 'week', 'month'] as const).map((p) =>
+          p === 'rolling' && !roll ? null : (
+            <button
+              aria-pressed={rollingStart ? p === 'rolling' : p === period}
+              key={p}
+              onClick={() => {
+                roll?.(p === 'rolling')
+                setDate(current ? today : anchor, p === 'rolling' ? 'week' : p)
+              }}
+            >
+              {p === 'rolling' ? '7 ימים' : periods[p]}
+            </button>
+          ),
+        )}
       </div>
     </div>
   )

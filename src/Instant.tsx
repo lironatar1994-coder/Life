@@ -18,7 +18,6 @@ import {
   addDays,
   timed,
   counted,
-  repetitions,
   remaining,
   activeTimer,
   type Account,
@@ -28,6 +27,7 @@ import {
 } from '../model.ts'
 import { Badge, Dialog, useLife, type Modal } from './common'
 import { runTap } from './Shortcuts'
+import { incrementCommand } from './achievementData'
 
 export const addLabels = {
   check: 'סימון ביצוע',
@@ -106,7 +106,15 @@ function matchingActivities(user: Account, action: AddAction | 'menu') {
 }
 
 type ListAction = 'check' | 'play' | 'amount' | 'minutes' | 'menu'
-export function AddButton({ className, children }: { className: string; children: ReactNode }) {
+export function AddButton({
+  className,
+  children,
+  journal = false,
+}: {
+  className: string
+  children: ReactNode
+  journal?: boolean
+}) {
   const { user, open } = useLife()
   const menu = useDropdown()
   const [step, select] = useState<ListAction>('menu')
@@ -114,7 +122,7 @@ export function AddButton({ className, children }: { className: string; children
   const timeout = useRef(0)
   const cancel = () => clearTimeout(timeout.current)
   useEffect(() => cancel, [])
-  const primary = user.prefs?.fastAdd ? user.options?.primary || 'menu' : 'activity'
+  const primary = user.prefs?.fastAdd ? user.options?.primary || 'menu' : journal ? 'note' : 'activity'
   function launch(button: HTMLButtonElement, action: AddAction | 'menu') {
     if (action === 'activity') return open({ kind: 'activity' })
     if (action === 'task' || action === 'note') return open({ kind: 'instant', action })
@@ -133,7 +141,7 @@ export function AddButton({ className, children }: { className: string; children
         type="button"
         className={className}
         aria-label={addLabels[primary]}
-        {...(user.prefs?.fastAdd ? menu.link : {})}
+        {...(user.prefs?.fastAdd || journal ? menu.link : {})}
         onClick={(e) => {
           e.preventDefault()
           if (!held.current || !e.detail) {
@@ -145,14 +153,14 @@ export function AddButton({ className, children }: { className: string; children
         onPointerDown={(e) => {
           held.current = false
           const button = e.currentTarget
-          if (user.prefs?.fastAdd && e.button === 0)
+          if ((user.prefs?.fastAdd || journal) && e.button === 0)
             timeout.current = window.setTimeout(() => hold(button), 500)
         }}
         onPointerUp={cancel}
         onPointerLeave={cancel}
         onPointerCancel={cancel}
         onContextMenu={(e) => {
-          if (user.prefs?.fastAdd) {
+          if (user.prefs?.fastAdd || journal) {
             e.preventDefault()
             hold(e.currentTarget)
           }
@@ -287,22 +295,9 @@ export function Instant({ modal }: { modal: Extract<Modal, { kind: 'instant' }> 
   async function increase(n: number) {
     if (!a || busy) return
     const e = stats.entry(a.id, day)
-    const reps = repetitions(e) + n
     if (!Number.isInteger(n) || n < 1 || n > (quantity ? 999999 : 1440))
       return warn('יש לבחור כמות חיובית בטווח המותר')
-    const cmd = quantity
-      ? { op: 'tick', reps, done: reps >= (a.goal || 1) }
-      : user.prefs?.runs
-        ? { op: 'measurement', ms: n * 60000 }
-        : {
-            op: 'entry',
-            note: e.note,
-            book: e.book,
-            page: e.page,
-            done: e.done,
-            reps: repetitions(e),
-            ms: e.ms + n * 60000,
-          }
+    const cmd = incrementCommand(a, e, n, quantity, user.prefs?.runs)
     if (
       await act(
         { ...cmd, id: a.id, day },

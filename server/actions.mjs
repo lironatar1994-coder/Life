@@ -25,6 +25,8 @@ import {
   displayProfile,
   displayFields,
   quickPrefs,
+  momentLinks,
+  momentViews,
   applyProfile,
   prefGroups,
   defaultLook,
@@ -404,7 +406,15 @@ export function mutate(data, body, now, operationId) {
     }
     case 'choice': {
       const { key, val } = body
-      if (key === 'add')
+      if (key === 'momentLinks')
+        check(
+          Array.isArray(val) &&
+            val.length <= 3 &&
+            new Set(val).size === val.length &&
+            val.every((k) => momentLinks.includes(k)),
+          'אפשר לבחור עד שלושה קיצורים שונים',
+        )
+      else if (key === 'add')
         check(
           Array.isArray(val) &&
             val.length > 0 &&
@@ -516,6 +526,11 @@ export function mutate(data, body, now, operationId) {
         if (body.remove) data.scenes = data.scenes.filter((x) => x !== item)
         else Object.assign(data, applyProfile(data, item.view))
       }
+      return
+    }
+    case 'momentViews': {
+      check(typeof body.enabled === 'boolean')
+      for (const key of momentViews) mutate(data, { op: 'pref', key, val: body.enabled, screen }, now)
       return
     }
     case 'pref': {

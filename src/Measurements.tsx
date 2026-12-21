@@ -128,10 +128,10 @@ export function Measurements({ id, day }: { id: string; day: string }) {
   )
 }
 
-export function Insights() {
+export function Insights({ start }: { start?: string } = {}) {
   const { today, period, anchor } = useLife()
   const [show, expand] = useState(false)
-  const days = range(anchor, period)
+  const days = start ? Array.from({ length: 7 }, (_, i) => addDays(start, i)) : range(anchor, period)
   const [from, begin] = useState(days[0] > today ? today : days[0])
   const [to, end] = useState(days.at(-1)! > today ? today : days.at(-1)!)
   const [id, select] = useState('')

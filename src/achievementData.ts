@@ -1,7 +1,36 @@
-import { addDays, range, remaining, sum, type Entry, type Life, type Stats, type Activity } from '../model.ts'
+import {
+  addDays,
+  range,
+  remaining,
+  sum,
+  counted,
+  repetitions,
+  type Entry,
+  type Life,
+  type Stats,
+  type Activity,
+} from '../model.ts'
 import { nextPage } from './horizon.ts'
 
 export const tint = (a: Pick<Activity, 'color'>) => 'var(--flow-' + a.color + ',var(--' + a.color + '))'
+
+// Journal and manual entry share the same counter goal and measured-run semantics.
+export function incrementCommand(a: Activity, e: Entry, n: number, quantity: boolean, runs?: boolean) {
+  if (quantity) {
+    const reps = repetitions(e) + n
+    return { op: 'tick', reps, done: reps >= (a.goal || 1) }
+  }
+  if (runs) return { op: 'measurement', ms: n * 60000 }
+  return {
+    op: 'entry',
+    reps: repetitions(e),
+    done: e.done,
+    book: e.book,
+    note: e.note,
+    page: e.page,
+    ms: e.ms + n * 60000,
+  }
+}
 
 // Keep one range per day. Extending a bookmark must never turn the bookmark into a page read.
 export function continuation(previous: Entry, current: Entry, sameDay: boolean) {
@@ -14,6 +43,70 @@ export function continuation(previous: Entry, current: Entry, sameDay: boolean) 
     return
   const from = sameDay && pagesRead(previous.page) ? parseInt(previous.page, 10) : start
   return { start, from, book: previous.book }
+}
+
+// Only fixed labels and aggregate numbers are safe to render into a downloadable card.
+export function cardFigures(data: ReturnType<typeof achievements>, stats: Stats, days: string[]) {
+  const figures = [{ kind: 'done', value: data.count, label: data.count === 1 ? 'פעילות' : 'פעילויות' }]
+  if (data.pages)
+    figures.push({ kind: 'pages', value: data.pages, label: data.pages === 1 ? 'עמוד' : 'עמודים' })
+  let cups = 0,
+    km = 0,
+    reps = 0
+  for (const { a } of data.rows)
+    for (const day of days) {
+      const entry = stats.entry(a.id, day)
+      km += entry.km || 0
+      if (counted(a)) {
+        if (a.unit === 'כוסות' || a.unit === 'כוס') cups += repetitions(entry)
+        else reps += repetitions(entry)
+      }
+    }
+  if (cups) figures.push({ kind: 'cups', value: cups, label: cups === 1 ? 'כוס' : 'כוסות' })
+  if (km)
+    figures.push({ kind: 'distance', value: Math.max(0.001, Math.round(km * 1000) / 1000), label: 'ק״מ' })
+  if (reps) figures.push({ kind: 'reps', value: reps, label: reps === 1 ? 'חזרה' : 'חזרות' })
+  if (days.length > 1) {
+    const active = days.filter((d) =>
+      data.rows.some(({ a }) => stats.entry(a.id, d).done || stats.time(a.id, d) > 0),
+    ).length
+    if (active)
+      figures.push({ kind: 'days', value: active, label: active === 1 ? 'יום פעיל' : 'ימים פעילים' })
+  }
+  return figures.slice(0, 3)
+}
+
+export function momentHighlight(user: Life, stats: Stats, days: string[]) {
+  const end = days.at(-1)
+  if (!end) return
+  // Highlight a measurable accomplishment from this period. Count a streak only up to the selected date.
+  const read = achievements(user, stats, days)
+    .rows.filter((row) => row.pages)
+    .sort((a, b) => b.pages - a.pages)[0]
+  if (read) {
+    let n = 0
+    for (let d = end; stats.entry(read.a.id, d).done; d = addDays(d, -1)) n++
+    if (n > 1 && read.a.icon === 'read')
+      return { a: read.a, text: (n === 2 ? 'יומיים' : n + ' ימים') + ' של קריאה ברצף' }
+    return { a: read.a, text: read.pages === 1 ? 'קראת עמוד אחד' : 'קראת ' + read.pages + ' עמודים' }
+  }
+  if (days.length === 1) {
+    const ids = user.activities
+      .filter((a) => stats.entry(a.id, end).done)
+      .map((a) => {
+        let n = 0
+        for (let d = end; stats.entry(a.id, d).done; d = addDays(d, -1)) n++
+        return { a, n }
+      })
+      .sort((a, b) => b.n - a.n)
+    if (ids[0]?.n >= 2)
+      return {
+        a: ids[0].a,
+        text: ids[0].a.name + ' · ' + (ids[0].n === 2 ? 'יומיים' : ids[0].n + ' ימים') + ' ברצף',
+      }
+  }
+  if (user.prefs?.hideDailyTotal) return
+  return highlightFor(user, stats, days)
 }
 
 export function highlightFor(user: Life, stats: Stats, days: string[]) {

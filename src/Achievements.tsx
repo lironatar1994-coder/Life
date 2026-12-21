@@ -9,10 +9,17 @@ import {
   Timer,
   Trophy,
   CalendarDays,
+  CircleCheck,
+  Droplet,
+  Footprints,
+  Repeat,
+  ChartPie,
+  CheckCheck,
 } from 'lucide-react'
 import {
   addDays,
   boardRows,
+  remaining,
   clock,
   horizonOn,
   flowOn,
@@ -23,8 +30,8 @@ import {
 import { useLife, Dialog, fullDate, readableTime, shortDate, Badge } from './common'
 import { useTheme } from './Appearance'
 import { HorizonScene } from './HorizonScene'
-import { achievements, entryFact, weekFacts, tint } from './achievementData'
-import { saveMoments } from './summaryImage'
+import { achievements, entryFact, weekFacts, tint, cardFigures, momentHighlight } from './achievementData'
+import { saveMoments, saveCard } from './summaryImage'
 import { dayProgress } from './horizon'
 
 export const momentsOn = (p?: Preferences) => horizonOn(p) && !p?.plainDay && !p?.hideDayProgress && !p?.bare
@@ -96,7 +103,190 @@ export function WinTotals({ data }: { data: ReturnType<typeof achievements> }) {
   )
 }
 
+const cardIcons: Record<string, typeof Check> = {
+  done: CircleCheck,
+  pages: BookOpen,
+  cups: Droplet,
+  distance: Footprints,
+  reps: Repeat,
+  days: CalendarDays,
+}
+
+function Postcard({ days, week = false, details }: { days: string[]; week?: boolean; details: () => void }) {
+  const { user, stats, plan, open, go } = useLife()
+  const scoped = plan ? { ...user, activities: boardRows(user, plan) } : user
+  const data = achievements(scoped, stats, days)
+  const end = days[days.length - 1]
+  const [saving, save] = useState(false)
+  const [error, tell] = useState('')
+  const art = useRef<HTMLDivElement>(null)
+  const time = !!data.ms && !user.prefs?.hideDailyTotal
+  const metrics = cardFigures(data, stats, days).filter((f) => f.value > 0)
+  const main = metrics[0]
+  const score = time ? compactTime(data.ms, user.prefs?.preciseTotal) : main ? String(main.value) : ''
+  const caption = time
+    ? 'זמן שהקדשתי לעצמי'
+    : !main
+      ? week
+        ? 'השבוע שלי'
+        : 'היום שלי'
+      : main.kind !== 'done'
+        ? main.label
+        : data.count === 1
+          ? 'פעילות שהשלמתי'
+          : 'פעילויות שהשלמתי'
+  const figures = time ? metrics : metrics.slice(1)
+  const date = week ? shortDate(days[0]) + ' – ' + shortDate(end) : fullDate(end)
+  const best = momentHighlight(scoped, stats, days)
+  const item = best?.a
+  const record = item && stats.entry(item.id, end)
+  const amount = record?.page?.match(/(\d+)\s*$/)?.[1]
+  const rate =
+    data.count / Math.max(1, data.count + days.reduce((v, d) => v + remaining(scoped, d).length, 0))
+  async function download() {
+    if (!art.current || saving) return
+    save(true)
+    tell('')
+    try {
+      await saveCard(art.current, (week ? 'week-' : 'day-') + days[0], date, score, caption, figures)
+    } catch {
+      tell('שמירת הגלויה נכשלה. אפשר לנסות שוב.')
+    } finally {
+      save(false)
+    }
+  }
+  return (
+    <div className="post-content">
+      <div className="post-art" ref={art}>
+        <div className="post-picture flow-scene">
+          <WinScene count={data.count} rate={rate} />
+          <span>{date}</span>
+          <strong dir="ltr" data-precise={score.length > 5}>
+            {score}
+          </strong>
+          <b>{caption}</b>
+        </div>
+        {figures.length > 0 && (
+          <div className="post-figures">
+            {figures.map(({ kind, value, label }) => {
+              const Icon = cardIcons[kind]
+              return (
+                <div key={kind} data-figure={kind}>
+                  <Icon size={21} />
+                  <b>{value}</b>
+                  <small>{label}</small>
+                </div>
+              )
+            })}
+          </div>
+        )}
+      </div>
+      {best && item && (
+        <button
+          className="post-best"
+          onClick={() =>
+            open(week ? { kind: 'history', id: item.id } : { kind: 'entry', id: item.id, day: end })
+          }
+        >
+          <Badge item={item} />
+          <span>
+            <b>{best.text}</b>
+            {!week && amount && (
+              <small>
+                {record?.book || item.name} · הגעת לעמוד {amount}
+              </small>
+            )}
+          </span>
+          <ChevronLeft size={16} />
+        </button>
+      )}
+      <div className="post-links">
+        <button onClick={details}>
+          <CheckCheck size={18} />
+          כל ההישגים
+          <ChevronLeft size={15} />
+        </button>
+        <button
+          onClick={() => {
+            open(null)
+            go('stats', week ? 'week' : 'day', end)
+          }}
+        >
+          <ChartPie size={17} />
+          {time ? 'חלוקת הזמן' : 'כל הנתונים'}
+          <ChevronLeft size={15} />
+        </button>
+      </div>
+      {time || main ? (
+        <>
+          <button className="primary" disabled={saving} onClick={download}>
+            <Download size={18} />
+            {saving ? 'מכין גלויה…' : 'שמירת הגלויה'}
+          </button>
+          <small role="status">{error || 'בגלויה נשמרים רק הנוף, התאריך והמספרים'}</small>
+        </>
+      ) : (
+        <small>ההישג הראשון יופיע כאן</small>
+      )}
+      {!week && !user.prefs?.hideMoments && (
+        <button className="post-week" onClick={() => open({ kind: 'moments', day: end })}>
+          <CalendarDays size={17} />
+          הרגעים שלי השבוע
+          <ChevronLeft size={14} />
+        </button>
+      )}
+    </div>
+  )
+}
+
+function CardNav({
+  day,
+  week = false,
+  change,
+}: {
+  day: string
+  week?: boolean
+  change: (d: string) => void
+}) {
+  const { today } = useLife()
+  const delta = week ? 7 : 1
+  return (
+    <>
+      <button
+        className="icon"
+        aria-label={week ? 'שבוע קודם' : 'יום קודם'}
+        disabled={day <= '1900-01-07'}
+        onClick={() => change(addDays(day, -delta))}
+      >
+        <ChevronRight size={18} />
+      </button>
+      <button
+        className="icon"
+        aria-label={week ? 'שבוע הבא' : 'יום הבא'}
+        disabled={day >= (week ? weekStart(today) : today)}
+        onClick={() => change(addDays(day, delta))}
+      >
+        <ChevronLeft size={18} />
+      </button>
+    </>
+  )
+}
 export function DailyWins({ day }: { day: string }) {
+  const { user, open, today } = useLife()
+  const [full, expand] = useState(false)
+  const cards = flowOn(user.prefs) && user.prefs?.dayCards && momentsOn(user.prefs) && day <= today
+  if (!cards || full) return <DailyDetails day={day} back={cards ? () => expand(false) : undefined} />
+  return (
+    <Dialog
+      title="רגעי היום"
+      close={() => open(null)}
+      actions={<CardNav day={day} change={(d) => open({ kind: 'wins', day: d })} />}
+    >
+      <Postcard key={day} days={[day]} details={() => expand(true)} />
+    </Dialog>
+  )
+}
+function DailyDetails({ day, back }: { day: string; back?: () => void }) {
   const { user, open, stats, plan, go, today } = useLife()
   const activities = plan ? boardRows(user, plan) : user.activities
   const data = achievements({ ...user, activities }, stats, [day])
@@ -111,7 +301,7 @@ export function DailyWins({ day }: { day: string }) {
   const read = data.rows.filter((r) => r.pages).sort((a, b) => b.pages - a.pages)[0]
   const title = day === today ? 'מה עשיתי היום' : 'סיכום היום'
   return (
-    <Dialog title={title} close={() => open(null)}>
+    <Dialog title={title} close={back || (() => open(null))}>
       <div className="daily-wins" data-flow={flow || undefined}>
         {flow && week ? (
           <div className="flow-scene flow-recap">
@@ -246,6 +436,7 @@ export function WeekMoments({ day }: { day: string }) {
   const { user, stats, open, today, plan } = useLife()
   const { wallpaper, intensity, reduced } = useTheme()
   const [start, setStart] = useState(() => weekStart(day > today ? today : day))
+  const [full, expand] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, tell] = useState('')
   const art = useRef<HTMLDivElement>(null)
@@ -307,8 +498,27 @@ export function WeekMoments({ day }: { day: string }) {
       setSaving(false)
     }
   }
+  const cards = flowOn(user.prefs) && user.prefs?.dayCards && !user.prefs.hideDayProgress
+  if (cards && !full)
+    return (
+      <Dialog
+        title="רגעי השבוע"
+        close={() => open(null)}
+        actions={<CardNav week day={start} change={setStart} />}
+      >
+        <Postcard key={start} days={days} week details={() => expand(true)} />
+        <div className="post-days">
+          {shortDays.map((label, i) => (
+            <button key={label} disabled={!days[i]} onClick={() => open({ kind: 'wins', day: days[i] })}>
+              {label}
+              <b>{bars[i] ?? ''}</b>
+            </button>
+          ))}
+        </div>
+      </Dialog>
+    )
   return (
-    <Dialog title="הרגעים שלי השבוע" close={() => open(null)}>
+    <Dialog title="הרגעים שלי השבוע" close={() => (cards ? expand(false) : open(null))}>
       <div className="moments">
         <div className="summary-nav">
           <button

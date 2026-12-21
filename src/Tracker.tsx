@@ -22,7 +22,7 @@ import { ActivityPicker } from './ActivityPicker'
 import { Mission } from './Journey'
 import { enabled, activeBusy, lightDone } from './quests'
 import { recentBook, nextPage } from './horizon'
-import { tint } from './achievementData'
+import { tint, continuation, pagesRead } from './achievementData'
 import { TodayTool, recommendation } from './Today'
 import { runTap, Shortcuts } from './Shortcuts'
 import { useDropdown } from './Dropdown'
@@ -700,7 +700,11 @@ function ActivityName({
     [
       e.km ? e.km + ' ק״מ' : '',
       e.book,
-      pageLabel(e.page),
+      simple && dayView && flowOn(user.prefs) && user.prefs?.journalSteps && pagesRead(e.page)
+        ? pagesRead(e.page) === 1
+          ? 'עמוד אחד'
+          : pagesRead(e.page) + ' עמודים'
+        : pageLabel(e.page),
       simple && (e.book || e.page) && !user.prefs?.bookNotes ? '' : e.note,
     ]
       .filter(Boolean)
@@ -746,9 +750,21 @@ function ActivityName({
         }}
         disabled={k > today}
         title={'פרטי הפעילות · ' + a.name}
-        onClick={(e) => {
-          if (!held.current || !e.detail)
+        onClick={(event) => {
+          if (!held.current || !event.detail) {
+            if (
+              !active &&
+              simple &&
+              dayView &&
+              k === today &&
+              flowOn(user.prefs) &&
+              user.prefs?.journalSteps &&
+              !a.archived &&
+              continuation(e, e, true)
+            )
+              return open({ kind: 'continueReading', id: a.id, day: k })
             open(active ? { kind: 'fullWatch' } : { kind: 'entry', id: a.id, day: k })
+          }
         }}
       >
         {(!simple || user.prefs?.showActivityIcons) && <Badge item={a} />}
@@ -1252,7 +1268,21 @@ export function Grid({ simple = false, pendingOnly }: { simple?: boolean; pendin
                 const { count, done } = stats.progress(d)
                 return (
                   <td key={d} className={week ? getClass(d) : ''}>
-                    {d <= today && count > 0 ? (
+                    {simple &&
+                    week &&
+                    flowOn(p) &&
+                    p.compactBoard &&
+                    !p.hideDayProgress &&
+                    d <= today &&
+                    count > 0 ? (
+                      <button
+                        className="moment-day"
+                        onClick={() => open({ kind: 'wins', day: d })}
+                        aria-label={'סיכום ' + fullDate(d) + ' · ' + done + ' השלמות'}
+                      >
+                        <b>{done}</b>
+                      </button>
+                    ) : d <= today && count > 0 ? (
                       <div className="complete">
                         <b dir="ltr" data-long={count >= 10 ? true : undefined}>
                           {done}
@@ -1319,7 +1349,7 @@ export function Grid({ simple = false, pendingOnly }: { simple?: boolean; pendin
   )
 }
 export function Month() {
-  const { user, anchor, stats, today, setDate } = useLife()
+  const { user, anchor, stats, today, setDate, open } = useLife()
   const [chosen, pick] = useState(anchor)
   const simple = !user.prefs?.classicView && !user.prefs?.monthTimes
   const days = range(anchor, 'month')
@@ -1389,7 +1419,11 @@ export function Month() {
       })}
       {heat && selected <= today && (
         <div className="flow-day-detail">
-          <button onClick={() => setDate(selected, 'day')}>
+          <button
+            onClick={() =>
+              user.prefs?.compactBoard ? open({ kind: 'wins', day: selected }) : setDate(selected, 'day')
+            }
+          >
             <b>{dateOf(selected).toLocaleDateString('he-IL', { day: 'numeric', month: 'long' })}</b>
             <span>
               {hits === 1 ? 'השלמה אחת' : hits + ' השלמות'}

@@ -1,6 +1,6 @@
 // Snapshot the actual SVG, including the selected palette and progress.
 // Only the artwork and explicit facts below are exported, never the user's notes.
-function stillFrame(svg: SVGSVGElement) {
+function stillFrame(svg: SVGSVGElement, width = 1200, height = 558) {
   const copy = svg.cloneNode(true) as SVGSVGElement
   const originals = [svg, ...svg.querySelectorAll('*')]
   const targets = [copy, ...copy.querySelectorAll<SVGElement>('*')]
@@ -12,6 +12,8 @@ function stillFrame(svg: SVGSVGElement) {
       'fill',
       'stroke',
       'stroke-width',
+      'stroke-linecap',
+      'stroke-linejoin',
       'opacity',
       'stop-color',
       'stop-opacity',
@@ -28,8 +30,8 @@ function stillFrame(svg: SVGSVGElement) {
     }
     target.removeAttribute('class')
   }
-  copy.setAttribute('width', '1200')
-  copy.setAttribute('height', '558')
+  copy.setAttribute('width', String(width))
+  copy.setAttribute('height', String(height))
   return new Blob([new XMLSerializer().serializeToString(copy)], { type: 'image/svg+xml;charset=utf-8' })
 }
 
@@ -74,12 +76,96 @@ export async function saveMoments(root: HTMLElement, facts: string[], span: stri
   line(span, 47, 14, 'sub', 480)
   facts.forEach((s, i) => line(s, 94 + i * 38, i ? 17 : 24, i ? 'title' : 'button'))
   line('קצב', 108 + facts.length * 38, 15, 'sub')
+  await download(canvas, 'Ketzev-' + key)
+}
+
+async function download(canvas: HTMLCanvasElement, key: string) {
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'))
   if (!blob) throw new Error('canvas')
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
-  a.download = 'Ketzev-' + key + '.png'
+  a.download = key + '.png'
   a.click()
   setTimeout(() => URL.revokeObjectURL(url), 30000)
+}
+
+export async function saveCard(
+  root: HTMLElement,
+  key: string,
+  date: string,
+  score: string,
+  caption: string,
+  figures: ReturnType<typeof import('./achievementData').cardFigures>,
+) {
+  await document.fonts.ready
+  const canvas = document.createElement('canvas')
+  canvas.width = 1080
+  canvas.height = figures.length ? 1080 : 700
+  const ctx = canvas.getContext('2d')!
+  const style = getComputedStyle(root)
+  const tone = (key: string) => style.getPropertyValue('--tone-' + key).trim()
+  ctx.fillStyle = tone('paper')
+  ctx.fillRect(0, 0, 1080, 1080)
+  async function draw(svg: SVGSVGElement, x: number, y: number, w: number, h: number) {
+    const url = URL.createObjectURL(stillFrame(svg, w, h))
+    try {
+      const image = new Image()
+      image.src = url
+      await image.decode()
+      ctx.drawImage(image, x, y, w, h)
+    } finally {
+      URL.revokeObjectURL(url)
+    }
+  }
+  const scene = root.querySelector<SVGSVGElement>('.coast')
+  const glyphs = root.querySelectorAll<SVGSVGElement>('.post-figures svg')
+  ctx.fillStyle = tone('button')
+  ctx.fillRect(0, 0, 1080, 700)
+  if (scene) {
+    ctx.globalAlpha = Number(getComputedStyle(scene.parentElement!).opacity)
+    await draw(scene, 0, 0, 1080, 700)
+    ctx.globalAlpha = 1
+  }
+  const fade = ctx.createRadialGradient(977, 143, 40, 977, 143, 750)
+  fade.addColorStop(0, '#0b1c3dd9')
+  fade.addColorStop(0.56, '#0b1c3d94')
+  fade.addColorStop(1, '#0b1c3d00')
+  ctx.fillStyle = fade
+  ctx.fillRect(0, 0, 1080, 700)
+  const line = (
+    text: string,
+    x: number,
+    y: number,
+    weight: number,
+    size: number,
+    color: string,
+    w: number,
+  ) => {
+    ctx.font = weight + ' ' + size + 'px "DM Sans Variable","Rubik Variable","Heebo Variable",sans-serif'
+    ctx.fillStyle = color
+    ctx.fillText(text, x, y, w)
+  }
+  ctx.direction = 'rtl'
+  ctx.textAlign = 'right'
+  line(date, 1010, 97, 500, 44, 'white', 930)
+  ctx.direction = 'ltr'
+  line(score, 1010, 258, 720, 160, '#ffdc96', 845)
+  ctx.direction = 'rtl'
+  line(caption, 1010, 333, 600, 52, 'white', 850)
+  ctx.textAlign = 'center'
+  const step = 1080 / Math.max(1, figures.length)
+  for (const [i, f] of figures.entries()) {
+    const x = 1080 - step * (i + 0.5)
+    if (glyphs[i]) await draw(glyphs[i], x - 31, 752, 62, 62)
+    line(String(f.value), x, 932, 680, 96, tone('title'), step - 28)
+    line(f.label, x, 1003, 490, 46, tone('sub'), step - 20)
+    if (i) {
+      ctx.fillStyle = tone('sub')
+      ctx.globalAlpha = 0.15
+      ctx.fillRect(x + step / 2, 765, 3, 240)
+      ctx.globalAlpha = 1
+    }
+  }
+  await download(canvas, 'Ketzev-' + key)
 }

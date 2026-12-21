@@ -47,6 +47,7 @@ import './personalize.css'
 import './living.css'
 import './achievements.css'
 import './flow.css'
+import './moments.css'
 import { AddButton, YesterdayHint } from './Instant'
 import { initialPeriod } from './Preferences'
 import { prepareFeedback, feedback, useCheckMotion } from './feedback'
@@ -100,6 +101,7 @@ function App() {
   const [now, setNow] = useState(Date.now())
   const [view, setView] = useState<View>('track')
   const [period, setPeriod] = useState<Period>('week')
+  const [rollingReport, setRollingReport] = useState(false)
   const [anchor, setAnchor] = useState('')
   const [gain, showGain] = useState<Gain | null>(null)
   useEffect(() => {
@@ -176,7 +178,14 @@ function App() {
             ? {
                 kind: 'settings',
                 search,
-                section: Number(root?.querySelector<HTMLElement>('.flow-editor')?.dataset.section || 0),
+                section:
+                  next.kind === 'momentOptions'
+                    ? -1
+                    : Number(
+                        root?.querySelector<HTMLElement>('.flow-editor')?.dataset.section ??
+                          root?.querySelector<HTMLElement>('[data-hub-page]')?.dataset.hubPage ??
+                          -1,
+                      ),
               }
             : modal.kind === 'visual'
               ? {
@@ -588,11 +597,12 @@ function App() {
       if (remember && user?.prefs?.start === 'last') localStorage.setItem('life-view-' + user.uid, p)
     }
   }
-  function go(v: View, p: Period = v === 'track' ? initialPeriod(user) : 'week', day: string = today) {
+  function go(v: View, p?: Period, day: string = today) {
     if (!user?.prefs?.classicView && !notice?.error && !notice?.undo) toast(null)
     setBuild(null)
     setView(v)
-    setDate(day, p, v === 'track')
+    setRollingReport(v === 'stats' && !p)
+    setDate(day, p ?? (v === 'track' ? initialPeriod(user) : 'week'), v === 'track')
   }
   const live = user.timer ? partsAt(user.timer, now) : {}
   const stats = statsFor(user, live, now)
@@ -684,6 +694,7 @@ function App() {
         busy,
         today,
         go,
+        rollingReport,
         period,
         anchor: anchor || today,
         setDate,

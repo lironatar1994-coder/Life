@@ -1,6 +1,6 @@
 import { useEffect, useId, useState, type CSSProperties } from 'react'
 import { Pause, Play } from 'lucide-react'
-import { horizonOn, optionValues, type looks } from '../model.ts'
+import { horizonOn, flowOn, optionValues, type looks } from '../model.ts'
 import { useTheme } from './Appearance'
 import { useLife } from './common'
 import { displayLabels, displayOptions } from './displayText'
@@ -145,7 +145,12 @@ export function HorizonScene({
       clearInterval(interval)
     }
   }, [auto, demo])
-  const sky = auto ? skyAt(hour ?? clock, dark, name) : null
+  const rich = !!user.prefs?.momentLight && flowOn(user.prefs)
+  const sky = auto ? skyAt(hour ?? clock, dark, name, rich) : null
+  const twilight =
+    auto && rich
+      ? Math.max(0, 1 - Math.min(Math.abs((hour ?? clock) - 18.5), Math.abs((hour ?? clock) - 6.5)) / 2)
+      : 0
   const stars = sky?.stars ?? (lighting === 'night' ? 1 : 0)
   const moon = Math.max(0, (stars - 0.22) / 0.78)
   const sailPeriod = dynamic ? 11 : 16
@@ -169,7 +174,7 @@ export function HorizonScene({
       className="hz-scene"
       aria-hidden="true"
       data-phase={light}
-      data-night={(stars >= 0.6 && intensity >= 46) || undefined}
+      data-night={((stars >= 0.6 || twilight > 0.44) && intensity >= 46) || undefined}
       data-dark={dark}
       {...playback}
       data-land={name}
@@ -219,6 +224,19 @@ export function HorizonScene({
           </linearGradient>
         </defs>
         <rect width="400" height="155" fill={url('sky')} />
+        {rich && stars > 0 && (
+          <g fill="#e6f4ff" opacity={stars * 0.84}>
+            {Array.from({ length: 49 }, (_, i) => (
+              <circle
+                key={i}
+                cx={(i * 93.2 + i * i * 3.17) % 400}
+                cy={(i * 43.7 + i * i * 7.1) % 82}
+                r={i % 8 === 0 ? 1 : 0.57}
+                opacity={0.28 + (i % 5) * 0.17}
+              />
+            ))}
+          </g>
+        )}
         {name !== 'orbit' && (
           <g
             className="hz-rise"
@@ -229,7 +247,11 @@ export function HorizonScene({
               opacity={Math.max(0, 1 - 2.4 * stars)}
               style={{
                 transform:
-                  'translate(' + (sky?.x ?? 0) + 'px,' + (name === 'dunes' ? 0 : (sky?.y ?? 0)) + 'px)',
+                  'translate(' +
+                  ((sky?.x ?? 0) - twilight * 61) +
+                  'px,' +
+                  (name === 'dunes' ? 0 : (sky?.y ?? 0) - twilight * 23) +
+                  'px)',
               }}
             >
               <ellipse cx="136" cy="99" rx="104" ry="80" fill={url('glow')} />
@@ -315,10 +337,10 @@ export function HorizonScene({
                 {Array.from({ length: Math.min(24, lights) }, (_, i) => {
                   const row = Math.floor(i / 6)
                   const x = 362 - (i % 6) * 19 - row * 5
-                  const y = 133 + row * 12 + Math.sin(i) * 2
+                  const y = (rich ? 141 : 133) + row * 12 + Math.sin(i) * (rich ? 4 : 2)
                   return (
                     <g key={i} transform={'translate(' + x + ' ' + y + ')'}>
-                      <circle r="9" fill={url('light-marker')} />
+                      <circle r={rich ? 11 : 9} fill={url('light-marker')} />
                       <circle r="2.25" fill="#fff9da" stroke="#fbb656" strokeWidth=".45" />
                       <path d="M-2 5h4m-3 3h2" stroke="#ffdc80" strokeLinecap="round" />
                     </g>

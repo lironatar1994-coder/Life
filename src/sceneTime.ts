@@ -138,14 +138,53 @@ const stops = [
   [24, 'night', 1, 0.08, 0, -22],
 ] as const
 
-export function skyAt(hour: number, dark: boolean, place?: Place | 'none') {
+const luminousSkies = {
+  ...skies,
+  dawn: [
+    '#415995',
+    '#ffb8a4',
+    '#c4a4ba',
+    '#605b87',
+    '#edb6ab',
+    '#90788e',
+    '#515379',
+    '#232947',
+    '#ffdc98',
+    '#fff1c2',
+  ],
+  dusk: [
+    '#182b5c',
+    '#dfa09a',
+    '#a58196',
+    '#625d85',
+    '#9a849e',
+    '#6c678a',
+    '#3a416d',
+    '#182747',
+    '#ffd494',
+    '#ffe9ac',
+  ],
+  night: [
+    '#091b3c',
+    '#285384',
+    '#29547c',
+    '#162f50',
+    '#416687',
+    '#315475',
+    '#173958',
+    '#0a203c',
+    '#efc396',
+    '#fff1cc',
+  ],
+}
+export function skyAt(hour: number, dark: boolean, place?: Place | 'none', rich = false) {
   const n = stops.findIndex(([h]) => h > hour % 24)
   const from = stops[n - 1],
     to = stops[n]
   const t = ((hour % 24) - from[0]) / (to[0] - from[0])
   const blend = t * t * (3 - 2 * t)
   const mix = (i: 2 | 3 | 4 | 5) => from[i] + blend * (to[i] - from[i])
-  const palette = dark ? darkSkies : skies
+  const palette = dark ? darkSkies : rich ? luminousSkies : skies
   const colors = Object.fromEntries(
     hues.map((key, i) => {
       const a = palette[from[1]][i],

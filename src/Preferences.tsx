@@ -49,6 +49,12 @@ const titles = {
 }
 export const names: Record<SwitchKey, string> = {
   plainFlow: 'תצוגת אופק קודמת',
+  momentLight: 'נוף מואר ומשוב עדין',
+  dayCards: 'גלויות יומיות ושבועיות',
+  compactBoard: 'טבלה קומפקטית עם סיכום יומי',
+  journalSteps: 'תוספות מהירות ביומן',
+  inlineCharts: 'גרף וטבעת במקום אחד',
+  momentHub: 'קיצורים אישיים בהגדרות',
   plainColors: 'סימונים בצבע אחיד',
   plainHub: 'תפריט הגדרות רגיל',
   plainRing: 'נתונים ללא טבעת',
@@ -220,6 +226,8 @@ export function initialPeriod(user: Account | null | undefined): Period {
 export function visualClasses(p?: Preferences) {
   return [
     horizonOn(p) && !p?.plainFlow && 'flow',
+    p?.momentLight && 'moment-light',
+    p?.compactBoard && 'moment-board',
     !p?.plainColors && 'activity-colors',
     p?.quietMarks && 'quiet-marks',
     p?.plusRight && 'plus-right',

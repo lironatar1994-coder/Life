@@ -1,5 +1,5 @@
 import { WeeklyCoach } from './HorizonTools'
-import { ActivityRing, BookCard } from './FlowReports'
+import { ActivityRing, BookCard, JournalSteps } from './FlowReports'
 import { WinTotals } from './Achievements'
 import { achievements, pagesRead } from './achievementData'
 import { ActivityFilter } from './ActivityPicker'
@@ -24,7 +24,7 @@ import {
 import { Badge, readableTime, fullDate, PeriodBar, useLife } from './common'
 
 export function Reports() {
-  const { user, today, stats, period, anchor, setDate, open } = useLife()
+  const { user, today, stats, period, anchor, setDate, open, rollingReport } = useLife()
   const rhythm = !user.prefs?.classicView && !user.prefs?.previousLook
   const days = range(anchor, period)
   const [mode, setMode] = useState((user.layout ?? defaultLayout).graph)
@@ -38,6 +38,12 @@ export function Reports() {
     !user.prefs?.hideDayProgress &&
     !user.prefs?.hideDailyTotal
   const progressMode = mode === 'progress'
+  const inline = ring && !!user.prefs?.inlineCharts
+  const [rolling, roll] = useState(!!rollingReport)
+  const rollingStart =
+    inline && !expanded && rolling && period === 'week'
+      ? addDays(anchor > today ? today : anchor, -6)
+      : undefined
   const totals = days.map(stats.total)
   const total = sum(totals)
   const progress = days.map(stats.progress)
@@ -70,17 +76,35 @@ export function Reports() {
   const [focus, highlight] = useState('')
   const detailGrid = useRef<HTMLDivElement>(null)
   return (
-    <section className="panel reports">
-      <PeriodBar />
-      {user.prefs?.insights && <Insights key={period + anchor} />}
-      {ring && (
+    <section className="panel reports" data-inline={inline || undefined}>
+      <PeriodBar rollingStart={rollingStart} roll={inline && !expanded ? roll : undefined} />
+      {user.prefs?.insights && <Insights key={period + anchor + rollingStart} start={rollingStart} />}
+      {ring && (!inline || !expanded) && (
         <ActivityRing
-          key={period + anchor}
+          key={inline ? 'inline' : period + anchor}
+          rollingStart={rollingStart}
+          selectWeek={(day) => {
+            roll(false)
+            setDate(day, 'week')
+          }}
           initialCount={progressMode}
           change={(n) => setMode(n ? 'progress' : 'time')}
         />
       )}
-      {ring && !expanded && (
+      {inline && (
+        <button
+          className="flow-chart"
+          aria-expanded={expanded}
+          onClick={() => {
+            setExpanded(!expanded)
+            requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: 'instant' }))
+          }}
+        >
+          {expanded ? 'חזרה לתרשים' : 'דוח מפורט לפי תקופה'}
+          <ChevronLeft size={15} />
+        </button>
+      )}
+      {ring && !inline && !expanded && (
         <button
           className="flow-chart"
           onClick={() => {
@@ -146,7 +170,7 @@ export function Reports() {
               <CheckCheck size={19} />
               הושלמו {completed} מתוך {overall} פעילויות
             </p>
-            {horizon && (
+            {horizon && !inline && (
               <button
                 className="hz-chart-toggle"
                 aria-expanded={expanded}
@@ -473,10 +497,11 @@ export function Journal() {
                 </span>
                 <ChevronLeft />
               </button>
+              {cards && user.prefs?.journalSteps && day === today && <JournalSteps a={a} e={e} />}
             </Fragment>
           )
         })}
-      {cards && !search && !filter && (
+      {cards && !search && !filter && (!user.prefs?.journalSteps || user.prefs.fastAdd) && (
         <button className="flow-chart" onClick={() => open({ kind: 'instant', action: 'note' })}>
           + הערה חדשה
         </button>

@@ -429,6 +429,7 @@ function TableHeader({ pending, toggle }: { pending?: boolean; toggle: () => voi
   const periodTime = sum(days.map(stats.total))
   const periodDone = sum(days.map((k) => stats.progress(k).done))
   const landscape = showPeriod && flowOn(user.prefs) && !user.prefs?.plainCalendar
+  const compactSummary = landscape && user.prefs?.compactBoard
   const calendar = useDropdown()
   const { done, count } = horizon ? dayProgress(user, stats, anchor) : stats.progress(anchor)
   const left = period === 'day' && pending !== undefined ? remaining(user, anchor).length : 0
@@ -527,14 +528,16 @@ function TableHeader({ pending, toggle }: { pending?: boolean; toggle: () => voi
       </div>
       {showPeriod && (periodDone > 0 || (periodTime > 0 && !user.prefs?.hideDailyTotal)) && (
         <button
-          className={landscape ? 'win-period flow-scene' : 'win-period'}
+          className={
+            compactSummary ? 'win-period moment-summary' : landscape ? 'win-period flow-scene' : 'win-period'
+          }
           onClick={() =>
             period === 'week' && !user.prefs?.hideMoments
               ? open({ kind: 'moments', day: anchor })
               : go('stats', period, anchor)
           }
         >
-          {landscape && (
+          {landscape && !compactSummary && (
             <WinScene
               studio={false}
               count={periodDone}
@@ -543,13 +546,14 @@ function TableHeader({ pending, toggle }: { pending?: boolean; toggle: () => voi
           )}
           <strong>
             {!periodDone ? 'זמן שהשקעת' : periodDone === 1 ? 'השלמה אחת' : periodDone + ' השלמות'}{' '}
-            {days.includes(today)
-              ? period === 'week'
-                ? 'השבוע'
-                : 'החודש'
-              : period === 'week'
-                ? 'בשבוע הזה'
-                : 'בחודש הזה'}
+            {!compactSummary &&
+              (days.includes(today)
+                ? period === 'week'
+                  ? 'השבוע'
+                  : 'החודש'
+                : period === 'week'
+                  ? 'בשבוע הזה'
+                  : 'בחודש הזה')}
           </strong>
           {periodTime > 0 && !user.prefs?.hideDailyTotal && (
             <small>
@@ -562,7 +566,7 @@ function TableHeader({ pending, toggle }: { pending?: boolean; toggle: () => voi
               ) : (
                 readableTime(periodTime).replace('דק׳', 'דקות')
               )}{' '}
-              של פעילות
+              {!compactSummary && 'של פעילות'}
             </small>
           )}
           <ChevronLeft size={17} />
@@ -712,6 +716,7 @@ export function CleanHome({ view, scope, build, cancel, success }: Props) {
   }, [clockRow])
   const hasWatch = view === 'track' && !build && ['timer', 'countdown'].includes(visibleTool(user))
   const tab = view === 'track' ? (period === 'day' && !build ? 'today' : 'week') : view
+  const plusNote = view === 'journal' && flowOn(user.prefs) && user.prefs?.journalSteps && !user.prefs.fastAdd
   const scrolls = useRef<Record<string, number>>({})
   function navigate(which: (typeof homeTabs)[number][0]) {
     const save = user.prefs?.keepScroll && !build
@@ -773,9 +778,9 @@ export function CleanHome({ view, scope, build, cancel, success }: Props) {
             </button>
           ))}
         </div>
-        <AddButton className="kc-add">
+        <AddButton className="kc-add" journal={plusNote}>
           <Plus size={26} />
-          <span>{user.prefs?.fastAdd ? 'הוספה' : 'הוספת פעילות'}</span>
+          <span>{plusNote ? 'הערה חדשה' : user.prefs?.fastAdd ? 'הוספה' : 'הוספת פעילות'}</span>
         </AddButton>
         <Guest />
         <Profile />

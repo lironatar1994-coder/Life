@@ -103,7 +103,18 @@ export const optionValues = {
   motion: ['system', 'soft', 'reduce'],
   messages: ['all', 'useful', 'quiet'],
 } as const
+export const momentViews = [
+  'momentLight',
+  'dayCards',
+  'compactBoard',
+  'journalSteps',
+  'inlineCharts',
+  'momentHub',
+] as const
+export const momentLinks = ['land', 'reward', 'time', 'activities', 'rows', 'navigation'] as const
+export type MomentLink = (typeof momentLinks)[number]
 export const switches = [
+  ...momentViews,
   'plainFlow',
   'plainColors',
   'plainHub',
@@ -453,6 +464,7 @@ export const quickPrefs = [
 ] as const
 export type QuickPref = (typeof quickPrefs)[number]
 export type Settings = {
+  momentLinks?: MomentLink[]
   quickPrefs?: QuickPref[]
   add?: AddAction[]
   primary?: AddAction | 'menu'
@@ -466,6 +478,7 @@ export type Settings = {
 }
 export const prefGroups = {
   home: [
+    ...momentViews,
     'plainFlow',
     'plainColors',
     'plainHub',

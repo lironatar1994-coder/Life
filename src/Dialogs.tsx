@@ -1147,6 +1147,7 @@ function History({ id, close }: { id: string; close: Close }) {
 import { VisualSettings, TrackingTrial } from './VisualSettings'
 import { ContinueReading } from './FlowReports'
 import { FeedbackPreview } from './FlowSettings'
+import { MomentOptions } from './MomentSettings'
 import { DailyWins, WeekMoments } from './Achievements'
 
 export function Dialogs({ modal: m }: { modal: Modal }) {
@@ -1154,6 +1155,7 @@ export function Dialogs({ modal: m }: { modal: Modal }) {
   const close = () => open(null)
   if (m.kind === 'visual') return <VisualSettings initial={m.tab} />
   if (m.kind === 'feedbackPreview') return <FeedbackPreview />
+  if (m.kind === 'momentOptions') return <MomentOptions />
   if (m.kind === 'continueReading') return <ContinueReading id={m.id} day={m.day} />
   if (m.kind === 'wins') return <DailyWins day={m.day} />
   if (m.kind === 'moments') return <WeekMoments day={m.day} />
