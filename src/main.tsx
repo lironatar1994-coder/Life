@@ -46,6 +46,7 @@ import './typography.css'
 import './personalize.css'
 import './living.css'
 import './achievements.css'
+import './flow.css'
 import { AddButton, YesterdayHint } from './Instant'
 import { initialPeriod } from './Preferences'
 import { prepareFeedback, feedback, useCheckMotion } from './feedback'
@@ -95,7 +96,7 @@ function App() {
   const [user, setUser] = useState<Account | null>()
   const [reading, setReading] = useState<SavedReading>()
   const [beforeGoal, setBeforeGoal] = useState<SavedReading & { n: number }>()
-  const [marks, drawCheck] = useCheckMotion(user?.prefs?.motion)
+  const [marks, drawCheck] = useCheckMotion(user?.prefs?.quietMarks ? 'reduce' : user?.prefs?.motion)
   const [now, setNow] = useState(Date.now())
   const [view, setView] = useState<View>('track')
   const [period, setPeriod] = useState<Period>('week')
@@ -172,7 +173,11 @@ function App() {
       nav.current.push({
         modal:
           modal.kind === 'settings'
-            ? { kind: 'settings', search }
+            ? {
+                kind: 'settings',
+                search,
+                section: Number(root?.querySelector<HTMLElement>('.flow-editor')?.dataset.section || 0),
+              }
             : modal.kind === 'visual'
               ? {
                   kind: 'visual',

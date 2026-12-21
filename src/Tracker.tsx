@@ -15,12 +15,14 @@ import {
   Clock3,
   ListChecks,
   CirclePause,
+  ChevronLeft,
 } from 'lucide-react'
 import { PlanWorkshop, BoardLabel, PlanLink } from './Plans'
 import { ActivityPicker } from './ActivityPicker'
 import { Mission } from './Journey'
 import { enabled, activeBusy, lightDone } from './quests'
 import { recentBook, nextPage } from './horizon'
+import { tint } from './achievementData'
 import { TodayTool, recommendation } from './Today'
 import { runTap, Shortcuts } from './Shortcuts'
 import { useDropdown } from './Dropdown'
@@ -30,6 +32,7 @@ import { quickAction } from './Instant'
 import { createContext, useContext, Fragment, useState, useRef, useEffect, useMemo } from 'react'
 import {
   blockOrders,
+  flowOn,
   horizonOn,
   lastRecord,
   type Tool,
@@ -447,6 +450,7 @@ function Toggle({ a, k, ink, simple = false }: { a: Activity; k: string; ink: bo
         type="button"
         disabled={future}
         data-ink={(ink && e.done) || undefined}
+        style={{ '--check-color': tint(a) } as React.CSSProperties}
         aria-pressed={e.done}
         aria-label={counted(a) ? title + ' · ' + reps + ' מתוך ' + goal : title}
         title={
@@ -513,7 +517,7 @@ function Toggle({ a, k, ink, simple = false }: { a: Activity; k: string; ink: bo
               <CheckStroke size={16} />
             </span>
           ) : counted(a) && reps > 0 ? (
-            ctx.period === 'week' ? (
+            ctx.period === 'week' && (!flowOn(user.prefs) || user.prefs?.plainCalendar) ? (
               <bdi className="kc-fraction" dir="ltr">
                 {goal > 99 ? (reps > 999 ? '…' : reps) : reps + '/' + goal}
               </bdi>
@@ -521,7 +525,7 @@ function Toggle({ a, k, ink, simple = false }: { a: Activity; k: string; ink: bo
               <span
                 className="kc-disk partial"
                 style={{
-                  background: `conic-gradient(var(--brand) ${Math.min(100, (reps / goal) * 100)}%,var(--line) 0)`,
+                  background: `conic-gradient(var(--partial-color,var(--brand)) ${Math.min(100, (reps / goal) * 100)}%,var(--line) 0)`,
                 }}
               >
                 <i />
@@ -1316,12 +1320,23 @@ export function Grid({ simple = false, pendingOnly }: { simple?: boolean; pendin
 }
 export function Month() {
   const { user, anchor, stats, today, setDate } = useLife()
+  const [chosen, pick] = useState(anchor)
   const simple = !user.prefs?.classicView && !user.prefs?.monthTimes
   const days = range(anchor, 'month')
+  const heat =
+    simple &&
+    flowOn(user.prefs) &&
+    !user.prefs?.plainCalendar &&
+    !user.prefs?.plainStats &&
+    !user.prefs?.hideDayProgress
+  const selected = days.includes(chosen) ? chosen : anchor
+  const hits = stats.progress(selected).done
+  const time = stats.total(selected)
+  const peak = heat ? Math.max(1, ...days.filter((d) => d <= today).map((d) => stats.progress(d).done)) : 1
   return (
-    <div className={simple ? 'month kc-month' : 'month'}>
-      {weekdays.map((d) => (
-        <b key={d}>{d}</b>
+    <div className={simple ? 'month kc-month' : 'month'} data-heat={heat || undefined}>
+      {weekdays.map((d, i) => (
+        <b key={d}>{heat ? shortDays[i] : d}</b>
       ))}
       {days.map((k, i) => {
         const { count, done } = stats.progress(k)
@@ -1330,9 +1345,19 @@ export function Month() {
             key={k}
             className={k === today ? 'now' : k > today ? 'later' : ''}
             data-complete={simple && count > 0 && done === count && k <= today ? true : undefined}
-            onClick={() => setDate(k, 'day')}
+            data-active={(heat && k <= today && !!done) || undefined}
+            data-high={(heat && k <= today && done / peak >= 0.72) || undefined}
+            aria-pressed={heat ? k === selected : undefined}
+            onClick={() => (heat && k !== selected && k <= today ? pick(k) : setDate(k, 'day'))}
             style={{
               gridColumnStart: i === 0 ? dateOf(k).getDay() + 1 : undefined,
+              ...(heat
+                ? {
+                    '--heat':
+                      Math.round(done / peak >= 0.72 ? 86 + (14 * done) / peak : 12 + (53 * done) / peak) +
+                      '%',
+                  }
+                : {}),
               ...(simple && !user.prefs?.previousLook && count && k <= today
                 ? { '--kc-completed': Math.round((22 * done) / count) + '%' }
                 : {}),
@@ -1345,15 +1370,47 @@ export function Month() {
             <strong>{i + 1}</strong>
             {k <= today && (count > 0 || stats.total(k) > 0) && (
               <>
-                <span dir="ltr" data-long={count >= 10 ? true : undefined}>
-                  {done}/{count}
-                </span>
+                {heat ? (
+                  <span className="heat-dots" aria-hidden="true">
+                    {Array.from({ length: Math.min(6, done) }, (_, i) => (
+                      <i key={i} />
+                    ))}
+                  </span>
+                ) : (
+                  <span dir="ltr" data-long={count >= 10 ? true : undefined}>
+                    {done}/{count}
+                  </span>
+                )}
                 {!simple && <small dir="ltr">{clock(stats.total(k))}</small>}
               </>
             )}
           </button>
         )
       })}
+      {heat && selected <= today && (
+        <div className="flow-day-detail">
+          <button onClick={() => setDate(selected, 'day')}>
+            <b>{dateOf(selected).toLocaleDateString('he-IL', { day: 'numeric', month: 'long' })}</b>
+            <span>
+              {hits === 1 ? 'השלמה אחת' : hits + ' השלמות'}
+              {time > 0 && !user.prefs?.hideDailyTotal && (
+                <>
+                  {' '}
+                  ·{' '}
+                  <bdi>
+                    {user.prefs?.preciseTotal
+                      ? clock(time)
+                      : time >= 3600000
+                        ? clock(time).slice(0, -3).replace(/^0/, '') + ' ש׳'
+                        : shortDuration(time)}
+                  </bdi>
+                </>
+              )}
+            </span>
+            <ChevronLeft size={16} />
+          </button>
+        </div>
+      )}
     </div>
   )
 }

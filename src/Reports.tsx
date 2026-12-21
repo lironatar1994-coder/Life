@@ -1,12 +1,14 @@
 import { WeeklyCoach } from './HorizonTools'
+import { ActivityRing, BookCard } from './FlowReports'
 import { WinTotals } from './Achievements'
 import { achievements, pagesRead } from './achievementData'
 import { ActivityFilter } from './ActivityPicker'
 import { Insights } from './Measurements'
-import { Fragment, useState } from 'react'
+import { Fragment, useRef, useState } from 'react'
 import { CheckCheck, ChevronLeft, Clock3, NotebookPen, Search, Timer, X } from 'lucide-react'
 import {
   addDays,
+  flowOn,
   horizonOn,
   defaultLayout,
   timed,
@@ -29,6 +31,12 @@ export function Reports() {
   const [expanded, setExpanded] = useState(false)
   const horizon = horizonOn(user.prefs)
   const showcase = horizon && !user.prefs?.plainStats
+  const ring =
+    showcase &&
+    flowOn(user.prefs) &&
+    !user.prefs?.plainRing &&
+    !user.prefs?.hideDayProgress &&
+    !user.prefs?.hideDailyTotal
   const progressMode = mode === 'progress'
   const totals = days.map(stats.total)
   const total = sum(totals)
@@ -60,13 +68,38 @@ export function Reports() {
   const overall = sum(rows.map((r) => r.expected))
   const completed = sum(rows.map((r) => Math.min(r.expected, r.times)))
   const [focus, highlight] = useState('')
+  const detailGrid = useRef<HTMLDivElement>(null)
   return (
     <section className="panel reports">
       <PeriodBar />
       {user.prefs?.insights && <Insights key={period + anchor} />}
+      {ring && (
+        <ActivityRing
+          key={period + anchor}
+          initialCount={progressMode}
+          change={(n) => setMode(n ? 'progress' : 'time')}
+        />
+      )}
+      {ring && !expanded && (
+        <button
+          className="flow-chart"
+          onClick={() => {
+            setExpanded(true)
+            requestAnimationFrame(() =>
+              detailGrid.current?.scrollIntoView({ block: 'start', behavior: 'instant' }),
+            )
+          }}
+          aria-expanded={false}
+        >
+          הצגת גרף
+        </button>
+      )}
+      {ring && !expanded && (user.prefs?.coaching || user.prefs?.suggestRoutine) && days.includes(today) && (
+        <WeeklyCoach key={user.uid + today} />
+      )}
       {showcase && pastDays.length > 0 && (
         <>
-          {!user.prefs?.hideDayProgress && !user.prefs?.hideDailyTotal && (
+          {!ring && !user.prefs?.hideDayProgress && !user.prefs?.hideDailyTotal && (
             <WinTotals data={achievements(user, stats, pastDays)} />
           )}
           <div className="win-links report-links">
@@ -86,153 +119,162 @@ export function Reports() {
           </div>
         </>
       )}
-      <div
-        className="report-grid"
-        data-expanded={expanded}
-        data-wins={(showcase && pastDays.length > 0) || undefined}
-      >
-        <div className="summary" data-time={!progressMode || undefined}>
-          <div className="segments report-metric">
-            <button aria-pressed={!progressMode} onClick={() => setMode('time')}>
-              <Clock3 size={16} /> זמן כולל
-            </button>
-            <button aria-pressed={progressMode} onClick={() => setMode('progress')}>
-              <CheckCheck size={16} /> השלמה
-            </button>
-          </div>
-          <strong dir={horizon && !progressMode && !user.prefs?.preciseTotal ? 'rtl' : 'ltr'}>
-            {progressMode
-              ? ratio(completed, overall) + '%'
-              : horizon && !user.prefs?.preciseTotal
-                ? readableTime(total)
-                : clock(total)}
-          </strong>
-          <p>
-            <CheckCheck size={19} />
-            הושלמו {completed} מתוך {overall} פעילויות
-          </p>
-          {horizon && (
-            <button
-              className="hz-chart-toggle"
-              aria-expanded={expanded}
-              onClick={() => setExpanded((v) => !v)}
-            >
-              {expanded ? 'הסתרת הגרף' : 'הצגת גרף'} <ChevronLeft size={15} />
-            </button>
-          )}
-          {period === 'day' ? (
-            <div
-              className="wheel"
-              style={{
-                background: progressMode
-                  ? `conic-gradient(var(--brand) ${ratio(completed, overall)}%,var(--line) 0)`
-                  : donut(rows, total),
-              }}
-            >
-              <div>{progressMode ? <CheckCheck size={34} /> : <Timer size={34} />}</div>
+      {(!ring || expanded) && (
+        <div
+          ref={detailGrid}
+          className="report-grid"
+          data-expanded={expanded}
+          data-wins={(showcase && pastDays.length > 0) || undefined}
+        >
+          <div className="summary" data-time={!progressMode || undefined}>
+            <div className="segments report-metric">
+              <button aria-pressed={!progressMode} onClick={() => setMode('time')}>
+                <Clock3 size={16} /> זמן כולל
+              </button>
+              <button aria-pressed={progressMode} onClick={() => setMode('progress')}>
+                <CheckCheck size={16} /> השלמה
+              </button>
             </div>
-          ) : (
-            <div className="history">
-              <span>
-                {days.includes(focus) ? fullDate(focus) : progressMode ? 'אחוז השלמה לפי יום' : 'זמן לפי יום'}{' '}
-                {days.includes(focus) && <b dir="ltr">{textAt(days.indexOf(focus))}</b>}
-              </span>
-              <div className="bars" onMouseLeave={() => highlight('')}>
-                {days.map((k, i) => (
-                  <button
-                    key={k}
-                    className={'bar-col ' + ((focus || today) === k ? 'focus' : '')}
-                    onClick={() => setDate(k, 'day')}
-                    onMouseEnter={() => highlight(k)}
-                    onFocus={() => highlight(k)}
-                    onBlur={() => highlight('')}
-                    aria-label={fullDate(k) + ' ' + textAt(i)}
-                  >
-                    <span className="plot">
-                      <i style={{ height: (heights[i] / max) * 100 + '%' }}>
-                        {rhythm && period === 'week' && k <= today && (
-                          <bdi aria-hidden="true" dir="ltr">
-                            {barLabel(i)}
-                          </bdi>
-                        )}
-                      </i>
-                    </span>
-                    <span>
-                      {period === 'week' ? shortDays[dateOf(k).getDay()] : i % 5 === 0 ? i + 1 : ' '}
-                    </span>
-                  </button>
-                ))}
+            <strong dir={horizon && !progressMode && !user.prefs?.preciseTotal ? 'rtl' : 'ltr'}>
+              {progressMode
+                ? ratio(completed, overall) + '%'
+                : horizon && !user.prefs?.preciseTotal
+                  ? readableTime(total)
+                  : clock(total)}
+            </strong>
+            <p>
+              <CheckCheck size={19} />
+              הושלמו {completed} מתוך {overall} פעילויות
+            </p>
+            {horizon && (
+              <button
+                className="hz-chart-toggle"
+                aria-expanded={expanded}
+                onClick={() => setExpanded((v) => !v)}
+              >
+                {expanded ? 'הסתרת הגרף' : 'הצגת גרף'} <ChevronLeft size={15} />
+              </button>
+            )}
+            {period === 'day' ? (
+              <div
+                className="wheel"
+                style={{
+                  background: progressMode
+                    ? `conic-gradient(var(--brand) ${ratio(completed, overall)}%,var(--line) 0)`
+                    : donut(rows, total),
+                }}
+              >
+                <div>{progressMode ? <CheckCheck size={34} /> : <Timer size={34} />}</div>
               </div>
-            </div>
-          )}
+            ) : (
+              <div className="history">
+                <span>
+                  {days.includes(focus)
+                    ? fullDate(focus)
+                    : progressMode
+                      ? 'אחוז השלמה לפי יום'
+                      : 'זמן לפי יום'}{' '}
+                  {days.includes(focus) && <b dir="ltr">{textAt(days.indexOf(focus))}</b>}
+                </span>
+                <div className="bars" onMouseLeave={() => highlight('')}>
+                  {days.map((k, i) => (
+                    <button
+                      key={k}
+                      className={'bar-col ' + ((focus || today) === k ? 'focus' : '')}
+                      onClick={() => setDate(k, 'day')}
+                      onMouseEnter={() => highlight(k)}
+                      onFocus={() => highlight(k)}
+                      onBlur={() => highlight('')}
+                      aria-label={fullDate(k) + ' ' + textAt(i)}
+                    >
+                      <span className="plot">
+                        <i style={{ height: (heights[i] / max) * 100 + '%' }}>
+                          {rhythm && period === 'week' && k <= today && (
+                            <bdi aria-hidden="true" dir="ltr">
+                              {barLabel(i)}
+                            </bdi>
+                          )}
+                        </i>
+                      </span>
+                      <span>
+                        {period === 'week' ? shortDays[dateOf(k).getDay()] : i % 5 === 0 ? i + 1 : ' '}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+          <div className="breakdown">
+            {user.features?.review && period === 'week' && pastDays.length > 0 && (
+              <button className="text-btn review-open" onClick={() => open({ kind: 'review', day: anchor })}>
+                סיכום שבועי
+                <ChevronLeft size={16} />
+              </button>
+            )}
+            <h2>{progressMode ? 'עמידה ביעדים' : 'סיכום לפי פעילות'}</h2>
+            {visibleRows.map(({ a, ms, times, reps, expected, km }) => (
+              <button
+                className={'report-row ' + a.color}
+                key={a.id}
+                onClick={() =>
+                  open(
+                    period === 'day'
+                      ? { kind: 'entry', id: a.id, day: anchor }
+                      : { kind: 'history', id: a.id },
+                  )
+                }
+                disabled={days[0] > today}
+              >
+                <Badge item={a} />
+                <span className="report-name">
+                  <b>{a.name}</b>
+                  <small>
+                    {a.tracking === 'count'
+                      ? reps + ' ' + (a.unit || 'פעמים')
+                      : (a.goal || 1) > 1 || reps > times
+                        ? 'ביצועים · ' + reps
+                        : period === 'day'
+                          ? times
+                            ? 'הושלמה'
+                            : 'טרם הושלמה'
+                          : times + ' ימי פעילות'}
+                    {km > 0 && ' · ' + +km.toFixed(3) + ' ק״מ'}
+                  </small>
+                </span>
+                <span className="line">
+                  <i
+                    style={{
+                      ...(showcase ? { background: 'var(--' + a.color + ')' } : {}),
+                      width: (progressMode ? Math.min(100, ratio(times, expected)) : ratio(ms, total)) + '%',
+                    }}
+                  />
+                </span>
+                <strong dir={horizon && !progressMode && !user.prefs?.preciseTotal ? 'rtl' : 'ltr'}>
+                  {progressMode
+                    ? times + '/' + expected
+                    : ms || timed(a)
+                      ? horizon && !user.prefs?.preciseTotal
+                        ? readableTime(ms)
+                        : clock(ms)
+                      : '—'}
+                </strong>
+                <ChevronLeft size={16} />
+              </button>
+            ))}
+            {(user.prefs?.coaching || user.prefs?.suggestRoutine) && days.includes(today) && (
+              <WeeklyCoach key={user.uid + today} />
+            )}
+            {!visibleRows.length && (
+              <div className="empty">
+                {rows.length
+                  ? 'אין מדידות זמן בטווח הזה. אפשר לבחור השלמה כדי לראות את כל הפעילויות.'
+                  : 'עדיין אין פעילויות בטווח הזה'}
+              </div>
+            )}
+          </div>
         </div>
-        <div className="breakdown">
-          {user.features?.review && period === 'week' && pastDays.length > 0 && (
-            <button className="text-btn review-open" onClick={() => open({ kind: 'review', day: anchor })}>
-              סיכום שבועי
-              <ChevronLeft size={16} />
-            </button>
-          )}
-          <h2>{progressMode ? 'עמידה ביעדים' : 'סיכום לפי פעילות'}</h2>
-          {visibleRows.map(({ a, ms, times, reps, expected, km }) => (
-            <button
-              className={'report-row ' + a.color}
-              key={a.id}
-              onClick={() =>
-                open(
-                  period === 'day' ? { kind: 'entry', id: a.id, day: anchor } : { kind: 'history', id: a.id },
-                )
-              }
-              disabled={days[0] > today}
-            >
-              <Badge item={a} />
-              <span className="report-name">
-                <b>{a.name}</b>
-                <small>
-                  {a.tracking === 'count'
-                    ? reps + ' ' + (a.unit || 'פעמים')
-                    : (a.goal || 1) > 1 || reps > times
-                      ? 'ביצועים · ' + reps
-                      : period === 'day'
-                        ? times
-                          ? 'הושלמה'
-                          : 'טרם הושלמה'
-                        : times + ' ימי פעילות'}
-                  {km > 0 && ' · ' + +km.toFixed(3) + ' ק״מ'}
-                </small>
-              </span>
-              <span className="line">
-                <i
-                  style={{
-                    ...(showcase ? { background: 'var(--' + a.color + ')' } : {}),
-                    width: (progressMode ? Math.min(100, ratio(times, expected)) : ratio(ms, total)) + '%',
-                  }}
-                />
-              </span>
-              <strong dir={horizon && !progressMode && !user.prefs?.preciseTotal ? 'rtl' : 'ltr'}>
-                {progressMode
-                  ? times + '/' + expected
-                  : ms || timed(a)
-                    ? horizon && !user.prefs?.preciseTotal
-                      ? readableTime(ms)
-                      : clock(ms)
-                    : '—'}
-              </strong>
-              <ChevronLeft size={16} />
-            </button>
-          ))}
-          {(user.prefs?.coaching || user.prefs?.suggestRoutine) && days.includes(today) && (
-            <WeeklyCoach key={user.uid + today} />
-          )}
-          {!visibleRows.length && (
-            <div className="empty">
-              {rows.length
-                ? 'אין מדידות זמן בטווח הזה. אפשר לבחור השלמה כדי לראות את כל הפעילויות.'
-                : 'עדיין אין פעילויות בטווח הזה'}
-            </div>
-          )}
-        </div>
-      </div>
+      )}
     </section>
   )
 }
@@ -255,6 +297,8 @@ function donut(rows: { a: { color: string }; ms: number }[], total: number) {
 
 export function Journal() {
   const { user, open, today } = useLife()
+  const [finding, show] = useState(false)
+  const input = useRef<HTMLInputElement>(null)
   const grouped = !user.prefs?.classicView && !user.prefs?.flatJournal
   const compact = !user.prefs?.classicView && !user.prefs?.previousLook
   const yesterday = addDays(today, -1)
@@ -284,14 +328,38 @@ export function Journal() {
       }),
     )
   const timeline = grouped && horizonOn(user.prefs) && !user.prefs?.plainNotes
+  const cards = timeline && flowOn(user.prefs) && !user.prefs?.plainBooks
+  const latestBook = new Map<string, string>()
+  if (cards)
+    for (const day of Object.keys(user.log).sort())
+      for (const [id, e] of Object.entries(user.log[day])) if (e.page || e.book) latestBook.set(id, day)
   const todayBooks = notes.filter(({ day, e }) => day === today && pagesRead(e.page) > 0)
   const pages = sum(todayBooks.map(({ e }) => pagesRead(e.page)))
   return (
-    <section className="panel journal" data-timeline={timeline || undefined}>
-      <div className="filters">
+    <section className="panel journal" data-timeline={timeline || undefined} data-books={cards || undefined}>
+      {cards && (
+        <button
+          className="flow-find"
+          aria-label="חיפוש וסינון ביומן"
+          aria-expanded={finding}
+          onClick={() => {
+            if (finding) {
+              show(false)
+              setSearch('')
+            } else {
+              show(true)
+              requestAnimationFrame(() => input.current?.focus())
+            }
+          }}
+        >
+          {finding ? <X size={20} /> : <Search size={19} />}
+        </button>
+      )}
+      <div className="filters" data-collapsed={(cards && !finding) || undefined}>
         <label>
           <Search />
           <input
+            ref={input}
             type="search"
             aria-label="חיפוש ביומן"
             value={search}
@@ -301,7 +369,7 @@ export function Journal() {
         </label>
         <ActivityFilter value={filter} change={setFilter} journal />
       </div>
-      {timeline && pages > 0 && (
+      {timeline && !cards && pages > 0 && (
         <button className="reading-win" onClick={() => open({ kind: 'wins', day: today })}>
           <strong>{pages === 1 ? 'עמוד אחד היום' : pages + ' עמודים היום'}</strong>
           {todayBooks.length === 1 && (
@@ -327,6 +395,9 @@ export function Journal() {
             grouped && entries[index - 1]?.day !== row.day ? (
               <h2 className="kc-log-date">
                 {row.day === today ? 'היום' : row.day === yesterday ? 'אתמול' : fullDate(row.day)}
+                {cards &&
+                  (row.day === today || row.day === yesterday) &&
+                  ' · ' + dateOf(row.day).toLocaleDateString('he-IL', { day: 'numeric', month: 'long' })}
               </h2>
             ) : null
           if ('text' in row)
@@ -348,6 +419,17 @@ export function Journal() {
               </Fragment>
             )
           const { a, day, e } = row
+          if (
+            cards &&
+            (e.page || e.book) &&
+            (a.icon === 'read' || pagesRead(e.page) > 0 || !!(e.book && e.page))
+          )
+            return (
+              <Fragment key={day + a.id}>
+                {heading}
+                <BookCard a={a} e={e} day={day} latest={latestBook.get(a.id) === day} />
+              </Fragment>
+            )
           return (
             <Fragment key={day + a.id}>
               {heading}
@@ -394,6 +476,11 @@ export function Journal() {
             </Fragment>
           )
         })}
+      {cards && !search && !filter && (
+        <button className="flow-chart" onClick={() => open({ kind: 'instant', action: 'note' })}>
+          + הערה חדשה
+        </button>
+      )}
       {!memos.length && !notes.length && (
         <div className="empty">
           <NotebookPen />

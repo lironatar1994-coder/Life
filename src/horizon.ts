@@ -31,7 +31,7 @@ export function recentBook(user: Life, id: string, day: string) {
 }
 
 export function nextPage(page = '') {
-  const n = /^(?:(\d{1,7})\s*[-–]\s*)?(\d{1,7})$/.exec(page.trim())
+  const n = /^(?:(\d{1,7})\s*[-–—־]\s*)?(\d{1,7})$/.exec(page.trim())
   if (!n || (n[1] && Number(n[1]) > Number(n[2]))) return ''
   return String(Number(n[2]) + 1)
 }

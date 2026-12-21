@@ -31,6 +31,7 @@ export function prepareFeedback() {
   }
 }
 export function feedback(p?: Preferences) {
+  if (p?.quietMarks) return
   if (p?.vibrate && navigator.vibrate) navigator.vibrate(14)
   if (!p?.tones || audio?.state !== 'running') return
   try {

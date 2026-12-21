@@ -10,14 +10,41 @@ import {
   Trophy,
   CalendarDays,
 } from 'lucide-react'
-import { addDays, boardRows, clock, horizonOn, shortDays, weekStart, type Preferences } from '../model.ts'
-import { useLife, Dialog, fullDate, readableTime, shortDate } from './common'
+import {
+  addDays,
+  boardRows,
+  clock,
+  horizonOn,
+  flowOn,
+  shortDays,
+  weekStart,
+  type Preferences,
+} from '../model.ts'
+import { useLife, Dialog, fullDate, readableTime, shortDate, Badge } from './common'
 import { useTheme } from './Appearance'
 import { HorizonScene } from './HorizonScene'
-import { achievements, entryFact, weekFacts } from './achievementData'
+import { achievements, entryFact, weekFacts, tint } from './achievementData'
 import { saveMoments } from './summaryImage'
+import { dayProgress } from './horizon'
 
 export const momentsOn = (p?: Preferences) => horizonOn(p) && !p?.plainDay && !p?.hideDayProgress && !p?.bare
+
+export function compactTime(ms: number, precise?: boolean) {
+  return precise || (ms > 0 && ms < 60000)
+    ? clock(ms)
+    : clock(ms)
+        .slice(0, -3)
+        .replace(/^0(?=\d)/, '')
+}
+
+export function WinScene({ count, rate, studio = true }: { count: number; rate: number; studio?: boolean }) {
+  const { user } = useLife()
+  const { wallpaper, intensity, wallBottom } = useTheme()
+  const p = user.prefs
+  if (!intensity || wallpaper === 'none' || (wallBottom && !studio)) return null
+  const off = p?.hideDayProgress || p?.plainArt || p?.quietMarks
+  return <HorizonScene rate={off ? 0 : rate} lights={off ? 0 : count} studio={studio} />
+}
 
 export function WinTitle({ count, animate }: { count: number; animate: boolean }) {
   const { reduced } = useTheme()
@@ -61,7 +88,7 @@ export function WinTotals({ data }: { data: ReturnType<typeof achievements> }) {
       {rows.length > 0 && (
         <div className="win-strip" aria-hidden="true">
           {rows.map(({ a, ms }) => (
-            <i key={a.id} style={{ flex: ms, background: 'var(--' + a.color + ')' }} />
+            <i key={a.id} style={{ flex: ms, background: tint(a) }} />
           ))}
         </div>
       )}
@@ -77,23 +104,58 @@ export function DailyWins({ day }: { day: string }) {
   const logged = data.rows.filter((r) => r.times > 0)
   const duration = (ms: number) => (user.prefs?.preciseTotal ? clock(ms) : readableTime(ms))
   const entry = (id: string) => open({ kind: 'entry', id, day })
+  const flow = flowOn(user.prefs) && !user.prefs?.plainDay
+  const week = flow ? weekFacts({ ...user, activities }, stats, day, today) : null
+  const showTime = !user.prefs?.hideDailyTotal
+  const [details, expand] = useState(false)
+  const read = data.rows.filter((r) => r.pages).sort((a, b) => b.pages - a.pages)[0]
+  const title = day === today ? 'מה עשיתי היום' : 'סיכום היום'
   return (
-    <Dialog title={day === today ? 'מה עשיתי היום' : 'סיכום היום'} close={() => open(null)}>
-      <div className="daily-wins">
-        <p className="win-stamp">{fullDate(day)}</p>
-        <WinTotals data={data} />
-        {byTime.length > 0 && (
+    <Dialog title={title} close={() => open(null)}>
+      <div className="daily-wins" data-flow={flow || undefined}>
+        {flow && week ? (
+          <div className="flow-scene flow-recap">
+            <WinScene count={data.count} rate={dayProgress({ ...user, activities }, stats, day).rate} />
+            <span>{fullDate(day)}</span>
+            <strong>{title}</strong>
+            <span>
+              {data.count === 1 ? 'השלמה אחת' : data.count + ' השלמות'}
+              {showTime && data.ms > 0 && (
+                <>
+                  {' '}
+                  · <bdi>{compactTime(data.ms, user.prefs?.preciseTotal)}</bdi> שעות
+                </>
+              )}
+            </span>
+          </div>
+        ) : (
+          <>
+            <p className="win-stamp">{fullDate(day)}</p>
+            <WinTotals data={data} />
+          </>
+        )}
+        {flow && (
+          <div className="flow-line">
+            <h3>ההישגים שלי</h3>
+            {byTime.length > 0 && (
+              <button aria-expanded={details} onClick={() => expand(!details)}>
+                פירוט זמן <ChevronLeft size={15} />
+              </button>
+            )}
+          </div>
+        )}
+        {byTime.length > 0 && (!flow || details) && (
           <>
             <h3>במה השקעתי זמן</h3>
             {byTime.map(({ a, ms }) => (
               <button className="win-bar" key={a.id} onClick={() => entry(a.id)}>
                 <strong>
-                  <i style={{ background: 'var(--' + a.color + ')' }} />
+                  <i style={{ background: tint(a) }} />
                   {a.name}
                 </strong>
                 <bdi>{duration(ms)}</bdi>
                 <span>
-                  <i style={{ background: 'var(--' + a.color + ')', width: (100 * ms) / data.ms + '%' }} />
+                  <i style={{ background: tint(a), width: (100 * ms) / data.ms + '%' }} />
                 </span>
               </button>
             ))}
@@ -101,19 +163,63 @@ export function DailyWins({ day }: { day: string }) {
         )}
         {logged.length > 0 && (
           <>
-            <h3>ההצלחות שלי</h3>
-            {logged.map(({ a }) => (
+            {!flow && <h3>ההצלחות שלי</h3>}
+            {(flow ? [...logged].sort((a, b) => b.ms - a.ms) : logged).map(({ a, ms }) => (
               <button className="win-fact" key={a.id} onClick={() => entry(a.id)}>
-                <i>
-                  <Check size={16} strokeWidth={3} />
-                </i>
+                {flow ? (
+                  <Badge item={a} />
+                ) : (
+                  <i>
+                    <Check size={16} strokeWidth={3} />
+                  </i>
+                )}
                 <b>{a.name}</b>
-                <small>{entryFact(stats.entry(a.id, day), a.unit)}</small>
+                <small>
+                  {flow && ms > 0 && showTime ? duration(ms) : entryFact(stats.entry(a.id, day), a.unit)}
+                </small>
+                {flow && <Check size={16} />}
               </button>
             ))}
           </>
         )}
         {!logged.length && !byTime.length && <p className="win-stamp">כל סימון ומדידה יופיעו כאן</p>}
+        {flow && read && (
+          <button className="flow-insight" onClick={() => entry(read.a.id)}>
+            <BookOpen size={18} />
+            <span>
+              {read.pages === 1 ? 'עמוד אחד' : read.pages + ' עמודים'} מתוך ״
+              {stats.entry(read.a.id, day).book || read.a.name}״
+            </span>
+            <ChevronLeft size={16} />
+          </button>
+        )}
+        {flow && week && !user.prefs?.hideMoments && (
+          <>
+            <div className="flow-line">
+              <h3>השבוע שלי</h3>
+              <button onClick={() => open({ kind: 'moments', day })}>
+                {week.count === 1 ? 'השלמה אחת' : week.count + ' השלמות'} <ChevronLeft size={15} />
+              </button>
+            </div>
+            <div className="moment-days recap-days">
+              {shortDays.map((label, i) => (
+                <button
+                  key={label}
+                  disabled={!week.days[i]}
+                  aria-pressed={week.days[i] === day}
+                  aria-label={
+                    week.days[i] ? fullDate(week.days[i]) + ' · ' + week.bars[i] + ' השלמות' : label
+                  }
+                  onClick={() => open({ kind: 'wins', day: week.days[i] })}
+                >
+                  <b>{week.bars[i] || ''}</b>
+                  <i style={{ height: ((week.bars[i] || 0) / Math.max(1, week.peak)) * 38 + 2 }} />
+                  {label}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
         <div className="win-links">
           {!user.prefs?.hideMoments && (
             <button onClick={() => open({ kind: 'moments', day })}>
@@ -226,7 +332,11 @@ export function WeekMoments({ day }: { day: string }) {
         <div ref={art} className="moment-art" key={start} data-still={reduced}>
           {wallpaper !== 'none' && intensity > 0 && (
             <div className="moment-scene">
-              <HorizonScene studio rate={user.prefs?.plainArt ? 0 : data.rate} />
+              {flowOn(user.prefs) ? (
+                <WinScene count={count} rate={data.rate} />
+              ) : (
+                <HorizonScene studio rate={user.prefs?.plainArt ? 0 : data.rate} />
+              )}
             </div>
           )}
           {facts.map(({ icon: Icon, text }, i) => (

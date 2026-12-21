@@ -87,6 +87,8 @@ export type Plan = import('../model.ts').BoardKey
 export type Difficulty = import('../model.ts').Difficulty
 export type Modal =
   | { kind: 'visual'; tab?: 'layout' | 'touch' | 'wins' }
+  | { kind: 'feedbackPreview' }
+  | { kind: 'continueReading'; id: string; day: string }
   | { kind: 'wins'; day: string }
   | { kind: 'moments'; day: string }
   | { kind: 'journey' | 'motivation' | 'challenges' | 'busyDay' | 'rewards' | 'weeklyGame' | 'importBook' }
@@ -119,7 +121,7 @@ export type Modal =
   | { kind: 'extras' | 'order' | 'weekly' | 'reminders' }
   | { kind: 'layout' }
   | { kind: 'history'; id: string }
-  | { kind: 'settings'; search?: string }
+  | { kind: 'settings'; search?: string; section?: number }
   | { kind: 'manage' | 'password' | 'profile' }
   | { kind: 'discard' }
   | { kind: 'switch'; id: string; countdown?: boolean }
@@ -312,12 +314,14 @@ function LeavePrompt({ stay, leave }: { stay: () => void; leave: () => void }) {
 }
 
 export function Dialog({
+  actions,
   title,
   close,
   children,
   changed = false,
 }: {
   changed?: boolean
+  actions?: ReactNode
   title: ReactNode
   close: () => void
   children: ReactNode
@@ -437,6 +441,7 @@ export function Dialog({
               </button>
             )}
             <h2 id="dialog-heading">{title}</h2>
+            {actions}
             <button className="icon" onClick={dismiss} aria-label="סגירה">
               <X />
             </button>

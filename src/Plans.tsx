@@ -15,6 +15,7 @@ import {
 } from 'lucide-react'
 import {
   allDays,
+  flowOn,
   matchRow,
   planKeys,
   tableRows,
@@ -33,6 +34,7 @@ import { GalleryBar, LibraryActions, LevelChoice } from './Library'
 import { Dialog, LeaveButton, useLife } from './common'
 import { Medal, WorldArt, worlds } from './PlanWorld'
 import { feedback, prepareFeedback } from './feedback'
+import { tint } from './achievementData'
 
 export function PlanLink() {
   const { open } = useLife()
@@ -99,6 +101,14 @@ export function PlanGallery() {
                   </small>
                   {!user.prefs?.plainChoices && !user.prefs?.classicView && (
                     <span className="plan-sketch" aria-hidden="true">
+                      {flowOn(user.prefs) && (
+                        <span className="flow-days">
+                          <b>השבוע שלי</b>
+                          {shortDays.map((label) => (
+                            <em key={label}>{label}</em>
+                          ))}
+                        </span>
+                      )}
                       {rows.slice(0, 3).map((row, i) => (
                         <span key={i}>
                           <b>{row.name}</b>
@@ -106,7 +116,7 @@ export function PlanGallery() {
                             <i
                               key={j}
                               data-on={row.days.includes(j) || undefined}
-                              style={{ '--dot': 'var(--' + row.color + ')' } as CSSProperties}
+                              style={{ '--dot': tint(row) } as CSSProperties}
                             />
                           ))}
                         </span>

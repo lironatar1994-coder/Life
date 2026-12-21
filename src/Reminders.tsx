@@ -1,6 +1,6 @@
-import { timed, counted, type AlertItem, weekdays } from '../model.ts'
+import { flowOn, timed, counted, type AlertItem, weekdays } from '../model.ts'
 import { useState, Fragment } from 'react'
-import { Bell, BellOff, X } from 'lucide-react'
+import { Bell, BellOff, X, Sunrise, Sun, Moon } from 'lucide-react'
 import { Badge, Dialog, useLife } from './common'
 
 function Device() {
@@ -75,6 +75,7 @@ export function Reminders() {
     Object.fromEntries(items.map((a) => [a.id, a.reminder || ''])),
   )
   const [snooze, setSnooze] = useState(!!user.features?.snooze)
+  const [target, pick] = useState('')
   const [custom, setCustom] = useState<Record<string, string[] | undefined>>(() =>
     Object.fromEntries(items.map((a) => [a.id, a.reminderDays])),
   )
@@ -126,6 +127,17 @@ export function Reminders() {
                 </button>
                 {!custom[a.id] && (
                   <>
+                    {flowOn(user.prefs) && !user.prefs?.plainChoices && (
+                      <button
+                        type="button"
+                        className="icon flow-alert"
+                        aria-expanded={target === a.id}
+                        aria-label={'שעות מוצעות · ' + a.name}
+                        onClick={() => pick(target === a.id ? '' : a.id)}
+                      >
+                        <Bell size={17} />
+                      </button>
+                    )}
                     <input
                       type="time"
                       aria-label={'שעת תזכורת · ' + a.name}
@@ -144,6 +156,27 @@ export function Reminders() {
                   </>
                 )}
               </div>
+              {target === a.id && !custom[a.id] && (
+                <section className="flow-presets">
+                  {['08:00', '13:00', '20:00'].map((t, i) => {
+                    const Icon = [Sunrise, Sun, Moon][i]
+                    return (
+                      <button
+                        type="button"
+                        key={t}
+                        aria-pressed={times[a.id] === t}
+                        onClick={() => {
+                          setTimes({ ...times, [a.id]: t })
+                          pick('')
+                        }}
+                      >
+                        <Icon size={18} />
+                        <bdi>{t}</bdi>
+                      </button>
+                    )
+                  })}
+                </section>
+              )}
               {custom[a.id] && (
                 <section className="by-day">
                   {weekdays.map((name, i) => (

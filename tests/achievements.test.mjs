@@ -2,7 +2,37 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { mutate } from '../server/actions.mjs'
 import { fresh, blank, statsFor, displayProfile, defaultLayout } from '../model.ts'
-import { achievements, entryFact, pagesRead, weekFacts } from '../src/achievementData.ts'
+import {
+  achievements,
+  continuation,
+  highlightFor,
+  entryFact,
+  pagesRead,
+  weekFacts,
+} from '../src/achievementData.ts'
+
+test('Reading continuation extends the current range and respects bookmarks and other books', () => {
+  const prior = { ...blank, book: 'ספר', page: '42–55' }
+  assert.deepEqual(continuation(prior, prior, true), { start: 56, from: 42, book: 'ספר' })
+  assert.deepEqual(continuation(prior, blank, false), { start: 56, from: 56, book: 'ספר' })
+  assert.equal(continuation({ ...prior, page: '55' }, blank, true).from, 56)
+  assert.equal(continuation(prior, { ...blank, book: 'ספר אחר' }, false), undefined)
+  for (const page of ['9999999', '0', '8–5', 'פרק 1'])
+    assert.equal(continuation({ ...prior, page }, blank, true), undefined)
+})
+
+test('Highlights respect gaps, board scope and latest completed day', () => {
+  const days = ['2026-12-20', '2026-12-21', '2026-12-22']
+  const user = fresh('אורח', days[2])
+  const read = user.activities.find((a) => a.icon === 'read')
+  const entry = { ...blank, done: true, page: '1-3' }
+  user.log = Object.fromEntries(days.map((d) => [d, { [read.id]: entry }]))
+  const stats = statsFor(user, {})
+  assert.equal(highlightFor(user, stats, days).text, 'קראת 3 ימים ברצף')
+  assert.equal(highlightFor({ ...user, activities: [] }, stats, days), undefined)
+  delete user.log[days[1]]
+  assert.equal(highlightFor(user, stats, days).text, read.name + ' · 6 עמודים')
+})
 
 test('Page counts require an explicit range, never a bookmark or personal text', () => {
   for (const value of ['42-55', '42 – 55', '42־55', '42—55']) assert.equal(pagesRead(value), 14)
@@ -59,9 +89,32 @@ test('Clock layout and achievement switches stay in the phone profile and preser
   assert.equal(user.screens.phone.prefs.rowCountdown, false)
   assert.equal(user.screens.phone.prefs.watchSize, 'compact')
   assert.throws(() => change('mistake'))
-  for (const key of ['plainDay', 'plainStats', 'plainArt', 'plainNotes', 'plainChoices', 'hideMoments']) {
+  for (const key of [
+    'plainDay',
+    'plainStats',
+    'plainArt',
+    'plainNotes',
+    'plainChoices',
+    'hideMoments',
+    'plainFlow',
+    'plainHub',
+    'plainRing',
+    'plainBooks',
+    'plainCalendar',
+    'plainColors',
+    'eveningRecap',
+  ]) {
     mutate(user, { op: 'pref', screen: 'phone', key, val: true })
     assert.equal(user.screens.phone.prefs[key], true)
+  }
+  for (const [val, quietMarks] of [
+    [true, true],
+    [true, false],
+    [false, false],
+  ]) {
+    mutate(user, { op: 'pref', screen: 'phone', key: 'plainArt', val, quietMarks })
+    assert.equal(user.screens.phone.prefs.plainArt, val)
+    assert.equal(user.screens.phone.prefs.quietMarks, quietMarks)
   }
   assert.deepEqual(user.screens.desktop, desktop)
   assert.deepEqual(user.log, log)

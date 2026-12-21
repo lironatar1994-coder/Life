@@ -104,6 +104,14 @@ export const optionValues = {
   messages: ['all', 'useful', 'quiet'],
 } as const
 export const switches = [
+  'plainFlow',
+  'plainColors',
+  'plainHub',
+  'plainRing',
+  'plainBooks',
+  'plainCalendar',
+  'quietMarks',
+  'eveningRecap',
   'plainDay',
   'plainArt',
   'plainStats',
@@ -304,6 +312,7 @@ export function adoptHorizon(data: Life) {
   return true
 }
 export const horizonOn = (p?: Preferences) => !!p?.horizon && !p.classicView && !p.previousLook
+export const flowOn = (p?: Preferences) => horizonOn(p) && !p?.plainFlow
 // Motion is part of Horizon artwork. Never override a saved pause or enable legacy wallpapers.
 export type SceneMode = (typeof optionValues.sceneMode)[number]
 export function sceneModeFor(p?: Preferences): SceneMode {
@@ -457,6 +466,14 @@ export type Settings = {
 }
 export const prefGroups = {
   home: [
+    'plainFlow',
+    'plainColors',
+    'plainHub',
+    'plainRing',
+    'plainBooks',
+    'plainCalendar',
+    'quietMarks',
+    'eveningRecap',
     'plainDay',
     'plainArt',
     'plainStats',
@@ -1153,6 +1170,8 @@ export function fresh(
     },
   }
   if (!demo) return data
+  // The demo uses distinct tones for walking and training. Stored activity colors are untouched.
+  activities[1].color = 'lagoon'
   data.tasks = [
     { id: 'list', text: 'להכין רשימת קניות', done: false },
     { id: 'call', text: 'לתאם פגישה', done: false },

@@ -48,6 +48,14 @@ const titles = {
   mobile: 'נייד ונגישות',
 }
 export const names: Record<SwitchKey, string> = {
+  plainFlow: 'תצוגת אופק קודמת',
+  plainColors: 'סימונים בצבע אחיד',
+  plainHub: 'תפריט הגדרות רגיל',
+  plainRing: 'נתונים ללא טבעת',
+  plainBooks: 'רשימת קריאה פשוטה',
+  plainCalendar: 'לוח רגיל',
+  quietMarks: 'סימון שקט',
+  eveningRecap: 'קיצור לסיכום היום בערב',
   plainDay: 'כותרת יום רגילה',
   plainArt: 'נוף ללא התקדמות',
   plainStats: 'נתונים ללא הדגשת הישגים',
@@ -211,6 +219,9 @@ export function initialPeriod(user: Account | null | undefined): Period {
 }
 export function visualClasses(p?: Preferences) {
   return [
+    horizonOn(p) && !p?.plainFlow && 'flow',
+    !p?.plainColors && 'activity-colors',
+    p?.quietMarks && 'quiet-marks',
     p?.plusRight && 'plus-right',
     p?.fixedSpacing && 'fixed-spacing',
     p?.fullToasts && 'floating-notices',
@@ -239,6 +250,12 @@ export function visualClasses(p?: Preferences) {
     .join(' ')
 }
 const positive: Partial<Record<SwitchKey, string>> = {
+  plainFlow: 'עיצוב הישגים חדש',
+  plainColors: 'צבע לכל פעילות',
+  plainHub: 'עריכה מתוך התצוגה',
+  plainRing: 'טבעת פעילות בנתונים',
+  plainBooks: 'כרטיסי ספרים והמשך קריאה',
+  plainCalendar: 'נוף בטבלה ולוח צבעוני',
   plainDay: 'הישגים בכותרת היום',
   plainArt: 'נוף שמתפתח עם ההישגים',
   plainStats: 'הדגשת הישגים בטבלה ובנתונים',

@@ -541,6 +541,10 @@ export function mutate(data, body, now, operationId) {
       data.prefs ??= {}
       if (key === 'sceneMotion' || key === 'sceneMode') setSceneMotion(data.prefs, key, val)
       else data.prefs[key] = val
+      // The three preview levels combine check feedback and scene response in one revision.
+      if (key === 'plainArt' && (!val || typeof body.quietMarks === 'boolean'))
+        data.prefs.quietMarks = !!val && body.quietMarks === true
+      if (key === 'quietMarks' && val) data.prefs.plainArt = true
       if (key === 'dayChart' && val) data.prefs.hideChart = false
       if (key === 'hideChart') data.prefs.dayChart = !val
       if (key === 'showGreeting') data.prefs.hideHello = !val

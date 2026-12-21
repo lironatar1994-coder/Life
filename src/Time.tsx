@@ -2,7 +2,7 @@ import { PrefSwitch } from './Preferences'
 import { useState } from 'react'
 import { Clock3, Target, Check, Coffee } from 'lucide-react'
 import { Badge, Dialog, LeaveButton, useLife } from './common'
-import { timed, clock, pad, sum, range, type Activity, type Stats } from '../model.ts'
+import { flowOn, timed, clock, pad, sum, range, type Activity, type Stats } from '../model.ts'
 export function TimeSettings() {
   const { user, open, busy, act } = useLife()
   const [duration, setDuration] = useState(String(user.countdown?.minutes || 25))
@@ -98,7 +98,10 @@ export function TimeSettings() {
               onChange={(e) => setDuration(e.target.value)}
             />
           </label>
-          <div className="minute-choices">
+          <div
+            className="minute-choices"
+            data-dials={(flowOn(user.prefs) && !user.prefs?.plainChoices) || undefined}
+          >
             {[5, 10, 15, 25, 30, 60].map((n) => (
               <button
                 type="button"
@@ -107,6 +110,9 @@ export function TimeSettings() {
                 aria-pressed={duration === String(n)}
                 onClick={() => setDuration(String(n))}
               >
+                {flowOn(user.prefs) && !user.prefs?.plainChoices && (
+                  <i style={{ background: 'conic-gradient(currentColor ' + n * 6 + 'deg,var(--line) 0)' }} />
+                )}
                 {n}
               </button>
             ))}

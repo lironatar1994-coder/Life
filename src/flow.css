@@ -1,0 +1,1202 @@
+/* The same activity swatches run through the grid, the preview and the reports. */
+.appearance {
+  --wine: #b13d62;
+  --lagoon: #118b91;
+  --inkblue: #364e8d;
+  --copper: #b26637;
+  --lavender: #9871dd;
+  --coral: #eb6373;
+  --indigo: #6345ce;
+  --sand: #b78940;
+}
+.flow {
+  --flow-amber: #ce832c;
+  --flow-rose: #dc7358;
+  --flow-blue: #5263c9;
+  --flow-sky: #2986c7;
+  --flow-purple: #925ba9;
+}
+.flow.activity-colors .kc-check {
+  --partial-color: var(--check-color);
+}
+.flow.hz.kc-shell.activity-colors:not(.dim-done) .kc-main .kc-grid .kc-rows .kc-check .kc-disk.full {
+  background: var(--check-color);
+  color: white;
+  border: none;
+}
+.flow.hz.kc-shell .kc-main .kc-grid .kc-rows .kc-check .kc-disk:not(.full, .partial) {
+  box-shadow: inset 0 0 0 1.35px color-mix(in srgb, var(--tone-sub) 52%, var(--tone-paper));
+}
+.flow .kc-week .kc-disk.partial i {
+  display: block;
+  width: 70%;
+  height: 70%;
+  border-radius: inherit;
+  background: var(--tone-paper);
+}
+.flow.kc-square .flow-sample i,
+.kc-square .flow-trial i[data-checked] {
+  border-radius: 6px;
+}
+.flow .kc-main .kc-date-point .kc-solo {
+  background: none;
+  display: flex;
+  justify-content: center;
+  height: 4px;
+  width: 26px;
+}
+.flow.hz .kc-main .kc-date-point .kc-solo i {
+  background: var(--tone-button);
+  border-radius: 6px;
+}
+.flow.hz .kc-main .kc-date-point[aria-current] .kc-solo i {
+  background: #ffd180;
+}
+.flow .kc-main .kc-date-point[aria-current] b {
+  color: inherit;
+}
+.flow .kc-week tfoot .complete b span,
+.flow .kc-week tfoot .complete > i {
+  display: none;
+}
+.flow .kc-main .kc-week .complete b {
+  font-size: 14px;
+  color: var(--tone-title);
+}
+.flow.hz .kc-main .kc-week thead .current-day .kc-week-label b:not(.ring-day) {
+  background: none;
+  color: inherit;
+}
+.flow.hz.kc-shell .kc-board .kc-week .kc-rows thead .current-day {
+  background: var(--tone-button);
+  color: var(--tone-on);
+}
+.flow.hz .kc-main .kc-week thead .current-day .kc-week-label {
+  color: var(--tone-on);
+}
+.flow .kc-heading .hz-scene[data-night],
+.flow-scene .hz-scene[data-night],
+.flow-tiles .hz-scene[data-night] {
+  --paper: var(--near);
+}
+.flow .hz-scene .flow-buoys {
+  opacity: 1;
+}
+.flow-scene {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  background: var(--win-panel);
+  color: var(--tone-title);
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  flex-direction: column;
+  text-align: start;
+  gap: 4px;
+  width: 100%;
+}
+.flow .flow-scene .hz-scene::after,
+.flow-tiles .hz-scene:after {
+  background: linear-gradient(
+    235deg,
+    color-mix(in srgb, var(--tone-paper) 94%, transparent),
+    color-mix(in srgb, var(--tone-paper) 67%, transparent) 29%,
+    transparent 57%
+  );
+}
+.flow .flow-tiles .hz-scene:after {
+  background: none;
+}
+.flow .flow-scene:has(.hz-scene[data-night]),
+.flow.hz.kc-shell .kc-main .win-period:has(.hz-scene[data-night]) {
+  color: white;
+  text-shadow: 0 1px 4px #122441;
+}
+.flow .flow-scene .hz-scene[data-night]::after {
+  background: linear-gradient(230deg, #081e3bcc, transparent 54%);
+}
+.flow .flow-scene:has(.hz-scene) :is(small, strong, span) {
+  color: inherit;
+}
+.flow.hz.kc-shell .kc-main .win-period.flow-scene {
+  min-height: 128px;
+  padding: 15px 17px;
+  align-items: flex-start;
+  justify-content: flex-start;
+  border-radius: 20px;
+  margin-block: 4px 8px;
+  font-size: calc(20px * var(--scale, 1));
+}
+.flow .kc-main .win-period.flow-scene small {
+  color: inherit;
+}
+.flow.hz .win-period.flow-scene .coast {
+  position: static;
+  display: block;
+}
+.flow .win-period.flow-scene > svg {
+  top: 16px;
+  color: inherit;
+}
+.flow .kc-board:has(.flow-scene.win-period) {
+  display: flex;
+  flex-direction: column;
+}
+.flow .kc-board:has(.flow-scene.win-period) .kc-section {
+  order: 5;
+  margin-top: 8px;
+}
+.flow.hz .kc-main .kc-board .kc-month[data-heat] {
+  gap: 4px;
+  padding-top: 6px;
+}
+.flow.hz .kc-main .kc-board .kc-month[data-heat] button {
+  border: 0;
+  height: auto;
+  min-height: 49px;
+  border-radius: 12px;
+  background: none;
+  color: var(--tone-title);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+.flow.hz .kc-main .kc-board .kc-month[data-heat] button[data-active] {
+  background: color-mix(in srgb, var(--tone-button) var(--heat), var(--tone-paper));
+}
+.flow.hz .kc-main .kc-board .kc-month[data-heat] button[data-high] {
+  color: var(--tone-on);
+}
+.flow.hz .kc-main .kc-board .kc-month[data-heat] button.now {
+  box-shadow: none;
+}
+.flow.hz .kc-main .kc-board .kc-month[data-heat] button[aria-pressed='true'] {
+  box-shadow:
+    inset 0 0 0 2px var(--tone-title),
+    inset 0 0 0 3px var(--tone-paper);
+}
+.flow-day-detail {
+  grid-column: 1/-1;
+  border-top: 1px solid var(--win-rule);
+  margin-top: 9px;
+}
+.flow .kc-main .kc-board .kc-month[data-heat] .flow-day-detail button {
+  display: flex;
+  flex-direction: row;
+  width: 100%;
+  justify-content: space-between;
+  align-items: center;
+  gap: 9px;
+}
+.flow .kc-main .kc-board .kc-month[data-heat] .flow-day-detail span {
+  font-size: 14px;
+  color: var(--tone-sub);
+  margin-inline-start: auto;
+}
+.flow.hz .kc-main .kc-board .kc-month[data-heat] .heat-dots {
+  height: 3px;
+  display: flex;
+  gap: 2px;
+  color: inherit;
+}
+.heat-dots i {
+  background: currentColor;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+}
+.flow.hz .kc-month[data-heat] .later {
+  opacity: 0.48;
+}
+@media (max-width: 799px) {
+  .flow.hz.kc-shell .kc-heading[data-scene][data-achievements] .hz-scene::after {
+    background: linear-gradient(
+      237deg,
+      color-mix(in srgb, var(--tone-paper) 96%, transparent),
+      color-mix(in srgb, var(--tone-paper) 72%, transparent) 33%,
+      transparent 64%
+    );
+  }
+  .flow.hz.kc-shell .kc-heading[data-scene][data-achievements] .hz-scene[data-night]::after {
+    background: linear-gradient(235deg, #091b36be 3%, #091b3633 40%, transparent 64%);
+  }
+  .flow.hz
+    .kc-heading[data-achievements]:has(.hz-scene[data-night])
+    :is(.kc-letter, .kc-guest button, .look-trigger span) {
+    background: #ffffff20;
+    color: white;
+    box-shadow: inset 0 0 0 1px #ffffff45;
+    backdrop-filter: blur(7px);
+  }
+  .flow.hz .kc-main .kc-heading[data-achievements] .win-title {
+    font-size: calc(clamp(23px, 6.7vw, 30px) * var(--scale, 1));
+    line-height: 1.14;
+  }
+  .flow.hz .kc-main .kc-heading[data-achievements] .win-link {
+    gap: 3px;
+  }
+  .flow.hz .kc-heading[data-achievements] + .kc-panels {
+    padding-top: 10px;
+  }
+  .flow.hz.kc-shell .kc-main .kc-heading[data-short] {
+    min-height: 54px;
+    margin-bottom: 10px;
+  }
+  .flow.hz.kc-shell .kc-main .kc-heading[data-short]:has(.kc-range) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px;
+    align-items: start;
+  }
+  .flow.hz.kc-shell .kc-main .kc-heading[data-short] .kc-range {
+    grid-area: 2/1/3/3;
+    width: 100%;
+    display: flex;
+    margin: 0;
+    border-radius: 14px;
+    padding: 4px;
+    height: 44px;
+  }
+  .flow .kc-heading .kc-range button {
+    flex: 1;
+  }
+  .flow.hz.kc-shell .kc-main .kc-heading[data-short] .kc-title {
+    display: block;
+  }
+  .flow.hz.kc-shell .kc-main .kc-heading[data-short] .kc-date {
+    margin-top: 2px;
+    min-height: 22px;
+    font-size: 14px;
+  }
+  .flow .kc-main .kc-board:has(.flow-scene) .kc-browse {
+    background: var(--win-panel);
+    border-radius: 14px;
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .flow .kc-main .kc-board:has(.flow-scene) .kc-section {
+    justify-content: space-between;
+  }
+  .flow .kc-board:has(.flow-scene) .kc-browse:last-child {
+    order: -1;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .flow:not(.motion-reduce) .kc-main {
+    animation: flow-arrive 0.19s ease-out;
+  }
+  .flow:not(.motion-reduce, .quiet-marks) .hz-scene[data-moving='true'] .flow-buoys g:last-child circle {
+    animation: flow-light 0.62s ease-out;
+  }
+  .flow-trial[data-animated='true'] .flow-next i[data-checked='true'] svg path {
+    stroke-dasharray: 1;
+    animation: flow-draw 0.32s ease-out;
+  }
+  .flow-trial[data-animated='true'] .flow-scene strong b {
+    display: inline-block;
+    animation: flow-bump 0.35s ease-out;
+  }
+  @keyframes flow-light {
+    from {
+      opacity: 0;
+      transform: scale(0.4);
+    }
+    50% {
+      transform: scale(1.45);
+    }
+  }
+  @keyframes flow-draw {
+    from {
+      stroke-dashoffset: 1;
+    }
+  }
+  @keyframes flow-arrive {
+    from {
+      opacity: 0.55;
+      translate: 0 3px;
+    }
+  }
+  @keyframes flow-bump {
+    50% {
+      transform: scale(1.24);
+    }
+  }
+}
+/* Recaps and the time / completion breakdown */
+.flow .dialog-box:has(.daily-wins[data-flow]) {
+  padding-top: 0;
+  position: relative;
+}
+.flow .dialog-box:has(.daily-wins[data-flow]) .dialog-head {
+  position: absolute;
+  left: 10px;
+  top: 12px;
+  z-index: 2;
+  margin: 0;
+  border: none;
+  background: none;
+  padding: 0;
+  min-height: 42px;
+}
+.flow .dialog-box:has(.daily-wins[data-flow]) .dialog-head h2 {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.flow .dialog-box:has(.daily-wins[data-flow]) .dialog-head .icon {
+  border-radius: 50%;
+}
+.flow .daily-wins[data-flow] {
+  gap: 0;
+  padding-top: 0;
+}
+.flow .flow-recap {
+  width: auto;
+  min-height: 183px;
+  margin-inline: calc(-1 * var(--sheet-x, 18px) - 3px);
+  padding: 23px 25px 64px 105px;
+  margin-bottom: 6px;
+}
+.flow .flow-recap > strong {
+  font: 730 calc(24px * var(--scale, 1))/1.28 var(--heading, sans-serif);
+}
+.flow .daily-wins[data-flow] .win-fact {
+  display: flex;
+  gap: 10px;
+  min-height: 55px;
+  width: 100%;
+}
+.flow .daily-wins[data-flow] .win-fact small {
+  margin-inline-start: auto;
+  max-width: 40%;
+}
+.flow .daily-wins[data-flow] .win-fact .badge,
+.flow .journal .journal-entry > .badge {
+  width: 37px;
+  height: 37px;
+  flex: none;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--accent) 10%, var(--tone-paper));
+  color: var(--accent);
+}
+.flow .daily-wins .flow-insight {
+  margin: 16px 0 3px;
+}
+.flow .daily-wins .recap-days {
+  align-items: end;
+  margin-block: 10px 18px;
+}
+.flow .daily-wins .recap-days button {
+  justify-content: end;
+  height: 95px;
+}
+.flow .daily-wins .recap-days button i {
+  width: 21px;
+  background: color-mix(in srgb, var(--tone-button) 30%, var(--tone-paper));
+  border-radius: 6px 6px 3px 3px;
+}
+.flow .daily-wins .recap-days button[aria-pressed='true'] i {
+  background: var(--tone-button);
+}
+.flow .flow-line {
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 50px;
+  width: 100%;
+}
+.flow .flow-line :is(h2, h3) {
+  margin: 0;
+  color: var(--tone-title);
+  font-size: calc(17px * var(--scale, 1));
+  font-weight: 720;
+}
+.flow .flow-line button,
+.flow .flow-chart,
+.flow .flow-detail {
+  display: flex;
+  align-items: center;
+  color: var(--tone-button);
+  font-size: 14px;
+  gap: 5px;
+  min-height: 44px;
+}
+.flow .flow-insight,
+.flow .flow-detail {
+  width: 100%;
+  padding: 9px 13px;
+  min-height: 47px;
+  background: var(--win-panel);
+  border-radius: 15px;
+  color: var(--tone-button);
+  font-size: calc(15px * var(--scale, 1));
+  font-weight: 620;
+  display: flex;
+  align-items: center;
+  text-align: start;
+  gap: 9px;
+  overflow-wrap: anywhere;
+}
+.flow-insight > svg,
+.flow-detail > svg {
+  flex: none;
+}
+.flow-insight > svg:last-child,
+.flow-detail > svg:last-child {
+  margin-inline-start: auto;
+}
+.flow-stats {
+  width: 100%;
+  margin: 0 auto 4px;
+  max-width: 680px;
+}
+.flow-wheel {
+  position: relative;
+  isolation: isolate;
+  width: min(215px, 83vw);
+  margin: 12px auto 20px;
+  aspect-ratio: 1;
+}
+.flow .flow-wheel .win-strip {
+  display: block;
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+  background: none;
+  overflow: visible;
+  border-radius: 0;
+  margin: 0;
+}
+.flow-wheel circle {
+  cursor: pointer;
+  pointer-events: visibleStroke;
+}
+.flow .flow-center {
+  position: absolute;
+  inset: 15%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  color: var(--tone-sub);
+  gap: 2px;
+  border-radius: 50%;
+  font-size: 14px;
+}
+.flow-center > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 90%;
+}
+.flow .flow-center strong {
+  font: 720 42px/1.14 var(--numbers, sans-serif);
+  letter-spacing: -1.5px;
+  color: var(--tone-title);
+}
+.flow .flow-center strong[data-long='true'] {
+  font-size: 26px;
+}
+.flow-center bdi {
+  margin-top: 6px;
+  color: var(--tone-button);
+  font-weight: 620;
+}
+.flow .flow-stats .flow-line {
+  margin-top: 6px;
+}
+.flow .flow-row {
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr) auto minmax(52px, 20%);
+  width: 100%;
+  min-height: 52px;
+  align-items: center;
+  gap: 10px;
+  color: var(--tone-title);
+  font-size: calc(15px * var(--scale, 1));
+  text-align: start;
+}
+.flow .flow-stats > div + div .flow-row {
+  border-top: 1px solid var(--win-rule);
+}
+.flow-row i {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+.flow-row b {
+  overflow-wrap: anywhere;
+  font-weight: 630;
+}
+.flow-row bdi {
+  color: var(--tone-sub);
+  font: 500 14px var(--numbers, sans-serif);
+  text-align: end;
+}
+.flow .flow-chart {
+  margin: auto;
+  justify-content: center;
+}
+.flow .reports:has(.flow-wheel) > .report-links {
+  justify-content: center;
+}
+.flow .flow-detail {
+  margin-bottom: 7px;
+}
+@media (min-width: 800px) {
+  .flow-stats {
+    display: grid;
+    grid-template-columns: 1fr 1.15fr;
+    gap: 0 32px;
+    max-width: 830px;
+  }
+  .flow-wheel {
+    grid-area: 1 / 1 / span 7 / 2;
+    align-self: center;
+  }
+  .flow-stats > :not(.flow-wheel) {
+    grid-column: 2;
+  }
+}
+@media (max-width: 799px) {
+  .flow.hz.kc-shell .kc-main .reports:has(.flow-wheel) .periodbar {
+    margin: 0;
+    gap: 6px;
+  }
+  .flow .reports:has(.flow-wheel) .periodbar .dates {
+    order: -1;
+  }
+  .flow .reports:has(.flow-wheel) .periodbar .dates h2 {
+    font-size: 14px;
+    font-weight: 470;
+    color: var(--tone-sub);
+  }
+}
+/* One reading card per log entry. */
+.flow .journal .book-card {
+  background: color-mix(in srgb, var(--book) 5%, var(--tone-paper));
+  border-radius: 20px;
+  overflow: hidden;
+  margin-block: 12px 6px;
+}
+.flow .kc-main .journal .book-card button.journal-entry {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  min-height: 0;
+  text-align: start;
+  color: var(--tone-title);
+}
+.flow .journal .book-top {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 16px;
+  background: color-mix(in srgb, var(--book) 9%, var(--tone-paper));
+}
+.flow .book-top > span:last-child {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+.flow .journal .book-card .reading-win {
+  margin: 0;
+  padding: 0;
+  font-size: 15px;
+  color: var(--tone-button);
+  background: none;
+  display: block;
+}
+.flow .journal .book-card .book-top > span:last-child > b {
+  font-size: calc(19px * var(--scale, 1));
+  color: var(--tone-title);
+  font-weight: 720;
+}
+.flow .book-card .book-top small {
+  font-size: 14px;
+  color: var(--tone-sub);
+}
+.flow .journal .book-card .journal-entry p {
+  padding: 12px 17px 5px;
+  margin: 0;
+  font-size: calc(15px * var(--scale, 1));
+  color: var(--tone-title);
+  line-height: 1.6;
+}
+.flow .journal .book-card .journal-entry p:last-child {
+  padding-bottom: 13px;
+}
+.flow .journal .book-cover {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  transform: rotate(5deg);
+  width: 69px;
+  min-height: 95px;
+  gap: 4px;
+  border-radius: 2px 7px 7px 2px;
+  box-shadow:
+    inset 3px 0 2px #c2aa8366,
+    1px 2px 1px #87683a7a,
+    0 5px 10px #17325925;
+  background: #fff4dd;
+  color: #25304f;
+  padding: 7px;
+}
+.flow .book-cover b {
+  font-size: 9px;
+  line-height: 1.15;
+  text-align: center;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.flow .book-cover i {
+  width: 47px;
+  height: 47px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, #fff4dd 22%, transparent 23%),
+    repeating-radial-gradient(circle, transparent 0 2px, #c68039 2.5px 3px),
+    repeating-conic-gradient(#c68039 0 1deg, transparent 2deg 8deg);
+}
+.flow .book-cover:after {
+  content: '';
+  width: 27px;
+  height: 1px;
+  background: #25304f;
+}
+.flow .journal .book-card .read-next {
+  width: 100%;
+  display: flex;
+  min-height: 44px;
+  justify-content: space-between;
+  align-items: center;
+  color: var(--tone-button);
+  font-weight: 590;
+  padding: 6px 17px 11px;
+}
+.flow .read-more h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.flow .journal .kc-log-date {
+  color: var(--tone-sub);
+  font-size: 14px;
+}
+/* Visual settings. Advanced options remain below, searchable and deep-linkable. */
+.flow.kc-shell .settings-sheet:has(.flow-editor) {
+  height: var(--usable, 100dvh);
+  max-height: 100dvh;
+  border-radius: 0;
+}
+.flow .settings-sheet:has(.flow-editor) .dialog-head {
+  border-bottom: none;
+  gap: 6px;
+  padding-top: max(9px, env(safe-area-inset-top));
+  margin-bottom: 0;
+  min-height: 66px;
+}
+.flow .settings-sheet:has(.flow-editor) .dialog-head h2 {
+  font-size: calc(25px * var(--scale, 1));
+  font-weight: 730;
+}
+.flow .settings-sheet:has(.flow-editor) .dialog-head button {
+  border-radius: 50%;
+  width: 42px;
+  height: 42px;
+}
+.flow .flow-editor.customize,
+.flow .flow-trial.customize {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  color: var(--tone-title);
+}
+.flow .flow-editor {
+  min-height: calc(100dvh - 56px);
+  padding-bottom: 22px;
+}
+.flow.kc-shell .settings-sheet:has(.flow-editor) .dialog-box {
+  min-height: 100%;
+}
+.flow .flow-studio + .settings-hub .pref-search {
+  scroll-margin-top: 9px;
+}
+.flow .kc-main .kc-board:has(.flow-scene) .kc-section button:first-child {
+  margin-inline: auto;
+}
+.flow .kc-board:has(.flow-scene) .kc-section .kc-browse {
+  margin-inline: 0;
+}
+.flow .flow-recap .hz-moon {
+  transform: translate(-22px, -24px);
+}
+.flow .kc-week .kc-check .kc-disk.partial {
+  box-shadow: none;
+}
+.flow:not(.wide-touch, .density-roomy, .density-compact) .kc-main .kc-week .kc-rows tr :is(td, th) {
+  height: calc(47px * var(--scale, 1));
+}
+.flow .kc-main .kc-week .kc-rows tr :is(td, th) .kc-check {
+  min-height: 44px;
+}
+.flow .flow-phone .flow-scene small {
+  margin-top: 0;
+}
+.flow .flow-phone .flow-scene strong {
+  line-height: 1.2;
+}
+.flow .flow-phone .flow-scene strong + small {
+  margin: 0;
+}
+.flow .flow-row bdi:last-child {
+  color: var(--tone-sub);
+  font-weight: 450;
+}
+.flow .flow-row bdi:nth-child(3) {
+  color: var(--tone-title);
+}
+.flow .flow-editor .visual-choices .ve-clock {
+  width: min(55%, 164px);
+  font-size: 15px;
+  height: 42px;
+}
+.flow .kc-main[data-view='journal'] {
+  position: relative;
+}
+.flow .flow-find {
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  position: absolute;
+  left: calc(var(--kc-edge) + 48px);
+  top: 17px;
+  background: var(--win-panel);
+  color: var(--tone-title);
+}
+.flow.kc-shell .kc-main .journal .filters[data-collapsed] {
+  display: none;
+}
+@media (min-width: 800px) {
+  .flow .flow-find {
+    left: 32px;
+    top: 42px;
+  }
+}
+@media (max-width: 365px) {
+  .flow .flow-editor .visual-choices .ve-clock {
+    max-width: 50%;
+  }
+  .flow.hz.kc-shell .kc-main .kc-heading[data-short] .kc-title h1 {
+    font-size: 24px;
+  }
+}
+.flow .flow-studio + .settings-hub {
+  min-height: calc(100dvh - 85px);
+}
+.flow .flow-studio[hidden] {
+  display: none;
+}
+.flow .report-grid {
+  scroll-margin-top: calc(16px + env(safe-area-inset-top));
+}
+.flow .flow-trial summary:focus-visible,
+.flow .flow-tiles button:focus-visible {
+  outline: 3px solid var(--tone-button);
+  outline-offset: 4px;
+}
+.flow .flow-scene strong {
+  overflow-wrap: anywhere;
+}
+.flow .flow-phone .flow-scene i + strong {
+  padding-inline-end: 37px;
+}
+.flow .flow-editor .flow-sample button:nth-child(2) {
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+@media (max-width: 360px) {
+  .flow .flow-recap {
+    padding-inline: 18px 86px;
+  }
+  .flow .flow-recap > strong {
+    font-size: calc(21px * var(--scale, 1));
+  }
+}
+.flow .flow-studio:not([hidden]) + .settings-hub:focus-within {
+  scroll-margin-top: 8px;
+}
+.flow .hz-scene:not([data-night]) .flow-buoys circle:nth-child(2) {
+  fill: #f28c30;
+  stroke: #995515;
+  stroke-width: 1px;
+}
+.flow .hz-scene:not([data-night]) .flow-buoys path {
+  stroke: #bc7729;
+}
+.flow .kc-heading[data-achievements] .hz-scene:not([data-night]) .flow-buoys {
+  filter: drop-shadow(0 1px 1px #305a7175);
+}
+.flow .kc-heading[data-achievements] .hz-scene[data-land='orbit'] .hz-constellation {
+  transform: translate(-12px, 19px);
+}
+.flow .settings-sheet:has(.flow-editor) .dialog-head {
+  position: sticky;
+}
+.flow .flow-editor .visual-choices > div > b {
+  white-space: normal;
+}
+.flow .kc-main .kc-week .kc-check .kc-disk.partial i {
+  width: 73%;
+  height: 73%;
+  display: block;
+}
+.flow .hz-scene[data-lights] .sparkle {
+  opacity: 0.25;
+}
+.flow .flow-recap .hz-scene[data-night]::after,
+.flow .flow-phone .hz-scene[data-night]::after {
+  background: linear-gradient(230deg, #081e3b99, transparent 48%);
+}
+.flow-phone {
+  overflow: hidden;
+  border-radius: 21px;
+  box-shadow: 0 4px 15px #23437509;
+  border: 1px solid var(--win-rule);
+  margin: 4px 0 0;
+}
+.flow .flow-phone > .flow-scene,
+.flow .flow-trial > .flow-scene {
+  min-height: clamp(109px, 15.6dvh, 148px);
+  padding: clamp(27px, 5.5dvh, 45px) 15px 27px;
+  gap: 1px;
+}
+.flow .flow-phone > .flow-scene strong,
+.flow .flow-trial > .flow-scene strong {
+  font-size: calc(20px * var(--scale, 1));
+  font-weight: 720;
+}
+.flow-phone .flow-scene > i {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  width: 35px;
+  height: 35px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #ffffff28;
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+.flow .flow-phone > .flow-scene small {
+  font-size: 14px;
+  font-weight: 570;
+  color: inherit;
+}
+.flow-phone .vp-nav,
+.flow-phone .vp-watch,
+.flow-sample {
+  display: flex;
+  width: calc(100% - 24px);
+  margin-inline: 12px;
+}
+.flow-phone .vp-nav {
+  height: 48px;
+  align-items: center;
+}
+.flow-phone .vp-add {
+  width: 33px;
+  height: 33px;
+}
+.flow-sample {
+  border-bottom: 1px solid var(--win-rule);
+  align-items: stretch;
+}
+.flow-sample button {
+  min-height: 49px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  overflow: hidden;
+  font-size: calc(15px * var(--scale, 1));
+  font-weight: 600;
+  color: var(--tone-title);
+}
+.flow-phone[data-density='compact'] .flow-sample button {
+  min-height: 41px;
+}
+.flow-phone[data-density='roomy'] .flow-sample button {
+  min-height: 57px;
+}
+.flow-sample button:first-child {
+  width: 40px;
+  flex: none;
+}
+.flow-sample button:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+  justify-content: flex-start;
+}
+.flow .flow-sample button:last-child {
+  min-width: 48px;
+  color: var(--tone-sub);
+  padding-inline: 6px;
+  font-size: 14px;
+}
+.flow-editor i[data-checked],
+.flow-trial i[data-checked] {
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--tone-button);
+  color: var(--tone-on);
+}
+.flow-editor i[data-checked='false'],
+.flow-trial i[data-checked='false'] {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--tone-sub);
+}
+.flow .flow-editor .flow-hint {
+  margin: 10px auto 13px;
+  color: var(--tone-sub);
+  font-size: 13px;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.flow .flow-editor > .segments {
+  padding: 4px;
+  border-radius: 15px;
+  min-height: 44px;
+  display: flex;
+}
+.flow .flow-editor > .segments button {
+  flex: 1;
+  min-width: 0;
+  padding: 0 2px;
+  border-radius: 11px;
+  font-size: calc(14px * var(--scale, 1));
+}
+.flow .flow-controls {
+  padding: 7px 0 12px;
+  display: grid;
+  gap: 7px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.flow .flow-controls .flow-line {
+  min-height: 36px;
+}
+.flow .flow-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0 0 4px;
+}
+.flow .flow-tiles button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 5px;
+  padding: 0 0 6px;
+  font-size: 14px;
+  color: var(--tone-title);
+  border-radius: 15px;
+  border: 1px solid var(--win-rule);
+}
+.flow .flow-tiles button[aria-pressed='true'] {
+  color: var(--tone-button);
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+  font-weight: 660;
+}
+.flow .flow-tiles button > span {
+  width: 100%;
+  position: relative;
+  isolation: isolate;
+  border-radius: 14px 14px 0 0;
+  overflow: hidden;
+  height: clamp(50px, 7.25dvh, 72px);
+  display: grid;
+  place-items: center;
+  background: var(--win-panel);
+}
+.flow-tiles button > i {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  border-radius: 50%;
+  background: var(--tone-paper);
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+}
+.flow .flow-tiles button > span > b {
+  font-size: 25px;
+}
+.flow .flow-next {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  font-size: calc(16px * var(--scale, 1));
+  min-height: 54px;
+  border-top: 1px solid var(--win-rule);
+  color: var(--tone-title);
+  font-weight: 560;
+}
+.flow .flow-next small {
+  margin-inline-start: auto;
+  color: var(--tone-sub);
+  font-size: 14px;
+  font-weight: 450;
+}
+.flow-next > svg:nth-child(2) {
+  margin-inline-start: auto;
+}
+.flow .settings-sheet .flow-controls .tick,
+.flow .flow-trial .tick {
+  min-height: 46px;
+  padding-block: 7px;
+  margin: 0;
+}
+.flow .flow-trial > .flow-scene {
+  border-radius: 19px;
+  padding-top: 16px;
+  min-height: 145px;
+  margin-bottom: 8px;
+}
+.flow .flow-trial .flow-next {
+  margin-bottom: 18px;
+}
+.flow .flow-trial > .flow-tiles {
+  margin-bottom: 16px;
+}
+.flow .flow-trial .flow-tiles span i[data-level='0'] {
+  background: var(--tone-sub);
+}
+.flow .flow-trial .flow-tiles span i[data-level='1'] {
+  box-shadow: 0 0 0 6px var(--tone-chart);
+}
+.flow .flow-trial details {
+  border-top: 1px solid var(--win-rule);
+  margin-bottom: 9px;
+}
+.flow .flow-trial summary {
+  min-height: 42px;
+  line-height: 42px;
+  cursor: pointer;
+  color: var(--tone-button);
+  font-size: 14px;
+}
+.flow .flow-trial .primary {
+  width: 100%;
+}
+.flow .flow-editor .visual-choices {
+  margin-top: 7px;
+}
+.flow .flow-editor .text-options {
+  display: grid;
+  gap: 10px;
+}
+.flow .flow-editor .look-sizes {
+  display: flex;
+}
+.flow .flow-activities,
+.flow .flow-account,
+.flow-presets {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+.flow-activities > button,
+.flow-account > button,
+.flow-presets button {
+  background: var(--win-panel);
+  border-radius: 14px;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  color: var(--tone-title);
+  font-size: 14px;
+  min-height: 48px;
+  padding: 6px;
+}
+.flow-activities > button,
+.flow-account > button {
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
+.flow-activities > button > svg {
+  display: none;
+}
+.flow .minute-choices[data-dials] button {
+  display: grid;
+  place-items: center;
+  gap: 4px;
+  padding: 6px 0;
+}
+.minute-choices[data-dials] button i {
+  display: block;
+  border-radius: 50%;
+  height: 23px;
+  width: 23px;
+  mask: radial-gradient(circle, transparent 43%, #000 45%);
+}
+.flow .reminder-rows > div:has(.flow-alert) {
+  display: flex;
+  gap: 4px;
+}
+.flow .reminder-rows .flow-alert {
+  flex: none;
+  min-width: 36px;
+  width: 36px;
+  height: 42px;
+}
+.flow .reminder-rows .time-switch {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.flow .flow-days em {
+  font: normal 11px var(--body, sans-serif);
+  color: var(--tone-sub);
+}
+.flow .plan-card:has(.flow-days) > small {
+  display: none;
+}
+@media (min-width: 701px) {
+  .flow.kc-shell .settings-sheet:has(.flow-editor) {
+    border-radius: 25px;
+    max-height: 94dvh;
+  }
+  .flow .flow-editor {
+    min-height: 0;
+  }
+}

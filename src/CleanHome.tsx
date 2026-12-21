@@ -1,5 +1,5 @@
 import { HorizonScene, useScene } from './HorizonScene'
-import { WinTitle, momentsOn } from './Achievements'
+import { WinTitle, WinScene, compactTime, momentsOn } from './Achievements'
 import { InkStroke } from './Living'
 import { Personalize } from './Personalize'
 import { sections, titleChoice, todayTitle } from './displayText'
@@ -27,6 +27,7 @@ import {
 import { Context, useLife, readableTime, caption, fullDate, hebrewDate, type View } from './common'
 import {
   clock,
+  flowOn,
   horizonOn,
   remaining,
   dateOf,
@@ -290,10 +291,17 @@ function Heading({ view, success, scope }: Pick<Props, 'view' | 'success' | 'sco
     (m) =>
       m.key.startsWith(sceneDay + ':') && scope.user.activities.some((a) => sceneDay + ':' + a.id === m.key),
   )
-  const progress = { rate: p?.hideDayProgress || p?.plainArt ? 0 : rate, mark, source: user.uid + sceneDay }
+  const art = p?.hideDayProgress || p?.plainArt || p?.quietMarks
+  const progress = {
+    rate: art ? 0 : rate,
+    lights: flowOn(p) && wins ? (art ? 0 : done) : undefined,
+    mark: art ? undefined : mark,
+    source: user.uid + sceneDay,
+  }
   function headingTitle() {
     if (view === 'stats') return sections.stats
     if (view === 'journal') return shortHeading && !p?.plainNotes ? 'היומן שלי' : sections.journal
+    if (shortHeading && current && flowOn(p)) return period === 'week' ? 'השבוע שלי' : 'החודש שלי'
     if (shortHeading && current) return period === 'week' ? 'השבוע שלך' : 'החודש שלך'
     if (!day && !p?.previousLook) return sections.week
     if (period === 'week') return current ? 'השבוע' : 'שבוע'
@@ -420,6 +428,7 @@ function TableHeader({ pending, toggle }: { pending?: boolean; toggle: () => voi
   const days = showPeriod ? range(anchor, period).filter((k) => k <= today) : []
   const periodTime = sum(days.map(stats.total))
   const periodDone = sum(days.map((k) => stats.progress(k).done))
+  const landscape = showPeriod && flowOn(user.prefs) && !user.prefs?.plainCalendar
   const calendar = useDropdown()
   const { done, count } = horizon ? dayProgress(user, stats, anchor) : stats.progress(anchor)
   const left = period === 'day' && pending !== undefined ? remaining(user, anchor).length : 0
@@ -518,13 +527,20 @@ function TableHeader({ pending, toggle }: { pending?: boolean; toggle: () => voi
       </div>
       {showPeriod && (periodDone > 0 || (periodTime > 0 && !user.prefs?.hideDailyTotal)) && (
         <button
-          className="win-period"
+          className={landscape ? 'win-period flow-scene' : 'win-period'}
           onClick={() =>
             period === 'week' && !user.prefs?.hideMoments
               ? open({ kind: 'moments', day: anchor })
               : go('stats', period, anchor)
           }
         >
+          {landscape && (
+            <WinScene
+              studio={false}
+              count={periodDone}
+              rate={periodDone / Math.max(1, periodDone + sum(days.map((k) => remaining(user, k).length)))}
+            />
+          )}
           <strong>
             {!periodDone ? 'זמן שהשקעת' : periodDone === 1 ? 'השלמה אחת' : periodDone + ' השלמות'}{' '}
             {days.includes(today)
@@ -537,7 +553,11 @@ function TableHeader({ pending, toggle }: { pending?: boolean; toggle: () => voi
           </strong>
           {periodTime > 0 && !user.prefs?.hideDailyTotal && (
             <small>
-              {user.prefs?.preciseTotal ? (
+              {landscape ? (
+                <>
+                  <bdi>{compactTime(periodTime, user.prefs?.preciseTotal)}</bdi> שעות
+                </>
+              ) : user.prefs?.preciseTotal ? (
                 <bdi>{clock(periodTime)}</bdi>
               ) : (
                 readableTime(periodTime).replace('דק׳', 'דקות')
@@ -552,7 +572,7 @@ function TableHeader({ pending, toggle }: { pending?: boolean; toggle: () => voi
   )
 }
 function Board() {
-  const { user, anchor, period, setDate, today, go, stats } = useLife()
+  const { user, anchor, period, setDate, today, go, stats, open } = useLife()
   const touch = useRef<[number, number] | null>(null)
   const p = user.prefs,
     day = period === 'day'
@@ -583,6 +603,20 @@ function Board() {
       }}
     >
       {day && !p?.hideWeekStrip && <DayStrip />}
+      {day &&
+        anchor === today &&
+        p?.eveningRecap &&
+        flowOn(p) &&
+        !p.hideDayProgress &&
+        stats.progress(anchor).done > 0 &&
+        new Date().getHours() >= 18 && (
+          <button className="flow-insight" onClick={() => open({ kind: 'wins', day: today })}>
+            <Timer size={16} />
+            סיכום הערב ·{' '}
+            {stats.progress(today).done === 1 ? 'השלמה אחת' : stats.progress(today).done + ' השלמות'}{' '}
+            <ChevronLeft size={15} />
+          </button>
+        )}
       {(day || p?.previousLook) && (!range(anchor, period).includes(today) || period === 'month') && (
         <div className="kc-period">
           <button
@@ -691,7 +725,11 @@ export function CleanHome({ view, scope, build, cancel, success }: Props) {
   }
   return (
     <>
-      <main className={'kc-main' + (view === 'stats' ? ' kc-report' : '') + (build ? ' kc-building' : '')}>
+      <main
+        key={tab}
+        data-view={tab}
+        className={'kc-main' + (view === 'stats' ? ' kc-report' : '') + (build ? ' kc-building' : '')}
+      >
         {!build && <Heading view={view} success={success} scope={scope} />}
         {(connection.offline || connection.pending > 0) && (
           <button className="network" onClick={() => open({ kind: 'device' })}>

@@ -127,7 +127,7 @@ function PhonePreview({ mode }: { mode: Mode | 'other' }) {
               mark((values) => values.map((value, j) => (i === j ? !value : value)))
             }}
           >
-            <i className={p?.squareMarks ? 'vp-square' : ''} data-pop={!reduced}>
+            <i className={p?.squareMarks ? 'vp-square' : ''} data-pop={!reduced && !p?.quietMarks}>
               {checked[i] && <Check size={15} strokeWidth={3} />}
             </i>
             <b>{n}</b>
@@ -195,16 +195,14 @@ function SwipeDemo({ week = false }: { week?: boolean }) {
   )
 }
 
-export function VisualSettings({ initial = 'layout' }: { initial?: Tab }) {
-  const { user, open, act, today, busy } = useLife()
-  const [tab, setTab] = useState<Tab>(initial)
-  const { reduced, wallpaper } = useTheme()
+export function useClockView() {
+  const { user, act } = useLife()
   const p = user.prefs
   const layout = user.layout || defaultLayout
   const countdown = layout.tool === 'countdown'
   const hidden = p?.hideTool || p?.bare
   const hasCard = !hidden && (countdown ? !p?.rowCountdown : layout.tool === 'timer' && p?.watchCard)
-  const mode = hasCard
+  const mode: Mode | 'other' = hasCard
     ? p?.watchSize || 'full'
     : !hidden && !['none', 'timer', 'countdown'].includes(layout.tool)
       ? 'other'
@@ -214,6 +212,103 @@ export function VisualSettings({ initial = 'layout' }: { initial?: Tab }) {
     const tool = clockView === 'row' || countdown ? layout.tool : 'timer'
     act({ op: 'layout', ...layout, tool, clockView })
   }
+
+  return { mode, countdown, layout, watch, pref }
+}
+export function LayoutControls({ part }: { part?: 'rows' | 'nav' | 'clock' }) {
+  const { user, busy, act, open } = useLife()
+  const p = user.prefs
+  const { mode, countdown, layout, watch, pref } = useClockView()
+  return (
+    <>
+      {(!part || part === 'rows') && (
+        <>
+          {' '}
+          <Choices
+            title="ריווח השורות"
+            items={sizes}
+            value={p?.density || 'normal'}
+            label={(s) => density[s]}
+            pick={(s) => pref('density', s)}
+            art={(_, i) => (
+              <span className="vp-lines">
+                {Array.from({ length: 5 - i }, (_, j) => (
+                  <i key={j} />
+                ))}
+              </span>
+            )}
+          />
+        </>
+      )}
+      {(!part || part === 'nav') && (
+        <>
+          {' '}
+          <Choices
+            title="מיקום כפתור ההוספה"
+            items={['left', 'right'] as const}
+            value={p?.plusRight ? 'right' : 'left'}
+            label={(s) => (s === 'left' ? 'שמאל' : 'ימין')}
+            pick={(s) => pref('plusRight', s === 'right')}
+            art={(s) => (
+              <span className="vp-side" data-side={s}>
+                <Plus size={21} />
+                <i />
+                <i />
+                <i />
+                <i />
+              </span>
+            )}
+          />
+        </>
+      )}
+      {(!part || part === 'clock') && (
+        <>
+          {' '}
+          <Choices
+            title="מדידת זמן"
+            items={layouts}
+            value={mode === 'other' ? tools[layout.tool].label : mode === 'auto' ? labels.auto : mode}
+            label={(s) => labels[s]}
+            pick={watch}
+            art={(s) => (
+              <span className={'vp-size ' + s}>
+                <Play fill="currentColor" size={12} />
+                <bdi>{countdown ? (user.countdown?.minutes || 25) + ':00' : '00:00'}</bdi>
+              </span>
+            )}
+          >
+            {mode !== 'other' ? (
+              <select
+                className="ve-clock"
+                aria-label="סוג מדידת זמן"
+                disabled={busy}
+                value={countdown ? 'countdown' : 'timer'}
+                onChange={(e) => act({ op: 'layout', ...layout, tool: e.target.value, clockView: mode })}
+              >
+                <option value="timer">סטופר</option>
+                <option value="countdown">טיימר</option>
+              </select>
+            ) : null}
+          </Choices>
+          {mode === 'auto' && <small>גודל אוטומטי · מתרחב בזמן מדידה</small>}
+          {mode === 'other' && <small>בחירת שעון קומפקטי או מלא תחליף את הכלי הראשי.</small>}
+          {p?.bare && <small>בפריסה מינימליסטית השעון מוסתר.</small>}
+          <button className="ve-more" onClick={() => open({ kind: 'category', id: 'clock' })}>
+            <Timer size={18} />
+            כל הגדרות הזמן
+            <ChevronLeft size={16} />
+          </button>
+        </>
+      )}
+    </>
+  )
+}
+export function VisualSettings({ initial = 'layout' }: { initial?: Tab }) {
+  const { user, open, today } = useLife()
+  const [tab, setTab] = useState<Tab>(initial)
+  const { reduced, wallpaper } = useTheme()
+  const p = user.prefs
+  const { mode } = useClockView()
   const [trial, test] = useState(1)
   return (
     <Dialog title="תצוגה בנייד" close={() => open(null)}>
@@ -228,70 +323,7 @@ export function VisualSettings({ initial = 'layout' }: { initial?: Tab }) {
         {tab === 'layout' ? (
           <>
             {!p?.hideSample && <PhonePreview mode={mode} />}
-            <Choices
-              title="ריווח השורות"
-              items={sizes}
-              value={p?.density || 'normal'}
-              label={(s) => density[s]}
-              pick={(s) => pref('density', s)}
-              art={(_, i) => (
-                <span className="vp-lines">
-                  {Array.from({ length: 5 - i }, (_, j) => (
-                    <i key={j} />
-                  ))}
-                </span>
-              )}
-            />
-            <Choices
-              title="מיקום כפתור ההוספה"
-              items={['left', 'right'] as const}
-              value={p?.plusRight ? 'right' : 'left'}
-              label={(s) => (s === 'left' ? 'שמאל' : 'ימין')}
-              pick={(s) => pref('plusRight', s === 'right')}
-              art={(s) => (
-                <span className="vp-side" data-side={s}>
-                  <Plus size={21} />
-                  <i />
-                  <i />
-                  <i />
-                  <i />
-                </span>
-              )}
-            />
-            <Choices
-              title="מדידת זמן"
-              items={layouts}
-              value={mode === 'other' ? tools[layout.tool].label : mode === 'auto' ? labels.auto : mode}
-              label={(s) => labels[s]}
-              pick={watch}
-              art={(s) => (
-                <span className={'vp-size ' + s}>
-                  <Play fill="currentColor" size={12} />
-                  <bdi>{countdown ? (user.countdown?.minutes || 25) + ':00' : '00:00'}</bdi>
-                </span>
-              )}
-            >
-              {mode !== 'other' ? (
-                <select
-                  className="ve-clock"
-                  aria-label="סוג מדידת זמן"
-                  disabled={busy}
-                  value={countdown ? 'countdown' : 'timer'}
-                  onChange={(e) => act({ op: 'layout', ...layout, tool: e.target.value, clockView: mode })}
-                >
-                  <option value="timer">סטופר</option>
-                  <option value="countdown">טיימר</option>
-                </select>
-              ) : null}
-            </Choices>
-            {mode === 'auto' && <small>גודל אוטומטי · מתרחב בזמן מדידה</small>}
-            {mode === 'other' && <small>בחירת שעון קומפקטי או מלא תחליף את הכלי הראשי.</small>}
-            {p?.bare && <small>בפריסה מינימליסטית השעון מוסתר.</small>}
-            <button className="ve-more" onClick={() => open({ kind: 'category', id: 'clock' })}>
-              <Timer size={18} />
-              כל הגדרות הזמן
-              <ChevronLeft size={16} />
-            </button>
+            <LayoutControls />
           </>
         ) : tab === 'touch' ? (
           <>
@@ -322,6 +354,11 @@ export function VisualSettings({ initial = 'layout' }: { initial?: Tab }) {
           </>
         ) : (
           <>
+            <button className="ve-more" onClick={() => open({ kind: 'feedbackPreview' })}>
+              <Check size={18} />
+              הישגים ומשוב
+              <ChevronLeft size={16} />
+            </button>
             <button className="vp-land" aria-label="ניסוי התקדמות בנוף" onClick={() => test((trial + 1) % 5)}>
               {wallpaper !== 'none' ? (
                 <HorizonScene rate={p?.plainArt ? 0 : trial / 4} studio mark={{ trial }} />
@@ -338,6 +375,13 @@ export function VisualSettings({ initial = 'layout' }: { initial?: Tab }) {
             {wallpaper !== 'none' && <MotionChoice />}
             <div className="ve-list customize">
               {!horizonOn(p) && <PrefSwitch name="horizon" />}
+              <PrefSwitch name="plainFlow" />
+              <PrefSwitch name="plainHub" />
+              <PrefSwitch name="plainColors" />
+              <PrefSwitch name="plainRing" />
+              <PrefSwitch name="plainBooks" />
+              <PrefSwitch name="plainCalendar" />
+              <PrefSwitch name="eveningRecap" />
               <PrefSwitch name="plainDay" />
               <PrefSwitch name="hideDayProgress" />
               <PrefSwitch name="hideDailyTotal" />

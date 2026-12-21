@@ -1145,12 +1145,16 @@ function History({ id, close }: { id: string; close: Close }) {
   )
 }
 import { VisualSettings, TrackingTrial } from './VisualSettings'
+import { ContinueReading } from './FlowReports'
+import { FeedbackPreview } from './FlowSettings'
 import { DailyWins, WeekMoments } from './Achievements'
 
 export function Dialogs({ modal: m }: { modal: Modal }) {
   const { user, act, open, busy } = useLife()
   const close = () => open(null)
   if (m.kind === 'visual') return <VisualSettings initial={m.tab} />
+  if (m.kind === 'feedbackPreview') return <FeedbackPreview />
+  if (m.kind === 'continueReading') return <ContinueReading id={m.id} day={m.day} />
   if (m.kind === 'wins') return <DailyWins day={m.day} />
   if (m.kind === 'moments') return <WeekMoments day={m.day} />
   if (m.kind === 'themes') return <Themes startOnWalls={m.walls} startOnText={m.text} />
@@ -1254,7 +1258,7 @@ export function Dialogs({ modal: m }: { modal: Modal }) {
     return user.prefs?.legacyMenu ? (
       <SettingsHome searchText={m.search} />
     ) : (
-      <SettingsHub initial={m.search} />
+      <SettingsHub initial={m.search} section={m.section} />
     )
   return <Settings kind={m.kind} close={close} />
 }

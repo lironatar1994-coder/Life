@@ -45,8 +45,8 @@ const stars = [
   [332, 99],
   [357, 113],
 ]
-export function Constellation({ rate, pulse }: { rate: number; pulse: number }) {
-  const steps = rate * (stars.length - 1)
+export function Constellation({ rate, pulse, lights }: { rate: number; pulse: number; lights?: number }) {
+  const steps = lights === undefined ? rate * (stars.length - 1) : Math.min(lights, stars.length - 1)
   const index = Math.ceil(steps)
   const point = stars[index]
   return (

@@ -96,6 +96,7 @@ export function SceneControls() {
 
 export function HorizonScene({
   rate,
+  lights,
   sample,
   hour,
   mark,
@@ -103,6 +104,7 @@ export function HorizonScene({
   studio = false,
 }: {
   rate: number
+  lights?: number
   sample?: (typeof looks)[keyof typeof looks]
   hour?: number
   mark?: object
@@ -172,6 +174,7 @@ export function HorizonScene({
       {...playback}
       data-land={name}
       data-finished={rate === 1}
+      data-lights={lights}
       data-pulse={pulse || undefined}
       data-guest={guest}
       style={sceneStyle}
@@ -188,6 +191,11 @@ export function HorizonScene({
             <stop offset=".37" stopColor="var(--shallows)" />
             <stop offset="1" stopColor="var(--paper)" />
           </linearGradient>
+          <radialGradient id={id + 'light-marker'}>
+            <stop stopColor="#fff6bb" stopOpacity=".95" />
+            <stop offset=".47" stopColor="#ffcf66" stopOpacity=".52" />
+            <stop offset="1" stopColor="#ffd779" stopOpacity="0" />
+          </radialGradient>
           <radialGradient id={id + 'glow'}>
             <stop stopColor="var(--light)" stopOpacity=".98" />
             <stop offset=".38" stopColor="var(--gold)" stopOpacity=".43" />
@@ -302,19 +310,36 @@ export function HorizonScene({
             />
             <path fill="var(--rock)" opacity=".47" d="M0 91 66 97 110 112 122 115 146 123 0 130Z" />
             <path fill={url('ocean')} d="M0 121H400V186H0Z" />
-            <g className="hz-harbor">
-              {[344, 322, 299, 277, 252, 225, 199, 173].map((x, i) => (
-                <g
-                  key={x}
-                  transform={`translate(${x} ${119 - (i % 3)})`}
-                  opacity={Math.min(1, Math.max(0, rate * 8 - i))}
-                >
-                  <circle r="6" fill={url('glow')} />
-                  <circle r="1.45" fill="#fff3b4" />
-                  <path d="M-1 4h3m-2 3h2" stroke="var(--light)" strokeLinecap="round" />
-                </g>
-              ))}
-            </g>
+            {lights !== undefined ? (
+              <g className="hz-harbor flow-buoys">
+                {Array.from({ length: Math.min(24, lights) }, (_, i) => {
+                  const row = Math.floor(i / 6)
+                  const x = 362 - (i % 6) * 19 - row * 5
+                  const y = 133 + row * 12 + Math.sin(i) * 2
+                  return (
+                    <g key={i} transform={'translate(' + x + ' ' + y + ')'}>
+                      <circle r="9" fill={url('light-marker')} />
+                      <circle r="2.25" fill="#fff9da" stroke="#fbb656" strokeWidth=".45" />
+                      <path d="M-2 5h4m-3 3h2" stroke="#ffdc80" strokeLinecap="round" />
+                    </g>
+                  )
+                })}
+              </g>
+            ) : (
+              <g className="hz-harbor">
+                {[344, 322, 299, 277, 252, 225, 199, 173].map((x, i) => (
+                  <g
+                    key={x}
+                    transform={`translate(${x} ${119 - (i % 3)})`}
+                    opacity={Math.min(1, Math.max(0, rate * 8 - i))}
+                  >
+                    <circle r="6" fill={url('glow')} />
+                    <circle r="1.45" fill="#fff3b4" />
+                    <path d="M-1 4h3m-2 3h2" stroke="var(--light)" strokeLinecap="round" />
+                  </g>
+                ))}
+              </g>
+            )}
             <path
               fill="var(--light)"
               className="hz-glitter"
@@ -479,7 +504,7 @@ export function HorizonScene({
                 <g
                   key={x}
                   transform={`translate(${x} ${y})`}
-                  opacity={Math.max(0, Math.min(1, rate * 7 - i))}
+                  opacity={Math.max(0, Math.min(1, (lights ?? rate * 7) - i))}
                 >
                   <circle fill={url('glow')} r="11" />
                   <circle fill="#ffdc88" r="2.6" stroke="var(--near)" strokeWidth=".75" />
@@ -538,7 +563,7 @@ export function HorizonScene({
             {flowers.map((x, i) => {
               const h = stemLength(i)
               const angle = stemAngle(i)
-              const open = Math.max(0, Math.min(1, rate * 11 - (10 - i)))
+              const open = Math.max(0, Math.min(1, (lights ?? rate * 11) - (10 - i)))
               return (
                 <g key={x} transform={`translate(${x} 160) rotate(${angle})`}>
                   <g
@@ -589,7 +614,7 @@ export function HorizonScene({
             ))}
             <Passage kind="meteor" />
             <Guest visitor={guest} rate={rate} />
-            <Constellation rate={rate} pulse={pulse} />
+            <Constellation rate={rate} pulse={pulse} lights={lights} />
             <g transform="translate(135 106) rotate(-12)">
               <circle r="71" fill={url('glow')} />
               <circle r="31" fill={url('rock')} />

@@ -1,4 +1,58 @@
-import { addDays, range, remaining, sum, type Entry, type Life, type Stats } from '../model.ts'
+import { addDays, range, remaining, sum, type Entry, type Life, type Stats, type Activity } from '../model.ts'
+import { nextPage } from './horizon.ts'
+
+export const tint = (a: Pick<Activity, 'color'>) => 'var(--flow-' + a.color + ',var(--' + a.color + '))'
+
+// Keep one range per day. Extending a bookmark must never turn the bookmark into a page read.
+export function continuation(previous: Entry, current: Entry, sameDay: boolean) {
+  const start = Number(nextPage(previous.page))
+  if (
+    start <= 1 ||
+    start > 9999999 ||
+    (!sameDay && (current.page || (current.book && current.book !== previous.book)))
+  )
+    return
+  const from = sameDay && pagesRead(previous.page) ? parseInt(previous.page, 10) : start
+  return { start, from, book: previous.book }
+}
+
+export function highlightFor(user: Life, stats: Stats, days: string[]) {
+  if (!days.length) return
+  const { rows } = achievements(user, stats, days)
+  const streaks = rows.map(({ a, ms, pages, times }) => {
+    let streak = 0
+    for (let i = days.length - 1; i >= 0 && stats.entry(a.id, days[i]).done; i--) streak++
+    return { a, ms, pages, times, streak }
+  })
+  const best = streaks
+    .filter((r) => r.streak >= 2)
+    .sort((a, b) => b.streak - a.streak || b.pages - a.pages || b.ms - a.ms)[0]
+  if (best)
+    return {
+      a: best.a,
+      text:
+        (best.a.icon === 'read' && best.pages ? 'קראת' : best.a.name + ' ·') +
+        (best.streak === 2 ? ' יומיים ברצף' : ' ' + best.streak + ' ימים ברצף'),
+    }
+  const read = streaks.filter((r) => r.pages > 0).sort((a, b) => b.pages - a.pages)[0]
+  if (read)
+    return { a: read.a, text: read.a.name + ' · ' + (read.pages === 1 ? 'עמוד אחד' : read.pages + ' עמודים') }
+  const top = streaks.filter((r) => r.ms || r.times).sort((a, b) => b.ms - a.ms || b.times - a.times)[0]
+  if (top)
+    return {
+      a: top.a,
+      text:
+        top.a.name +
+        ' · ' +
+        (top.ms >= 120000
+          ? Math.floor(top.ms / 60000) + ' דקות פעילות'
+          : top.times === 1
+            ? 'השלמה אחת'
+            : top.times
+              ? top.times + ' השלמות'
+              : 'זמן פעילות נמדד'),
+    }
+}
 
 // A bookmark names a location. Only a range tells us how many pages were read.
 export function pagesRead(page: string) {

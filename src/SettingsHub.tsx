@@ -1,5 +1,6 @@
 import { InstallButton } from './Install'
-import { useState } from 'react'
+import { useState, useRef } from 'react'
+import { FlowSettings } from './FlowSettings'
 import {
   Bell,
   Trophy,
@@ -27,8 +28,8 @@ import {
   LogOut,
   History,
 } from 'lucide-react'
-import { optionValues, prefGroups, type Account, type Preferences, type Feature } from '../model.ts'
-import { Dialog, useLife, type Modal } from './common'
+import { flowOn, optionValues, prefGroups, type Account, type Preferences, type Feature } from '../model.ts'
+import { Badge, Dialog, useLife, type Modal } from './common'
 import {
   names,
   QuickSettings,
@@ -290,7 +291,7 @@ function stored(key: string): string[] {
     return []
   }
 }
-export function SettingsHub({ initial = '' }: { initial?: string }) {
+export function SettingsHub({ initial = '', section }: { initial?: string; section?: number }) {
   const { user, open, busy, act, today } = useLife()
   const [search, filter] = useState(initial),
     [active, only] = useState(false),
@@ -302,6 +303,14 @@ export function SettingsHub({ initial = '' }: { initial?: string }) {
   const [expanded, expand] = useState(false)
   const pins = user.options?.pins || []
   const compact = compactMenu(user.prefs)
+  const visual = compact && flowOn(user.prefs) && !user.prefs?.plainHub && !user.prefs?.plainChoices
+  const searchBox = useRef<HTMLInputElement>(null)
+  function browse(focus: boolean) {
+    const input = searchBox.current
+    if (!input) return
+    if (focus) input.focus({ preventScroll: true })
+    input.scrollIntoView({ block: 'start', behavior: 'instant' })
+  }
   const displayAreas = compact ? compactAreas : areas
   const pages = sections(user, today)
   const wallQuery =
@@ -481,11 +490,27 @@ export function SettingsHub({ initial = '' }: { initial?: string }) {
     )
   }
   return (
-    <Dialog title="הגדרות" close={() => open(null)}>
+    <Dialog
+      title="הגדרות"
+      actions={
+        visual && (
+          <button className="icon" aria-label="פתיחת חיפוש בהגדרות" onClick={() => browse(true)}>
+            <Search size={18} />
+          </button>
+        )
+      }
+      close={() => open(null)}
+    >
+      {visual && (
+        <div className="flow-studio" hidden={!!q || active || manage}>
+          <FlowSettings initial={section} browse={() => browse(false)} />
+        </div>
+      )}
       <div className={compact ? 'settings-hub kc-hub' : 'settings-hub'}>
         <label className="pref-search">
           <Search size={18} />
           <input
+            ref={searchBox}
             type="search"
             maxLength={64}
             placeholder="חיפוש הגדרה או פעילות"
@@ -615,12 +640,47 @@ function FeatureToggle({ k, name }: { k: Feature; name: string }) {
   )
 }
 export function SettingsCategory({ id }: { id: SectionId }) {
-  const { user, open, act, today } = useLife()
+  const { user, open, act, today, connection } = useLife()
   const p = user.prefs || {}
+  const visual = flowOn(p) && !p.plainChoices
   const compact = compactMenu(p)
   return (
     <Dialog title={(compact ? compactAreas : areas)[id][1]} close={() => open(null)}>
       <div className="customize category-view">
+        {visual && id === 'activities' && (
+          <div className="flow-activities">
+            {user.activities
+              .filter((a) => !a.archived)
+              .slice(0, 3)
+              .map((a) => (
+                <button
+                  key={a.id}
+                  aria-label={'עריכת ' + a.name}
+                  onClick={() => open({ kind: 'activity', id: a.id })}
+                >
+                  <Badge item={a} />
+                  <b>{a.name}</b>
+                  <ChevronLeft size={15} />
+                </button>
+              ))}
+          </div>
+        )}
+        {visual && id === 'account' && (
+          <div className="flow-account">
+            <button onClick={() => open({ kind: 'profile' })}>
+              <UserRound size={20} />
+              <b>{user.name}</b>
+            </button>
+            <button onClick={() => open({ kind: 'device' })}>
+              <Smartphone size={19} />
+              {connection.offline
+                ? 'ללא רשת'
+                : connection.conflict || connection.pending
+                  ? 'ממתין לסנכרון'
+                  : 'גיבוי וסנכרון'}
+            </button>
+          </div>
+        )}
         {compact && id === 'quick' && (
           <>
             <Line item={['נייד ומחוות', { kind: 'mobile' }]} />
@@ -656,6 +716,9 @@ export function SettingsCategory({ id }: { id: SectionId }) {
                 {p.horizon && !p.previousLook && (
                   <details className="adv">
                     <summary>התאמה אישית של אופק</summary>
+                    <PrefSwitch name="plainFlow" />
+                    <PrefSwitch name="plainHub" />
+                    <Line item={['הישגים ומשוב', { kind: 'feedbackPreview' }]} />
                     <Line item={['נוף ותאורה', { kind: 'themes', walls: true }]} />
                     <PrefSwitch name="smartNext" />
                     <PrefSwitch name="externalClock" />
