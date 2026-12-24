@@ -212,6 +212,84 @@
 .kc-shell .kc-brief textarea {
   height: 66px;
 }
+.dialog-head .session-edit {
+  flex: none;
+  margin-inline-start: auto;
+  min-height: 40px;
+}
+.form :is(.session-frequency, .session-total) .segments button {
+  min-width: 0;
+  min-height: 40px;
+  line-height: 1.25;
+  padding: 4px 2px;
+}
+.session-frequency .session-hint,
+.session-total small {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  color: var(--deep);
+  font-size: 14px;
+}
+.session-hint svg {
+  flex: none;
+}
+.record-top:has(.session-total) {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.session-total {
+  width: 100%;
+}
+.session-total .segments {
+  background: var(--paper);
+}
+.form .session-total .segments button[aria-pressed='true'] {
+  background: var(--brand);
+  color: var(--tone-on, white);
+}
+.session-counter {
+  display: inline-flex;
+  align-items: center;
+  position: relative;
+  margin-inline: 4px;
+  font-variant-numeric: tabular-nums;
+  color: var(--tone-button, var(--deep));
+}
+.session-counter::before {
+  content: '';
+  position: absolute;
+  inset: 5px 0;
+  background: var(--tone-chart, var(--wash));
+  border-radius: 30px;
+  pointer-events: none;
+}
+.session-counter b {
+  position: relative;
+  min-width: 1em;
+  text-align: center;
+  font-size: 16px;
+}
+.kc-buttons .session-counter button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 39px;
+  height: 46px;
+  border-radius: 50%;
+  color: inherit;
+}
+.session-counter button:disabled {
+  opacity: 0.35;
+}
+.session-counter button:active:not(:disabled) {
+  transform: scale(0.9);
+}
+.session-number {
+  font-size: 13px;
+  font-weight: 700;
+}
 .kc-shell .kc-brief .record-top:has(.kc-stepper) {
   flex-wrap: wrap;
   justify-content: center;

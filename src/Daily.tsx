@@ -201,16 +201,19 @@ export function Quick({ a, day, close }: { a: Activity; day: string; close: () =
           </div>
         </section>
       )}
-      {counted(a) && (
+      {(counted(a) || a.repeatLimit) && (
         <section>
           <h3>
             {reps} {a.unit || 'פעמים'}
           </h3>
           <div className="segments">
-            {[-1, ...((user.prefs?.increments && user.options?.amounts) || [1, 5])].map((n) => (
+            {(a.repeatLimit
+              ? [-1, 1]
+              : [-1, ...((user.prefs?.increments && user.options?.amounts) || [1, 5])]
+            ).map((n) => (
               <button
                 key={n}
-                disabled={busy || reps + n < 0}
+                disabled={busy || reps + n < 0 || (n > 0 && reps + n > (a.repeatLimit ?? 999999))}
                 dir="ltr"
                 onClick={() => add({ reps: reps + n })}
               >
@@ -232,7 +235,7 @@ export function Quick({ a, day, close }: { a: Activity; day: string; close: () =
           {a.distance ? 'מרחק, הערה ופרטים' : 'הערה ופרטים'}
           <ChevronLeft />
         </button>
-        {!counted(a) && (
+        {!counted(a) && !a.repeatLimit && (
           <button onClick={() => add({ done: !e.done })}>
             <Check />
             {e.done ? 'הסרת סימון' : 'סימון כהושלם'}

@@ -6,6 +6,7 @@ import {
   timed,
   tapFor,
   repetitions,
+  sessionLabel,
   addDays,
   defaultLayout,
   lastRecord,
@@ -33,10 +34,10 @@ export function runTap(ctx: ReturnType<typeof useLife>, a: Activity, day: string
     return play(a.id)
   }
   if (action === 'add') {
-    if (n >= 999999 || (!choice && n >= goal)) return entry()
+    if (a.repeatLimit ? n >= a.repeatLimit : n >= 999999 || (!choice && n >= goal)) return entry()
     return act(
       { op: 'tick', id: a.id, day, reps: n + 1, done: n + 1 >= goal },
-      a.name + ' · ' + (n + 1) + ' מתוך ' + goal,
+      a.name + ' · ' + (a.repeatLimit ? sessionLabel(n + 1) : n + 1 + ' מתוך ' + goal),
     )
   }
   return act({ op: 'tick', id: a.id, day, done: !e.done }, e.done ? 'הסימון הוסר' : 'הושלם · ' + a.name)

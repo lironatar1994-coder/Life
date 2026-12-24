@@ -13,6 +13,8 @@ import {
   defaultLayout,
   timed,
   planned,
+  sessionLabel,
+  repetitions,
   adjustedTarget,
   clock,
   dateOf,
@@ -256,7 +258,7 @@ export function Reports() {
                   <small>
                     {a.tracking === 'count'
                       ? reps + ' ' + (a.unit || 'פעמים')
-                      : (a.goal || 1) > 1 || reps > times
+                      : a.repeatLimit || (a.goal || 1) > 1 || reps > times
                         ? 'ביצועים · ' + reps
                         : period === 'day'
                           ? times
@@ -462,6 +464,7 @@ export function Journal() {
                 <div>
                   <h3>
                     {a.name} {!grouped && <small>{fullDate(day)}</small>}
+                    {a.repeatLimit && <small> · {sessionLabel(repetitions(e))}</small>}
                   </h3>
                   {(e.book || e.page) && (
                     <strong>

@@ -48,6 +48,7 @@ import {
   featureNames,
   defaultLayout,
   counted as tracksCount,
+  repetitions,
   timed,
   allDays,
   colors,
@@ -99,6 +100,12 @@ export function mutate(data, body, now, operationId) {
     check(Number.isInteger(reps) && reps >= 0 && reps <= 999999)
     return { reps, done: reps >= goal }
   }
+  function nextSession(item, day) {
+    const record = data.log[day]?.[item.id]
+    const n = record ? repetitions(record) : 0
+    // Keep earlier totals intact if the user lowered the limit.
+    return counted(item, n >= (item.repeatLimit ?? 999999) ? n : n + 1)
+  }
   function promote() {
     data.timer = data.others?.pop() || null
     if (data.timer) data.selected = data.timer.id
@@ -111,9 +118,7 @@ export function mutate(data, body, now, operationId) {
     }
     if (mode === 'done') {
       const item = data.activities.find((x) => x.id === t.id)
-      const before = data.log[today]?.[t.id]
-      const reps = Math.min(999999, (before?.reps ?? Number(!!before?.done)) + 1)
-      saveEntry(data, t.id, today, counted(item, reps))
+      saveEntry(data, t.id, today, nextSession(item, today))
       data.timer = null
       return
     }
@@ -150,11 +155,8 @@ export function mutate(data, body, now, operationId) {
           ...measurement,
           ms: (data.log[k]?.[t.id]?.ms || 0) + ms,
           ...((mode ? mode === 'both' : data.autoDone)
-            ? item.goal > 1
-              ? counted(
-                  item,
-                  Math.min(999999, (data.log[k]?.[t.id]?.reps ?? Number(!!data.log[k]?.[t.id]?.done)) + 1),
-                )
+            ? item.goal > 1 || item.repeatLimit
+              ? nextSession(item, k)
               : { done: true, reps: data.log[k]?.[t.id]?.reps || 1 }
             : {}),
         })
@@ -749,9 +751,12 @@ export function mutate(data, body, now, operationId) {
         'התאריך אינו זמין למעקב',
       )
       check(typeof body.done === 'boolean')
-      const changes = tracksCount(a)
-        ? counted(a, body.reps)
-        : { done: body.done, reps: body.done ? data.log[day]?.[id]?.reps || 1 : 0 }
+      if (a.repeatLimit && body.reps !== undefined)
+        check(body.reps <= Math.max(a.repeatLimit, data.log[day]?.[id]?.reps ?? 0), 'חריגה ממספר הפעמים ביום')
+      const changes =
+        tracksCount(a) || (a.repeatLimit && body.reps !== undefined)
+          ? counted(a, body.reps)
+          : { done: body.done, reps: body.done ? data.log[day]?.[id]?.reps || 1 : 0 }
       if (op === 'entry') {
         if (body.km !== undefined) {
           check(Number.isFinite(body.km) && body.km >= 0 && body.km <= 99999, 'יש להזין מרחק תקין')
@@ -958,6 +963,13 @@ export function mutate(data, body, now, operationId) {
       check(!activeTimer(data, id) || tracking === 'timer', 'יש לסיים את המדידה לפני שינוי אופן המעקב')
       const goal = tracking === 'check' ? 1 : (body.goal ?? a?.goal ?? 1)
       check(Number.isInteger(goal) && goal >= 1 && goal <= 999999)
+      const repeatLimit =
+        body.repeatLimit === undefined
+          ? tracking !== 'count' && goal === 1
+            ? a?.repeatLimit
+            : undefined
+          : (body.repeatLimit ?? undefined)
+      check(repeatLimit === undefined || (tracking !== 'count' && goal === 1 && [2, 3].includes(repeatLimit)))
       const unit = tracking === 'count' ? value(body.unit ?? a?.unit ?? 'פעמים', 16, true) : undefined
       if (a && goal !== (a.goal || 1)) {
         const record = data.log[today]?.[id]
@@ -966,7 +978,17 @@ export function mutate(data, body, now, operationId) {
           saveEntry(data, id, today, { reps, done: reps >= goal })
         }
       }
-      const props = { tracking, unit, goal, name, icon, color, days: [...new Set(days)], monthly }
+      const props = {
+        tracking,
+        unit,
+        goal,
+        repeatLimit,
+        name,
+        icon,
+        color,
+        days: [...new Set(days)],
+        monthly,
+      }
       if (body.once !== undefined) {
         check(typeof body.once === 'boolean' && (!body.once || (!monthly && (!a || a.once))))
         props.once = body.once ? a?.once || today : undefined

@@ -397,6 +397,8 @@ export type Activity = {
   reminder?: string
   reminderSince?: number
   weeklyTargets?: Record<string, number>
+  // Checkmarks and timers can record extra sessions after the first completes the day.
+  repeatLimit?: 2 | 3
   goal?: number
   monthly: number | null
   once?: string
@@ -916,6 +918,9 @@ export function weeklyReview(data: Life, through: string, stats: Stats) {
 export function repetitions(e: Entry) {
   return e.reps ?? Number(e.done)
 }
+export function sessionLabel(n: number) {
+  return n === 1 ? 'פעם אחת' : n === 2 ? 'פעמיים' : n + ' פעמים'
+}
 export function timed(a: Activity) {
   return (a.tracking ?? 'timer') === 'timer'
 }
@@ -923,7 +928,7 @@ export function counted(a: Activity) {
   return a.tracking === 'count' || (a.goal || 1) > 1
 }
 export function actionList(a: Activity): Tap[] {
-  const choices: Tap[] = [counted(a) ? 'add' : 'toggle']
+  const choices: Tap[] = [counted(a) || a.repeatLimit ? 'add' : 'toggle']
   if (timed(a)) choices.push('start')
   choices.push('entry')
   return choices

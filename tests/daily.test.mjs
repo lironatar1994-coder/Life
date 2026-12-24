@@ -4,6 +4,69 @@ import { fresh, streakAt, statsFor, weekScore, remaining, saveEntry } from '../m
 import { mutate } from '../server/actions.mjs'
 const day = '2026-12-18',
   now = new Date(day + 'T15:00').getTime()
+test('optional repeats complete one day on the first tap and preserve prior entries', () => {
+  const u = fresh('Test', '2026-12-17')
+  const a = u.activities.find((x) => x.id === 'weight')
+  const id = a.id
+  const edit = (props) => mutate(u, { ...a, op: 'activity', ...props }, now)
+  const tick = (reps) => mutate(u, { op: 'tick', day, id, reps, done: false }, now)
+  saveEntry(u, id, '2026-12-17', { done: true, ms: 64000 })
+  const history = structuredClone(u.log['2026-12-17'])
+  assert.equal(a.repeatLimit, undefined)
+  edit({ goal: 3 })
+  tick(1)
+  assert.equal(u.log[day][id].done, false)
+  edit({ goal: 1, repeatLimit: 3 })
+  assert.equal(u.log[day][id].done, true)
+  saveEntry(u, id, day, { note: 'warm up', ms: 12345 })
+  for (const n of [1, 2, 3]) {
+    tick(n)
+    assert.equal(u.log[day][id].reps, n)
+    assert.equal(statsFor(u, {}).progress(day).done, 1)
+    assert.equal(streakAt(u, a, day, day), 2)
+    assert.equal(weekScore(u, a, day).done, 2)
+    assert.ok(!remaining(u, day).includes(a))
+  }
+  for (const invalid of [4, -1, 0.5, '1']) assert.throws(() => tick(invalid))
+  edit({ repeatLimit: 2 })
+  assert.equal(u.log[day][id].reps, 3)
+  tick(2)
+  assert.throws(() => tick(3))
+  tick(0)
+  assert.equal(u.log[day][id].done, false)
+  assert.equal(u.log[day][id].note, 'warm up')
+  assert.equal(u.log[day][id].ms, 12345)
+  assert.deepEqual(u.log['2026-12-17'], history)
+  edit({ repeatLimit: null })
+  assert.equal(a.repeatLimit, undefined)
+  for (const repeatLimit of [0, 1, 4, '3', true]) assert.throws(() => edit({ repeatLimit }))
+  assert.throws(() => edit({ repeatLimit: 3, goal: 2 }))
+  assert.throws(() => edit({ repeatLimit: 3, tracking: 'count' }))
+})
+test('extra timers retain every minute while respecting auto-completion and the session limit', () => {
+  const u = fresh('Test', day)
+  const a = u.activities.find((x) => x.id === 'weight')
+  const id = a.id
+  mutate(u, { ...a, op: 'activity', repeatLimit: 3 }, now)
+  saveEntry(u, id, day, { done: true })
+  let start = now
+  const run = (mode) => {
+    mutate(u, { op: 'start', id }, start)
+    start += 60000
+    mutate(u, { op: 'stop', mode }, start)
+    return u.log[day][id]
+  }
+  assert.equal(run().reps, 2)
+  u.autoDone = false
+  assert.equal(run().reps, 2)
+  u.prefs.finishChoice = true
+  assert.equal(run('time').reps, 2)
+  assert.equal(run('both').reps, 3)
+  assert.equal(run('done').reps, 3)
+  assert.equal(run('both').reps, 3)
+  assert.equal(u.log[day][id].ms, 5 * 60000)
+  assert.equal(weekScore(u, a, day).done, 1)
+})
 test('rest and focus skip days without erasing work, support entire weeks', () => {
   const u = fresh('Test', '2026-12-01'),
     a = u.activities[1],

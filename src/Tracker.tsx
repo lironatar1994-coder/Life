@@ -3,6 +3,7 @@ import {
   NotebookPen,
   StickyNote,
   Pause,
+  Minus,
   Play,
   Plus,
   Tally5,
@@ -48,6 +49,7 @@ import {
   timed,
   counted,
   repetitions,
+  sessionLabel,
   allDays,
   addDays,
   dateOf,
@@ -452,7 +454,13 @@ function Toggle({ a, k, ink, simple = false }: { a: Activity; k: string; ink: bo
         data-ink={(ink && e.done) || undefined}
         style={{ '--check-color': tint(a) } as React.CSSProperties}
         aria-pressed={e.done}
-        aria-label={counted(a) ? title + ' · ' + reps + ' מתוך ' + goal : title}
+        aria-label={
+          a.repeatLimit
+            ? title + ' · ' + sessionLabel(reps)
+            : counted(a)
+              ? title + ' · ' + reps + ' מתוך ' + goal
+              : title
+        }
         title={
           title + (rest ? ' · מנוחה' : off ? ' · מחוץ לתכנון' : '') + (hold ? ' · לחיצה ארוכה לפעולות' : '')
         }
@@ -514,7 +522,11 @@ function Toggle({ a, k, ink, simple = false }: { a: Activity; k: string; ink: bo
             <span className="kc-off">–</span>
           ) : e.done ? (
             <span className="kc-disk full">
-              <CheckStroke size={16} />
+              {a.repeatLimit && ctx.period === 'week' && reps > 1 ? (
+                <span className="session-number">{reps}</span>
+              ) : (
+                <CheckStroke size={16} />
+              )}
             </span>
           ) : counted(a) && reps > 0 ? (
             ctx.period === 'week' && (!flowOn(user.prefs) || user.prefs?.plainCalendar) ? (
@@ -547,7 +559,9 @@ function Toggle({ a, k, ink, simple = false }: { a: Activity; k: string; ink: bo
                   style={{ width: Math.min(100, (100 * reps) / goal) + '%' }}
                 />
               )}
-              {counted(a) && !future && (!off || reps > 0) ? (
+              {a.repeatLimit && reps > 1 && !future ? (
+                <span className="session-number">{reps}</span>
+              ) : counted(a) && !future && (!off || reps > 0) ? (
                 <b dir="ltr" key={reps} className={'quantity' + (goal >= 10 || reps >= 10 ? ' large' : '')}>
                   {reps > 999
                     ? e.done
@@ -717,13 +731,23 @@ function ActivityName({
     const prev = lastRecord(user, a.id, addDays(today, -1))
     return prev?.e.ms ? 'בפעם האחרונה · ' + shortDuration(prev.e.ms) : ''
   }, [horizon, k, today, e.done, a, user.log, user.prefs?.hideRowDetails, text])
-  const line = simple
-    ? counted(a)
-      ? repetitions(e) + ' מתוך ' + (a.goal || 1) + ' ' + (a.unit || 'פעמים')
-      : user.prefs?.hideRowDetails
-        ? ''
-        : [text, context].filter(Boolean).join(' · ')
-    : text
+  const line = a.repeatLimit
+    ? [
+        !simple || user.prefs?.hideActions || user.prefs?.bare ? sessionLabel(repetitions(e)) : '',
+        simple && user.layout?.summary !== false && e.ms && !user.prefs?.timeDetails
+          ? shortDuration(e.ms)
+          : '',
+        user.prefs?.hideRowDetails ? '' : text || (!e.done ? 'פעם אחת מספיקה' : ''),
+      ]
+        .filter(Boolean)
+        .join(' · ')
+    : simple
+      ? counted(a)
+        ? repetitions(e) + ' מתוך ' + (a.goal || 1) + ' ' + (a.unit || 'פעמים')
+        : user.prefs?.hideRowDetails
+          ? ''
+          : [text, context].filter(Boolean).join(' · ')
+      : text
   const inline =
     !simple && direct && summary && (timed(a) || counted(a)) && !dayView && !score && !user.prefs?.bare
   return (
@@ -853,7 +877,7 @@ function DailyAction({ a, day, primary }: { a: Activity; day: string; primary: b
     horizonOn(user.prefs)
   const begin = () => play(a.id, countdown)
   if (inlineActive(user, a, day, today)) return <Stopwatch inline />
-  if (primary && !count && !timer)
+  if (primary && !count && !timer && !a.repeatLimit)
     return (
       <button
         className="hz-suggest-check"
@@ -865,8 +889,33 @@ function DailyAction({ a, day, primary }: { a: Activity; day: string; primary: b
       </button>
     )
   const resume = primary && (time > 0 || (['read', 'study'].includes(a.icon) && recentBook(user, a.id, day)))
+  const n = repetitions(e)
   return (
     <div className="kc-buttons">
+      {a.repeatLimit && (
+        <div className="session-counter" dir="ltr" role="group" aria-label={'ביצועים · ' + a.name}>
+          <button
+            aria-label={'הפחתת ביצוע · ' + a.name}
+            disabled={busy || day > today || !n || !!a.archived}
+            onClick={() => {
+              ctx.act(
+                { op: 'tick', id: a.id, day, reps: n - 1, done: n > 1 },
+                a.name + ' · ' + sessionLabel(n - 1),
+              )
+            }}
+          >
+            <Minus size={16} />
+          </button>
+          <b aria-live="polite">{n}</b>
+          <button
+            aria-label={'הוספת ביצוע · ' + a.name}
+            disabled={busy || day > today || n >= a.repeatLimit || !!a.archived}
+            onClick={() => runTap(ctx, a, day, 'add')}
+          >
+            <Plus size={17} />
+          </button>
+        </div>
+      )}
       {count && (
         <button
           disabled={busy || day > today}
@@ -887,13 +936,13 @@ function DailyAction({ a, day, primary }: { a: Activity; day: string; primary: b
           aria-label={'מדידה נוספת · ' + a.name}
           onClick={begin}
         >
-          {time > 0 && user.layout?.summary !== false && <bdi>{shortDuration(time)}</bdi>}
+          {!a.repeatLimit && time > 0 && user.layout?.summary !== false && <bdi>{shortDuration(time)}</bdi>}
           <Play size={15} fill="currentColor" />
         </button>
       ) : timer ? (
         <button
           disabled={busy}
-          className={primary ? 'kc-action kc-play hz-next' : 'kc-action kc-play'}
+          className={primary && !a.repeatLimit ? 'kc-action kc-play hz-next' : 'kc-action kc-play'}
           aria-label={
             (parallel
               ? 'הצגת סטופר'
@@ -911,8 +960,8 @@ function DailyAction({ a, day, primary }: { a: Activity; day: string; primary: b
         >
           <span>
             {running ? <Pause fill="currentColor" size={15} /> : <Play fill="currentColor" size={14} />}
-            {countdown && !primary && <bdi>{user.countdown?.minutes || 25}:00</bdi>}
-            {primary && (resume ? 'להמשיך' : 'התחלה')}
+            {countdown && !primary && !a.repeatLimit && <bdi>{user.countdown?.minutes || 25}:00</bdi>}
+            {primary && !a.repeatLimit && (resume ? 'להמשיך' : 'התחלה')}
           </span>
         </button>
       ) : time > 0 && !count && user.layout?.summary !== false ? (

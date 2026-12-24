@@ -271,7 +271,7 @@ function Detail({ id, day, close }: { id: string; day: string; close: Close }) {
           op: 'entry',
           id,
           day,
-          done,
+          done: a.repeatLimit ? reps > 0 : done,
           reps,
           ms,
           km: fields.km === undefined ? undefined : Number(fields.km),
@@ -288,7 +288,25 @@ function Detail({ id, day, close }: { id: string; day: string; close: Close }) {
   }
   const recordFields = (
     <div className="record-top">
-      {counted(a) ? (
+      {a.repeatLimit ? (
+        <div className="method session-total">
+          <span>כמה פעמים ביצעת?</span>
+          <div className="segments" role="group" aria-label="מספר ביצועים">
+            {Array.from({ length: a.repeatLimit + 1 }, (_, n) => (
+              <button key={n} type="button" aria-pressed={reps === n} onClick={() => setReps(n)}>
+                {n}
+              </button>
+            ))}
+          </div>
+          <small>
+            {reps > a.repeatLimit
+              ? 'כבר נרשמו ' + reps + ' פעמים'
+              : reps
+                ? 'היעד היומי הושג'
+                : 'פעם אחת מספיקה להשלמת היום'}
+          </small>
+        </div>
+      ) : counted(a) ? (
         <div className={quick ? 'kc-stepper' : 'entry-actions'}>
           {quick && (
             <button
@@ -489,7 +507,7 @@ function Detail({ id, day, close }: { id: string; day: string; close: Close }) {
           {user.timer?.id === id ? 'מדידה פעילה' : 'מדידה'}
         </LeaveButton>
       )}
-      {!a.archived && (
+      {!quick && !a.archived && (
         <LeaveButton type="button" className="text-btn center" onClick={() => open({ kind: 'activity', id })}>
           <Settings2 size={17} />
           {clean ? 'עריכה' : 'עריכת הפעילות'}
@@ -499,6 +517,15 @@ function Detail({ id, day, close }: { id: string; day: string; close: Close }) {
   )
   return (
     <Dialog
+      actions={
+        quick &&
+        !a.archived && (
+          <LeaveButton className="text-btn session-edit" onClick={() => open({ kind: 'activity', id })}>
+            <Pencil size={15} />
+            עריכה
+          </LeaveButton>
+        )
+      }
       title={
         <>
           {!clean && <Badge item={a} />}
@@ -577,7 +604,7 @@ function Detail({ id, day, close }: { id: string; day: string; close: Close }) {
                 {pageField}
               </>
             )}
-            {(!book || counted(a)) && recordFields}
+            {(!book || counted(a) || a.repeatLimit) && recordFields}
             {!book && (
               <>
                 {preciseFields}
@@ -600,7 +627,7 @@ function Detail({ id, day, close }: { id: string; day: string; close: Close }) {
                 {book && (
                   <>
                     {prior.book && bookField}
-                    {!counted(a) && recordFields}
+                    {!counted(a) && !a.repeatLimit && recordFields}
                     {preciseFields}
                     {minuteField}
                   </>
@@ -715,6 +742,11 @@ function EditActivity({
   const a = user.activities.find((x) => x.id === (id || copyFrom))
   const compact = !a && !user.prefs?.classicView && !user.prefs?.fullAdd
   const [tracking, setTracking] = useState(a?.tracking ?? initial ?? (compact ? 'check' : 'timer'))
+  const [frequency, setFrequency] = useState<1 | 2 | 3 | 'required'>(
+    a?.repeatLimit ?? (a && timed(a) && (a.goal || 1) > 1 ? 'required' : 1),
+  )
+  const requiredGoal = tracking === 'timer' && frequency === 'required'
+  const repeatLimit = tracking !== 'count' && (frequency === 2 || frequency === 3) ? frequency : null
   const [picked, pick] = useState(false)
   const [icon, setIcon] = useState<Activity['icon']>(a?.icon || 'target')
   const [color, setColor] = useState<Activity['color']>(a?.color || 'blue')
@@ -744,6 +776,7 @@ function EditActivity({
           tracking,
           unit: form.get('unit') || 'פעמים',
           goal: Number(form.get('goal') || 1),
+          repeatLimit,
           monthly: schedule === 'month' ? monthly : null,
           once: schedule === 'once',
         },
@@ -903,12 +936,49 @@ function EditActivity({
           ))}
         </div>
       </div>
-      {compact && !user.prefs?.plainChoices && <TrackingTrial key={tracking} kind={tracking} />}
-      {tracking !== 'check' && (
-        <div className={tracking === 'count' ? 'pair' : ''}>
+      {compact && !user.prefs?.plainChoices && !repeatLimit && (
+        <TrackingTrial key={tracking} kind={tracking} />
+      )}
+      {tracking !== 'count' && (
+        <div className="method session-frequency">
+          <span>כמה פעמים ביום?</span>
+          <div className="segments" role="group" aria-label="כמה פעמים ביום?">
+            {([1, 2, 3] as const).map((n) => (
+              <button
+                key={n}
+                type="button"
+                aria-pressed={n === (repeatLimit ?? (requiredGoal ? 0 : 1))}
+                onClick={() => setFrequency(n)}
+              >
+                {n === 1 ? 'פעם אחת' : 'עד ' + n}
+              </button>
+            ))}
+            {tracking === 'timer' && (
+              <button type="button" aria-pressed={requiredGoal} onClick={() => setFrequency('required')}>
+                יעד קבוע
+              </button>
+            )}
+          </div>
+          {repeatLimit && (
+            <small className="session-hint">
+              <Check size={16} />
+              {repeatLimit === 3 ? 'פעם אחת מספיקה. עוד שתיים לבחירה.' : 'פעם אחת מספיקה. השנייה לבחירה.'}
+            </small>
+          )}
+        </div>
+      )}
+      {(tracking === 'count' || requiredGoal) && (
+        <div key={tracking} className={tracking === 'count' ? 'pair' : ''}>
           <label>
-            {tracking === 'count' ? 'יעד יומי' : 'מספר פעמים ביום'}
-            <input type="number" name="goal" min={1} max={999999} required defaultValue={a?.goal || 1} />
+            {tracking === 'count' ? 'יעד יומי' : 'מספר הפעמים הנדרש להשלמת היום'}
+            <input
+              type="number"
+              name="goal"
+              min={1}
+              max={999999}
+              required
+              defaultValue={requiredGoal ? Math.max(2, a?.goal || 1) : a?.goal || 1}
+            />
           </label>
           {tracking === 'count' && (
             <label>

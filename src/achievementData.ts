@@ -57,7 +57,7 @@ export function cardFigures(data: ReturnType<typeof achievements>, stats: Stats,
     for (const day of days) {
       const entry = stats.entry(a.id, day)
       km += entry.km || 0
-      if (counted(a)) {
+      if (counted(a) || a.repeatLimit) {
         if (a.unit === 'כוסות' || a.unit === 'כוס') cups += repetitions(entry)
         else reps += repetitions(entry)
       }

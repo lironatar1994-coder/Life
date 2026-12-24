@@ -332,7 +332,7 @@ function ReadingSteps({ a, day, dialog = false }: { a: Activity; day: string; di
         book: next.book,
         page: next.from + '–' + end,
         note: current.note,
-        reps: repetitions(current),
+        reps: a.repeatLimit ? Math.max(1, repetitions(current)) : repetitions(current),
         done: current.done || !counted(a),
       },
       'הגעת לעמוד ' + end,
@@ -484,7 +484,10 @@ export function ContinueReading({ id, day }: { id: string; day: string }) {
                   day: today,
                   id,
                   done: current.done || !!(user.prefs?.journalSteps && !counted(a)),
-                  reps: current.reps ?? Number(current.done),
+                  reps:
+                    user.prefs?.journalSteps && a.repeatLimit
+                      ? Math.max(1, repetitions(current))
+                      : repetitions(current),
                   note: current.note,
                   book: next.book,
                   page: next.from + '–' + Number(end),

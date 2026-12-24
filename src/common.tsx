@@ -463,7 +463,7 @@ export function Dialog({
               </button>
             )}
             <h2 id="dialog-heading">{title}</h2>
-            {actions}
+            <DraftContext.Provider value={requestLeave}>{actions}</DraftContext.Provider>
             <button className="icon" onClick={dismiss} aria-label="סגירה">
               <X />
             </button>

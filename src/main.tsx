@@ -70,6 +70,7 @@ import {
   partsAt,
   remaining,
   statsFor,
+  sessionLabel,
   sum,
   type Account,
   type Period,
@@ -526,13 +527,19 @@ function App() {
         (body.op === 'stop' || (['tick', 'entry'].includes(String(body.op)) && body.day === today)) &&
         !completedToday(user) &&
         completedToday(payload.user)
+      const tickActivity =
+        undo && body.op === 'tick' && body.reps !== undefined
+          ? user?.activities.find((a) => a.id === body.id)
+          : undefined
       if (celebrateDay || (!quiet && message && (!fx || (detail && !minimal))) || undo)
         toast({
           message: celebrateDay
             ? 'כל הכבוד, סיימת להיום!'
             : quiet || fx
-              ? undo && body.op === 'tick' && body.reps !== undefined
-                ? String(body.reps) + ' מתוך ' + (user?.activities.find((a) => a.id === body.id)?.goal || 1)
+              ? tickActivity
+                ? tickActivity.repeatLimit
+                  ? sessionLabel(Number(body.reps))
+                  : String(body.reps) + ' מתוך ' + (tickActivity.goal || 1)
                 : ''
               : minimal
                 ? body.done
