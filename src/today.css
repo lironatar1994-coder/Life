@@ -345,14 +345,14 @@
 .glow .hero-story {
   margin: 0 0 14px;
 }
-.story {
+.day-story {
   display: grid;
   gap: 10px;
 }
-.story > * {
+.day-story > * {
   min-width: 0;
 }
-.story h3 {
+.day-story h3 {
   margin: 8px 0 0;
   font-size: calc(16px * var(--scale, 1));
   font-weight: 680;
@@ -383,7 +383,7 @@
   color: var(--tone-sub);
   font-size: calc(15px * var(--scale, 1));
 }
-.keep label {
+.keep-form label {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -392,12 +392,12 @@
   font-weight: 620;
   color: var(--tone-title);
 }
-.keep label svg,
+.keep-form label svg,
 .keep-saved svg:first-child {
   color: #dd6b84;
   flex: none;
 }
-.appearance .keep input {
+.appearance .keep-form input {
   flex: 1 0 100%;
   width: 100%;
   min-height: 46px;
@@ -408,12 +408,12 @@
   color: var(--tone-title);
   font-size: 16px;
 }
-.keep {
+.keep-form {
   display: grid;
   gap: 8px;
   padding-top: 6px;
 }
-.keep > button {
+.keep-form > button {
   justify-self: end;
   min-height: 44px;
   padding: 0 20px;
@@ -1277,7 +1277,8 @@
 }
 @media (min-width: 1180px) {
   .glow.kc-shell .kc-main[data-proud] {
-    max-width: 1080px;
+    max-width: 1120px;
+    margin-inline: 12px auto;
   }
   .day-columns {
     display: grid;
@@ -1292,6 +1293,12 @@
     overflow: auto;
     margin-top: 4px;
     padding: 10px 18px 18px;
+  }
+}
+
+@media (min-width: 1600px) {
+  .glow.kc-shell .kc-main[data-proud] {
+    max-width: 1240px;
   }
 }
 

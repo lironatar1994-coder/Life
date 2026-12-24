@@ -122,7 +122,7 @@ function KeepSentence({ day }: { day: string }) {
     )
   return (
     <form
-      className="keep"
+      className="keep-form"
       onSubmit={async (e) => {
         e.preventDefault()
         if (await act({ op: 'keep', day, text })) edit(false)
@@ -164,7 +164,7 @@ export function DayStory({
   const longest =
     done.length > 1 && !user.prefs?.hideDailyTotal ? [...done].sort((a, b) => b.ms - a.ms)[0] : null
   return (
-    <div className="story">
+    <div className="day-story">
       {children}
       {done.length > 0 && <WinList key={'done' + day} wins={done} day={day} />}
       {longest && longest.ms >= 60000 && (
