@@ -561,7 +561,7 @@ function App() {
       if (celebrateDay || (!quiet && message && (!fx || (detail && !minimal))) || undo)
         toast({
           message: celebrateDay
-            ? 'כל הכבוד, סיימת להיום!'
+            ? 'היום הושלם. כל הכבוד!'
             : quiet || fx
               ? tickActivity
                 ? tickActivity.repeatLimit
