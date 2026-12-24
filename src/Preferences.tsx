@@ -38,6 +38,7 @@ import { Dialog, useLife, type Modal } from './common'
 import { addLabels } from './Instant'
 import { addActions, allSwipe, prefGroups } from '../model.ts'
 import { ToolPicker, tools } from './Tools'
+import { TouchAndSound } from './SettingsMap'
 
 type Page = 'advanced' | 'home' | 'appearance' | 'feedback' | 'tablePrefs' | 'mobile'
 type SwitchKey = (typeof switches)[number]
@@ -300,7 +301,9 @@ const positive: Partial<Record<SwitchKey, string>> = {
 export function prefOn(p: Preferences | undefined, key: SwitchKey) {
   if (key === 'sceneMotion') return sceneMotionOn(p)
   if (key === 'showGreeting' && horizonOn(p)) return !p?.hideHello && p?.showGreeting !== false
-  const enabled = p?.[key] ?? (key === 'sheets' && !p?.classicView)
+  const enabled =
+    p?.[key] ??
+    (key === 'guardEdits' || (key === 'sheets' && !p?.classicView) || (key === 'pullClose' && glowOn(p)))
   return !p?.classicView && positive[key] ? !enabled : enabled
 }
 export const preferenceName = (key: SwitchKey) => positive[key] || names[key]
@@ -459,11 +462,12 @@ export function QuickSettings() {
 export function InterfaceOptions() {
   const { user, open } = useLife()
   const p = user.prefs
+  const glow = glowOn(p)
   return (
-    <Dialog title="ממשק קצב" close={() => open(null)}>
+    <Dialog title="הממשק שלי" close={() => open(null)}>
       <div className="customize category-view kc-options">
         <HomeSample />
-        {!p?.classicView && !p?.previousLook && (
+        {!glow && !p?.classicView && !p?.previousLook && (
           <>
             <PrefSwitch name="horizon" />
             {p?.horizon && (
@@ -478,13 +482,17 @@ export function InterfaceOptions() {
             )}
           </>
         )}
-        {!p?.classicView && <PrefSwitch name="previousLook" />}
-        <PrefSwitch name="classicView" />
-        <small>
-          {p?.classicView
-            ? 'הממשק הקלאסי פעיל. כיבוי יחזיר את מסך היום.'
-            : 'שינוי העיצוב שומר על הפעילויות ועל היומן.'}
-        </small>
+        {!glow && (
+          <>
+            {!p?.classicView && <PrefSwitch name="previousLook" />}
+            <PrefSwitch name="classicView" />
+            <small>
+              {p?.classicView
+                ? 'הממשק הקלאסי פעיל. כיבוי יחזיר את מסך היום.'
+                : 'שינוי העיצוב שומר על הפעילויות ועל היומן.'}
+            </small>
+          </>
+        )}
         <Picker name="start" />
         {!p?.classicView && (
           <>
@@ -543,7 +551,7 @@ export function InterfaceOptions() {
               <PrefSwitch name="hideQuickPrefs" />
               <PrefSwitch name="hideSample" />
               <PrefSwitch name="fullSearch" />
-              <PrefSwitch name="wideSettings" />
+              {!glow && <PrefSwitch name="wideSettings" />}
             </details>
           </>
         )}
@@ -634,7 +642,7 @@ export function PreferencesDialog({ kind }: { kind: Page }) {
                 <small>השינויים יחולו על סוג המסך הנוכחי. כיבוי יחזיר את הפריסה המשותפת.</small>
               )}
               <button className="setting-line" onClick={() => open({ kind: 'interface' })}>
-                הממשק החדש והקלאסי
+                הממשק שלי
                 <ChevronLeft size={17} />
               </button>
               <Picker name="start" />
@@ -738,9 +746,15 @@ export function PreferencesDialog({ kind }: { kind: Page }) {
               {prefs?.motion !== 'reduce' && <PrefSwitch name="skipBuild" />}
             </section>
             <section>
-              <PrefSwitch name="vibrate" />
-              <PrefSwitch name="tones" />
-              {prefs?.tones && <Picker name="soundSet" />}
+              {glowOn(prefs) ? (
+                <TouchAndSound />
+              ) : (
+                <>
+                  <PrefSwitch name="vibrate" />
+                  <PrefSwitch name="tones" />
+                  {prefs?.tones && <Picker name="soundSet" />}
+                </>
+              )}
               <small>צליל ורטט יופעלו במכשירים תומכים. הגדרת הפחתת תנועה במכשיר קודמת לבחירה כאן.</small>
             </section>
           </>
@@ -882,7 +896,7 @@ export function SettingsHome({ searchText = '' }: { searchText?: string }) {
       Palette,
       [
         ['התאמת המסך', { kind: 'layout' }, 'כלי סטופר מונה משימות תאריך עברי'],
-        ['הממשק החדש והקלאסי', { kind: 'interface' }, 'עיצוב שורת ימים ברכה סטופר קבוע'],
+        ['הממשק שלי', { kind: 'interface' }, 'הממשק החדש והקלאסי עיצוב שורת ימים ברכה סטופר קבוע'],
         [titles.home, { kind: 'home' }, 'פתיחה ברכה סדר גרף יומי שבועי חודשי'],
         [titles.tablePrefs, { kind: 'tablePrefs' }, 'צפיפות כותרות גלילה החלקה ריווח'],
         [themeTitle, { kind: 'themes' }, themeSearch],
@@ -1089,7 +1103,7 @@ export function Reset({ category }: { category: keyof typeof prefGroups }) {
   const [confirm, ask] = useState(false)
   return (
     <details className="reset-menu">
-      <summary>אפשרויות נוספות</summary>
+      <summary>איפוס הקטגוריה</summary>
       <button
         type="button"
         className="reset-group"
@@ -1099,7 +1113,7 @@ export function Reset({ category }: { category: keyof typeof prefGroups }) {
           if (await act({ op: 'resetPrefs', key: category }, 'הקטגוריה אופסה')) ask(false)
         }}
       >
-        {confirm ? 'אישור איפוס הקטגוריה בלבד' : 'איפוס קטגוריה'}
+        {confirm ? 'אישור איפוס הקטגוריה בלבד' : 'חזרה להגדרות הרגילות'}
       </button>
     </details>
   )

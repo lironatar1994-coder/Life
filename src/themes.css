@@ -140,7 +140,7 @@ html .appearance.custom-theme:not(.kc-shell) {
   background: var(--tone-paper);
 }
 .custom-theme .kc-date-point[aria-current] .kc-stem i:before,
-.demo-week > div:last-child .kc-stem i:before {
+.demo-week > div[data-now] .kc-stem i:before {
   width: 12px;
   height: 12px;
   border-color: var(--tone-paper);
@@ -558,11 +558,11 @@ html .appearance.custom-theme:not(.kc-shell) {
   height: 27px;
   color: var(--tone-title);
 }
-.demo-week > div:last-child {
+.demo-week > div[data-now] {
   font-weight: 690;
   color: var(--tone-ink);
 }
-.demo-week > div:last-child b {
+.demo-week > div[data-now] b {
   background: var(--today-color);
   color: var(--tone-on);
 }

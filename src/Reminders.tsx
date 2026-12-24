@@ -34,7 +34,7 @@ function Device() {
       })
       await act({ subscription: subscription.toJSON() }, 'התראות המכשיר הופעלו', 'device')
     } catch {
-      setError('חיבור המכשיר נכשל. אפשר להמשיך לקבל תזכורות בתוך האפליקציה.')
+      setError('לא הצלחנו לחבר את המכשיר. אפשר להמשיך לקבל תזכורות בתוך האפליקציה.')
     } finally {
       setWaiting(false)
     }
@@ -283,7 +283,19 @@ export function AlertList() {
             />
           </div>
         ))}
-        {!items.length && <p>אין כרגע תזכורות פתוחות</p>}
+        {!items.length && (
+          <div className="nw-calm">
+            <i>
+              <Bell size={26} />
+            </i>
+            <b>אין תזכורות פתוחות</b>
+            {user.features?.reminders && (
+              <button className="secondary" onClick={() => open({ kind: 'reminders' })}>
+                בחירת שעות
+              </button>
+            )}
+          </div>
+        )}
       </div>
     </Dialog>
   )

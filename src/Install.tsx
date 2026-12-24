@@ -1,6 +1,8 @@
 import { useEffect, useState, useRef } from 'react'
 import { Download, X, CheckCircle2 } from 'lucide-react'
 import { installWorker } from './connection'
+import { savedLook } from './Appearance'
+import { colors } from './themeColors'
 import './Install.css'
 type Prompt = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> }
 const mode = matchMedia('(display-mode: standalone)')
@@ -86,10 +88,12 @@ export function Installer() {
     }
   }
   if (!open) return null
+  const look = savedLook()
   return (
     <dialog
       ref={dialog}
-      className="install-dialog"
+      className="install-dialog nw-install"
+      style={colors(look.palette, look.dark)}
       aria-labelledby="install-title"
       onCancel={(e) => {
         e.preventDefault()

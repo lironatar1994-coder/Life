@@ -84,6 +84,7 @@ import {
 } from '../model.ts'
 import { brand, Context, fullDate, hebrewDate, type Modal, type Request, type View } from './common'
 import { Auth, Dialogs } from './Dialogs'
+import { Loading, SafeView, SignedOut } from './Door'
 import { Tracker, Stopwatch } from './Tracker'
 import { Reports, Journal } from './Reports'
 
@@ -597,31 +598,12 @@ function App() {
       setBusy(false)
     }
   }
-  if (user === undefined)
-    return (
-      <div className="loading">
-        {brand}
-        {failed && (
-          <>
-            <p>אין חיבור לשרת</p>
-            <button className="primary" onClick={() => refresh(true)}>
-              ניסיון חוזר
-            </button>
-          </>
-        )}
-      </div>
-    )
+  if (user === undefined) return <Loading failed={failed} retry={() => refresh(true)} />
   if (!user)
     return (
-      <div className="loading">
-        {brand}
-        <Auth mode="login" act={act} busy={busy} guest={false} />
-        {formError && (
-          <p role="alert" className="error">
-            {formError}
-          </p>
-        )}
-      </div>
+      <SignedOut>
+        <Auth mode="login" act={act} busy={busy} guest={false} error={formError} />
+      </SignedOut>
     )
   function setDate(k: string, p?: Period, remember = true) {
     setAnchor(k === today ? '' : k)
@@ -1004,7 +986,9 @@ function App() {
 
 createRoot(document.getElementById('root')!).render(
   <>
-    <App />
+    <SafeView>
+      <App />
+    </SafeView>
     <Installer />
   </>,
 )

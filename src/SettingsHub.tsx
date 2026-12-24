@@ -30,7 +30,15 @@ import {
   LogOut,
   History,
 } from 'lucide-react'
-import { flowOn, optionValues, prefGroups, type Account, type Preferences, type Feature } from '../model.ts'
+import {
+  flowOn,
+  glowOn,
+  optionValues,
+  prefGroups,
+  type Account,
+  type Preferences,
+  type Feature,
+} from '../model.ts'
 import { Badge, Dialog, useLife, type Modal } from './common'
 import {
   names,
@@ -47,6 +55,7 @@ import {
 } from './Preferences'
 import { themeTitle, themeSearch, paperNames, waterSearch } from './themeColors'
 import { tools } from './Tools'
+import { FeatureToggle, GroupBody, groupIds, groupNames, SettingsMap, type GroupId } from './SettingsMap'
 
 const areas = {
   look: [Palette, 'מראה ומסך הבית', 'פריסה, טבלה, צבעים וגודל טקסט'],
@@ -70,6 +79,19 @@ const compactAreas = {
 } as const
 const compactMenu = (p?: Preferences) => !p?.classicView && !p?.wideSettings
 const ids = Object.keys(areas) as SectionId[]
+// The map has five groups. The nine areas of the wide menu are still used by links and by search.
+const mapOn = (p?: Preferences) => glowOn(p) && !p?.wideSettings
+const groupOf: Record<SectionId, GroupId> = {
+  look: 'look',
+  mobile: 'look',
+  activities: 'activities',
+  quick: 'activities',
+  clock: 'clock',
+  alerts: 'clock',
+  reports: 'feel',
+  game: 'feel',
+  account: 'account',
+}
 const areaTarget = (id: SectionId): Modal =>
   id === 'game' ? { kind: 'motivation' } : id === 'mobile' ? { kind: 'mobile' } : { kind: 'category', id }
 type Link = [string, Modal, string?, string?]
@@ -126,9 +148,9 @@ function sections(user: Account, today: string): Record<SectionId, Link[]> {
         : []),
       [themeTitle, { kind: 'themes' }, themeSearch, label(user.prefs, 'palette')],
       [
-        'הממשק החדש והקלאסי',
+        'הממשק שלי',
         { kind: 'interface' },
-        'ממשק קצב טבעות שבוע אופקי עיצוב מראה',
+        'הממשק החדש והקלאסי ממשק קצב טבעות שבוע אופקי עיצוב מראה',
         user.prefs?.classicView
           ? 'קלאסי'
           : user.prefs?.previousLook
@@ -164,10 +186,9 @@ function sections(user: Account, today: string): Record<SectionId, Link[]> {
     ],
     quick: [['לחיצות וקיצורים', { kind: 'taps' }, 'פעולה שנייה לחיצה ארוכה כמות מרחק דחייה']],
     clock: [
-      ['פתיחת הסטופר', { kind: 'fullWatch' }, 'מדידה שעון'],
-      ['טיימר, פומודורו וסיום היום', { kind: 'timeSettings' }, 'זמן ומדידה סטופר סוף יום הפסקות'],
+      ['מדידה', { kind: 'fullWatch' }, 'פתיחת הסטופר שעון'],
+      ['זמן ומדידה', { kind: 'timeSettings' }, 'טיימר פומודורו סיום היום סטופר סוף יום הפסקות'],
       ['יעדי זמן', { kind: 'timeGoals' }],
-      ['פרופיל והעדפות סטופר', { kind: 'profile' }, 'סיום אוטומטי'],
     ],
     alerts: [
       [
@@ -309,7 +330,9 @@ export function SettingsHub({ initial = '', section }: { initial?: string; secti
   const [expanded, expand] = useState(false)
   const pins = user.options?.pins || []
   const compact = compactMenu(user.prefs)
-  const visual = compact && flowOn(user.prefs) && !user.prefs?.plainHub && !user.prefs?.plainChoices
+  const map = mapOn(user.prefs) && !user.prefs?.momentHub
+  const [extra, showExtra] = useState(false)
+  const visual = !map && compact && flowOn(user.prefs) && !user.prefs?.plainHub && !user.prefs?.plainChoices
   const simpleHub = visual && user.prefs?.momentHub
   const [part, panel] = useState(initial ? -2 : (section ?? -1))
   function visit(next: number) {
@@ -346,7 +369,6 @@ export function SettingsHub({ initial = '', section }: { initial?: string; secti
       .filter((id) => compactAreas[id][1] !== areas[id][1])
       .map((id) => [compact ? areas[id][1] : compactAreas[id][1], areaTarget(id)] as Link),
     ...links.map((x) => x.item),
-    ['זמן ומדידה', { kind: 'timeSettings' }],
     ['תזכורות', areaTarget('alerts')],
     ['אפשרויות מתקדמות', { kind: 'advanced' }],
     ['נייד ונגישות', { kind: 'mobile' }],
@@ -396,12 +418,21 @@ export function SettingsHub({ initial = '', section }: { initial?: string; secti
           match(areas[id][1]) || match(compactAreas[id][1]) || (id === 'mobile' && match('נייד ונגישות')),
       )
   const acts = active ? [] : user.activities.filter((a) => !a.archived && match(a.name))
-  const path = (id: SectionId) => (
-    <button className="search-path" onClick={() => open(areaTarget(id))}>
-      הגדרות <ChevronLeft size={12} />
-      {displayAreas[id][1]}
-    </button>
-  )
+  const path = (id: SectionId, key = '') => {
+    // Sound, touch and messages live with the achievements, although older menus kept them with alerts.
+    const group = (prefGroups.feedback as readonly string[]).includes(key) ? 'feel' : groupOf[id]
+    return (
+      <button
+        className="search-path"
+        onClick={() =>
+          open(map ? { kind: 'settings', section: 10 + groupIds.indexOf(group) } : areaTarget(id))
+        }
+      >
+        הגדרות <ChevronLeft size={12} />
+        {map ? groupNames[group] : displayAreas[id][1]}
+      </button>
+    )
+  }
   function areaRow(id: SectionId) {
     const [Icon, title, description] = displayAreas[id]
     return (
@@ -431,7 +462,7 @@ export function SettingsHub({ initial = '', section }: { initial?: string; secti
   function rank(title: string, k?: string) {
     const name = tidy(title)
     if (name === q) return 0
-    if (q === 'סטופר' && title === 'פתיחת הסטופר') return 0.5
+    if (q === 'סטופר' && title === 'מדידה') return 0.5
     if (name.startsWith(q)) return 1
     if (k && related[k]?.includes(q)) return 2
     return name.includes(q) ? 3 : 4
@@ -442,7 +473,7 @@ export function SettingsHub({ initial = '', section }: { initial?: string; secti
         rank: rank(selectTitles[k], k),
         node: (
           <div key={'ctl' + k}>
-            {!active && path(flagArea(k))}
+            {!active && path(flagArea(k), k)}
             <Picker name={k} />
           </div>
         ),
@@ -451,7 +482,7 @@ export function SettingsHub({ initial = '', section }: { initial?: string; secti
         rank: rank(preferenceName(k), k),
         node: (
           <div key={'flag' + k}>
-            {!active && path(flagArea(k))}
+            {!active && path(flagArea(k), k)}
             <PrefSwitch name={k} />
           </div>
         ),
@@ -474,7 +505,7 @@ export function SettingsHub({ initial = '', section }: { initial?: string; secti
         rank: rank(item[0]),
         node: (
           <div key={item[0]}>
-            {path(id)}
+            {path(id, item[1].kind === 'feedback' ? 'tones' : '')}
             <Line
               item={
                 item[1].kind === 'themes' && wallQuery
@@ -545,7 +576,10 @@ export function SettingsHub({ initial = '', section }: { initial?: string; secti
           <FlowSettings initial={Math.max(0, part)} browse={() => browse(false)} />
         </div>
       )}
-      <div hidden={!!simpleHub && part !== -2} className={compact ? 'settings-hub kc-hub' : 'settings-hub'}>
+      <div
+        hidden={!!simpleHub && part !== -2}
+        className={(compact ? 'settings-hub kc-hub' : 'settings-hub') + (map ? ' nw-hub' : '')}
+      >
         <label className="pref-search">
           <Search size={18} />
           <input
@@ -568,6 +602,21 @@ export function SettingsHub({ initial = '', section }: { initial?: string; secti
               }
             }}
           />
+          {map && (
+            <button
+              type="button"
+              className="icon"
+              aria-label="סינון ונעיצה"
+              aria-expanded={extra}
+              onClick={() => {
+                showExtra(!extra)
+                only(false)
+                edit(false)
+              }}
+            >
+              <SlidersHorizontal size={18} />
+            </button>
+          )}
         </label>
         {!q && !manage && focused && user.prefs?.rememberQueries && recent.length > 0 && (
           <div className="quick-values recent">
@@ -587,7 +636,7 @@ export function SettingsHub({ initial = '', section }: { initial?: string; secti
             </button>
           </div>
         )}
-        {!q && !active && !manage && !user.prefs?.classicView && (
+        {!map && !q && !active && !manage && !user.prefs?.classicView && (
           <button className="ve-open" onClick={() => open({ kind: 'visual' })}>
             <Smartphone size={20} />
             תצוגה בנייד
@@ -599,7 +648,7 @@ export function SettingsHub({ initial = '', section }: { initial?: string; secti
             <ChevronLeft size={17} />
           </button>
         )}
-        {!q && (
+        {!q && (!map || extra || active || manage) && (
           <div className="pref-bar">
             <button
               aria-pressed={active}
@@ -622,7 +671,7 @@ export function SettingsHub({ initial = '', section }: { initial?: string; secti
             </button>
           </div>
         )}
-        {compact && !active && !manage && !q && !user.prefs?.hideQuickPrefs && <QuickSettings />}
+        {!map && compact && !active && !manage && !q && !user.prefs?.hideQuickPrefs && <QuickSettings />}
         {!active && !q && !manage && pins.length > 0 && (
           <div className="quick-values pins">
             {pins.map((k) => {
@@ -637,7 +686,12 @@ export function SettingsHub({ initial = '', section }: { initial?: string; secti
             })}
           </div>
         )}
-        {!q && !active ? (
+        {map && !q && !active && !manage ? (
+          <>
+            <SettingsMap section={section} />
+            {!user.prefs?.hideQuickPrefs && <QuickSettings />}
+          </>
+        ) : !q && !active ? (
           <div className="area-list">
             {(compact && !manage ? primaryAreas : ids).map(areaRow)}
             {manage && (
@@ -664,25 +718,20 @@ export function SettingsHub({ initial = '', section }: { initial?: string; secti
     </Dialog>
   )
 }
-function FeatureToggle({ k, name }: { k: Feature; name: string }) {
-  const { act, user, busy } = useLife()
-  return (
-    <label className="tick">
-      {name}
-      <input
-        type="checkbox"
-        disabled={busy}
-        checked={!!user.features?.[k]}
-        onChange={(e) => act({ op: 'feature', key: k, enabled: e.target.checked })}
-      />
-    </label>
-  )
-}
 export function SettingsCategory({ id }: { id: SectionId }) {
   const { user, open, act, today, connection } = useLife()
   const p = user.prefs || {}
   const visual = flowOn(p) && !p.plainChoices
   const compact = compactMenu(p)
+  const map = mapOn(p)
+  if (map)
+    return (
+      <Dialog title={groupNames[groupOf[id]]} close={() => open(null)}>
+        <div className="customize category-view nw-map" data-hub-page={-1}>
+          <GroupBody id={groupOf[id]} />
+        </div>
+      </Dialog>
+    )
   return (
     <Dialog title={(compact ? compactAreas : areas)[id][1]} close={() => open(null)}>
       <div className="customize category-view">
@@ -724,7 +773,7 @@ export function SettingsCategory({ id }: { id: SectionId }) {
           <>
             <Line item={['נייד ומחוות', { kind: 'mobile' }]} />
             <Line item={['משוב ותנועה', { kind: 'feedback' }]} />
-            <Line item={['גודל טקסט וצבעים', { kind: 'appearance' }]} />
+            <Line item={['צבעים וטקסט', { kind: 'appearance' }]} />
           </>
         )}
         {compact && id === 'clock' && <Line item={['תזכורות והתראות', areaTarget('alerts')]} />}
