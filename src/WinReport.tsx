@@ -13,9 +13,9 @@ import {
 import { addDays, counted, dateOf, range, repetitions, shortDays, sum, type Activity } from '../model.ts'
 import { Badge, fullDate, tinted, useLife } from './common'
 import { compactTime, WinScene } from './Achievements'
-import { DayPanel, Here, fullDay } from './DayPanel'
+import { DayPanel, Here } from './DayPanel'
 import { achievements, highlightFor, pagesLabel, weekFacts, inDays } from './achievementData'
-import { completions, spoken } from './proud'
+import { activeDay, completions, fullDay, spoken } from './proud'
 
 // One picture of the period and one list. Every completion is a brick in the color of its activity.
 export function WinReport({
@@ -50,9 +50,7 @@ export function WinReport({
   const drawn = rows.filter((r) => r.value > 0)
   const total = sum(drawn.map((r) => r.value))
   const focus = drawn.find((r) => r.a.id === now.id)
-  const active = days.filter((d) =>
-    rows.some(({ a }) => stats.entry(a.id, d).done || stats.time(a.id, d) >= 60000),
-  )
+  const active = days.filter((d) => activeDay(user, stats, d))
   const insight = days.length ? highlightFor(user, stats, days, today) : undefined
   const month = days.includes(today) ? ' החודש' : ' בחודש הזה'
   const story =
@@ -193,7 +191,7 @@ export function WinReport({
             onClick={() => (period === 'month' ? selectWeek(day) : set({ day: now.day === day ? '' : day }))}
           >
             {n > 0 && <bdi dir="ltr">{byTime ? compactTime(n) : n}</bdi>}
-            {period === 'week' && !byTime && !focus && fullDay(user, stats, day) && (
+            {period === 'week' && !byTime && !focus && fullDay(user, stats, day, today) && (
               <Star className="gold-star" size={11} fill="currentColor" />
             )}
             {total > 0 && (

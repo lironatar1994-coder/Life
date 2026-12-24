@@ -342,7 +342,7 @@ function DiaryMonth({ has, go }: { has: (day: string) => boolean; go: (day: stri
           <button
             key={k}
             disabled={!has(k)}
-            data-level={dayLevel(user, stats, k) || undefined}
+            data-level={dayLevel(user, stats, k, today) || undefined}
             data-now={k === today || undefined}
             aria-label={fullDate(k)}
             style={{ gridColumnStart: i ? undefined : dateOf(k).getDay() + 1 } as CSSProperties}

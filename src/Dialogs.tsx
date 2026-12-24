@@ -20,6 +20,7 @@ import { Reminders } from './Reminders'
 import { Review } from './Review'
 import { Mood } from './Mood'
 import { hourOf } from './proud'
+import { pending, settle, touched, useField } from './keeping'
 import { Extras, Order, WeeklyGoals } from './Extras'
 import { useContext, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import {
@@ -262,10 +263,6 @@ function EntryDate({ id, day }: { id: string; day: string }) {
     </label>
   )
 }
-// Closing a row, or opening another one, must not cost anyone a sentence. Text that was typed and
-// not saved waits here, in this tab only, until it is saved or cleared.
-type Unsaved = { note: string; page: string; book: string }
-const unsaved = new Map<string, Unsaved>()
 export function Detail({ id, day, close }: { id: string; day: string; close: Close }) {
   const { user, stats, open, act, today, play } = useLife()
   const a = user.activities.find((x) => x.id === id)!
@@ -275,23 +272,37 @@ export function Detail({ id, day, close }: { id: string; day: string; close: Clo
   const [editTime, setEditTime] = useState(false)
   const [duration, setDuration] = useState(clock(e.ms))
   const clean = !user.prefs?.classicView
-  const [minutes, setMinutes] = useState(String(Math.floor(e.ms / 60000)))
   const trackingNow = !!activeTimer(user, id)
-  // The row stays live while its details are open. Its latest tap wins, and typed notes stay.
+  // The row stays live while its details are open, so a tap on it reaches the form as well.
   useEffect(() => {
     setDone(e.done)
     setReps(e.reps ?? Number(e.done))
   }, [e.done, e.reps])
-  useEffect(() => {
-    setMinutes(String(Math.floor(e.ms / 60000)))
-    setDuration(clock(e.ms))
-  }, [e.ms])
+  useEffect(() => setDuration(clock(e.ms)), [e.ms])
   const [error, setError] = useState('')
   const place = useContext(InPlace)
   const waiting = user.uid + day + id
-  const [prior] = useState(() => {
-    const kept = place && unsaved.get(waiting)
-    return kept ? { ...kept, restored: true } : autofill(user, id, day, e)
+  const [kept] = useState(() => (place ? pending.get(waiting) : undefined))
+  const [start] = useState(() => autofill(user, id, day, e))
+  const { restored } = start
+  const note = useField(e.note, { start: start.note, kept: kept?.note, restored, both: true })
+  const page = useField(e.page, { start: start.page, kept: kept?.page, restored })
+  const title = useField(e.book, { start: start.book, kept: kept?.book, restored })
+  const km = useField(e.km ? String(e.km) : '', { kept: kept?.km, follow: true })
+  const measured = String(Math.floor(e.ms / 60000))
+  const time = useField(measured, { kept: kept?.minutes, follow: true })
+  const minutes = time.text,
+    setMinutes = time.write
+  const [prior] = useState({
+    book: title.text,
+    page: page.text,
+    restored: restored || !!kept,
+  })
+  useEffect(() => {
+    if (!place) return
+    if ([note, page, title, km, time].some(touched))
+      pending.set(waiting, { note, page, book: title, km, minutes: time })
+    else pending.delete(waiting)
   })
   const isBook =
     !!(prior.book || prior.page || e.book || e.page) ||
@@ -301,7 +312,8 @@ export function Detail({ id, day, close }: { id: string; day: string; close: Clo
   const quick = clean && !user.prefs?.fullEntry
   const workout = quick && a.icon === 'weight'
   const [expanded, expand] = useState(false)
-  const [bookName, rename] = useState(prior.book || '')
+  const bookName = title.text,
+    rename = title.write
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const fields = Object.fromEntries(new FormData(event.currentTarget))
@@ -328,16 +340,16 @@ export function Detail({ id, day, close }: { id: string; day: string; close: Clo
           done: a.repeatLimit ? reps > 0 : done,
           reps,
           ms,
-          km: fields.km === undefined ? undefined : Number(fields.km),
-          note: fields.note,
-          book: fields.book || '',
-          page: fields.page || '',
+          km: fields.km === undefined ? undefined : Number(settle(km, e.km ? String(e.km) : '')),
+          note: settle(note, e.note, true),
+          book: settle(title, e.book),
+          page: settle(page, e.page),
         },
         'הפרטים נשמרו',
       )
     ) {
       localStorage.removeItem(draftKey(user, day, id))
-      unsaved.delete(waiting)
+      pending.delete(waiting)
       close()
     }
   }
@@ -372,11 +384,11 @@ export function Detail({ id, day, close }: { id: string; day: string; close: Clo
             type="number"
             inputMode="numeric"
             aria-label="דקות שנמדדו"
-            placeholder="0"
+            placeholder={measured}
             min="0"
             max="1440"
-            value={minutes === '0' ? '' : minutes}
-            onChange={(e) => setMinutes(e.target.value || '0')}
+            value={minutes === '0' && !e.ms ? '' : minutes}
+            onChange={(e) => setMinutes(e.target.value)}
           />
           דק׳
         </span>
@@ -387,7 +399,7 @@ export function Detail({ id, day, close }: { id: string; day: string; close: Clo
           type="button"
           data-edit
           aria-label={'הוספת ' + n + ' דקות'}
-          onClick={() => setMinutes(String(Math.min(1440, (Number(minutes) || 0) + n)))}
+          onClick={() => setMinutes(String(Math.min(1440, Number(minutes === '' ? measured : minutes) + n)))}
         >
           <bdi dir="ltr">+{n}</bdi>
         </button>
@@ -521,7 +533,8 @@ export function Detail({ id, day, close }: { id: string; day: string; close: Clo
             step="0.001"
             name="km"
             placeholder="0"
-            defaultValue={e.km || ''}
+            value={km.text}
+            onChange={(e) => km.write(e.target.value)}
           />
         </label>
       )}
@@ -550,7 +563,8 @@ export function Detail({ id, day, close }: { id: string; day: string; close: Clo
             ? 'page'
             : undefined
         }
-        defaultValue={prior.page}
+        value={page.text}
+        onChange={(e) => page.write(e.target.value)}
         maxLength={100}
         placeholder={'למשל \u206632–40\u2069'}
       />
@@ -563,13 +577,20 @@ export function Detail({ id, day, close }: { id: string; day: string; close: Clo
         <div className="pair">
           <label>
             ספר או נושא
-            <input name="book" defaultValue={prior.book} maxLength={160} placeholder="שם הספר" />
+            <input
+              name="book"
+              value={title.text}
+              onChange={(e) => title.write(e.target.value)}
+              maxLength={160}
+              placeholder="שם הספר"
+            />
           </label>
           <label>
             עמוד או פרק
             <input
               name="page"
-              defaultValue={prior.page}
+              value={page.text}
+              onChange={(e) => page.write(e.target.value)}
               maxLength={100}
               placeholder={'למשל \u206632–40\u2069'}
             />
@@ -597,7 +618,8 @@ export function Detail({ id, day, close }: { id: string; day: string; close: Clo
       <textarea
         name="note"
         rows={clean ? 3 : 4}
-        defaultValue={prior.note}
+        value={note.text}
+        onChange={(e) => note.write(e.target.value)}
         maxLength={4000}
         placeholder={book ? 'נקודות שחשוב לי לזכור…' : 'מה עשיתי היום?'}
       />
@@ -669,7 +691,7 @@ export function Detail({ id, day, close }: { id: string; day: string; close: Clo
       }
       close={() => {
         // The panel's own X, after its question was answered, is a decision to let the text go.
-        unsaved.delete(waiting)
+        pending.delete(waiting)
         close()
       }}
     >
@@ -681,8 +703,6 @@ export function Detail({ id, day, close }: { id: string; day: string; close: Clo
         onSubmit={submit}
         onInput={(event) => {
           const f = new FormData(event.currentTarget)
-          const typed = (key: string) => String(f.get(key) ?? '')
-          if (place) unsaved.set(waiting, { note: typed('note'), page: typed('page'), book: typed('book') })
           if (!user.prefs?.drafts) return
           localStorage.setItem(
             draftKey(user, day, id),
@@ -703,7 +723,7 @@ export function Detail({ id, day, close }: { id: string; day: string; close: Clo
               className="text-btn"
               onClick={() => {
                 localStorage.removeItem(draftKey(user, day, id))
-                unsaved.delete(waiting)
+                pending.delete(waiting)
                 close()
               }}
             >

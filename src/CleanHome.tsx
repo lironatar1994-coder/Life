@@ -50,7 +50,7 @@ import { AddButton, YesterdayHint } from './Instant'
 import { MoodButton } from './Mood'
 import { Here } from './DayPanel'
 import { WeekStory } from './Moments'
-import { activeDays, completions, rangeText, spoken } from './proud'
+import { activeDay, activeDays, completions, fullDay, rangeText, spoken } from './proud'
 
 export const homeTabs = [
   ['today', sections.today, Sunrise],
@@ -148,7 +148,7 @@ function WeekPath() {
     const strength = !value ? 0 : value === 1 ? 30 : 9 + value * 15
     const label =
       fullDate(day) + (day > today ? '' : count ? ' · ' + done + ' מתוך ' + count : ' · אין יעד יומי')
-    return { day, i, label, value, strength }
+    return { day, i, label, value, strength, full: fullDay(user, stats, day, today) }
   })
   const connected =
     !horizon && days.some((d, index) => index > 0 && d.value !== null && days[index - 1].value !== null)
@@ -161,12 +161,12 @@ function WeekPath() {
       aria-description={connected ? 'גובה הנקודות מציין את שיעור ההשלמה בכל יום' : undefined}
     >
       {connected && <WeekLine rates={days.map((d) => d.value)} />}
-      {days.map(({ day, i, value, label, strength }) => (
+      {days.map(({ day, i, value, label, strength, full }) => (
         <button
           key={day}
           className="kc-date-point"
           data-today={day === today || undefined}
-          data-full={value === 1 || undefined}
+          data-full={full || undefined}
           style={{ '--did': strength + '%' } as React.CSSProperties}
           aria-label={label}
           title={label}
@@ -502,7 +502,7 @@ function TableHeader({ pending, toggle }: { pending?: boolean; toggle: () => voi
   const glow = period !== 'day' && glowOn(user.prefs)
   const wide = useWide()
   const [story, tell] = useState(false)
-  const activeCount = days.filter((k) => stats.progress(k).done > 0).length
+  const activeCount = days.filter((k) => activeDay(user, stats, k)).length
   const calendar = useDropdown()
   const { done, count } = horizon ? dayProgress(user, stats, anchor) : stats.progress(anchor)
   const left = period === 'day' && pending !== undefined ? remaining(user, anchor).length : 0

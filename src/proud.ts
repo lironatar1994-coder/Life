@@ -2,6 +2,7 @@ import {
   addDays,
   counted,
   dateOf,
+  remaining,
   repetitions,
   sessionLabel,
   type Activity,
@@ -91,6 +92,21 @@ export function lastGoodDay(user: Life, stats: Stats, day: string, within = 14) 
     if (count) return { day: k, count, ago: i }
   }
 }
+// One meaning of a full day for every screen: everything planned for it was done. While the day is
+// still going, whatever is offered as open today counts too. Marks added for days before an activity
+// existed have no plan to complete.
+export function fullDay(user: Life, stats: Stats, day: string, today: string) {
+  const { count, done } = stats.progress(day)
+  return (
+    day <= today &&
+    done > 0 &&
+    done >= count &&
+    (day !== today || !remaining(user, day).length) &&
+    user.activities.some((a) => a.since <= day && stats.entry(a.id, day).done)
+  )
+}
+export const activeDay = (user: Life, stats: Stats, day: string) =>
+  user.activities.some((a) => stats.entry(a.id, day).done || stats.time(a.id, day) >= 60000)
 // Days on which an activity was completed, up to a given day. A total like this only grows.
 export function totalDone(user: Life, id: string, through = '9999-12-31') {
   return Object.entries(user.log).filter(([day, entries]) => day <= through && entries[id]?.done).length

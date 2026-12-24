@@ -1,6 +1,6 @@
 import { PlanLink } from './Plans'
 import { Choices, useDropdown } from './Dropdown'
-import { useState, useRef, useEffect, type ReactNode } from 'react'
+import { useContext, useState, useRef, useEffect, type ReactNode } from 'react'
 import {
   Plus,
   Check,
@@ -25,7 +25,8 @@ import {
   type Activity,
   type Entry,
 } from '../model.ts'
-import { Badge, Dialog, useLife, type Modal } from './common'
+import { Badge, Dialog, InPlace, useLife, type Modal } from './common'
+import { useLoose } from './keeping'
 import { runTap } from './Shortcuts'
 import { incrementCommand } from './achievementData'
 import { useTheme } from './Appearance'
@@ -282,6 +283,13 @@ export function Instant({ modal }: { modal: Extract<Modal, { kind: 'instant' }> 
   const day = modal.day || today
   const key = draftKey(user, day, (action === 'task' ? 'task' : 'quick-') + (id || modal.memo || ''))
   const [msg, warn] = useState('')
+  // In the page, a half-written note waits when its row is closed or the tab changes.
+  const place = useContext(InPlace)
+  const box = useLoose(
+    user.uid + key,
+    (user.prefs?.drafts ? localStorage.getItem(key) : null) ?? memo?.text ?? '',
+    place,
+  )
   const close = () => open(null)
   const a = user.activities.find((x) => x.id === id)
   const list = matchingActivities(user, action)
@@ -316,7 +324,10 @@ export function Instant({ modal }: { modal: Extract<Modal, { kind: 'instant' }> 
     <Dialog
       key={action + (id || '')}
       title={action === 'menu' ? 'הוספה מהירה' : addLabels[action]}
-      close={close}
+      close={() => {
+        box.clear()
+        close()
+      }}
     >
       {action === 'menu' && <PlanLink />}
       {action === 'menu' ? (
@@ -379,6 +390,7 @@ export function Instant({ modal }: { modal: Extract<Modal, { kind: 'instant' }> 
               )
             ) {
               localStorage.removeItem(key)
+              box.clear()
               close()
             }
           }}
@@ -397,8 +409,9 @@ export function Instant({ modal }: { modal: Extract<Modal, { kind: 'instant' }> 
                 name="text"
                 rows={3}
                 maxLength={action === 'task' ? 120 : 4000}
-                defaultValue={(user.prefs?.drafts ? localStorage.getItem(key) : null) ?? memo?.text ?? ''}
+                value={box.text}
                 onChange={(e) => {
+                  box.write(e.target.value)
                   if (user.prefs?.drafts) localStorage.setItem(key, e.target.value)
                 }}
               />

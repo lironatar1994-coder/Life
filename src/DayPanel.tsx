@@ -4,19 +4,10 @@ import { dateOf, type Life, type Stats } from '../model.ts'
 import { Context, InPlace, tinted, useLife, fullDate, type Modal } from './common'
 import { Dialogs } from './Dialogs'
 import { WinChip } from './Glow'
-import { completions, dayWins, spoken } from './proud'
+import { completions, dayWins, fullDay, spoken } from './proud'
 
 export const weekdayDate = (k: string) =>
   dateOf(k).toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long' })
-
-// Everything planned for the day was done. Marks added for days before the table
-// existed have no plan to complete.
-export function fullDay(user: Life, stats: Stats, day: string) {
-  const { count, done } = stats.progress(day)
-  return (
-    done > 0 && done >= count && user.activities.some((a) => a.since <= day && stats.entry(a.id, day).done)
-  )
-}
 
 const nearby = ['entry', 'continueReading', 'history']
 // Any window, opened in the page right where it was asked for. Moving between
@@ -89,7 +80,7 @@ export function DayPanel({ day, close }: { day: string; close?: () => void }) {
           {(count > 0 || time) && (
             <p>
               {[count ? completions(count) : '', time].filter(Boolean).join(' · ')}
-              {fullDay(user, stats, day) && (
+              {fullDay(user, stats, day, today) && (
                 <span className="full-day">
                   <Star size={13} fill="currentColor" /> יום מלא
                 </span>
@@ -144,13 +135,13 @@ export function WeekFoot({ days, day: className }: { days: string[]; day: (k: st
               {d <= today && done > 0 && (
                 <button
                   className="moment-day"
-                  data-full={fullDay(user, stats, d) || undefined}
+                  data-full={fullDay(user, stats, d, today) || undefined}
                   aria-expanded={d === chosen}
                   onClick={() => choose(d === chosen ? '' : d)}
                   aria-label={'סיכום ' + fullDate(d) + ' · ' + completions(done)}
                 >
                   <b>{done}</b>
-                  {fullDay(user, stats, d) && <Star size={11} fill="currentColor" />}
+                  {fullDay(user, stats, d, today) && <Star size={11} fill="currentColor" />}
                 </button>
               )}
             </td>
@@ -169,9 +160,9 @@ export function WeekFoot({ days, day: className }: { days: string[]; day: (k: st
 }
 
 // The month: every day that had a completion is colored, and carries the colors of what was done.
-export function dayLevel(user: Life, stats: Stats, day: string) {
+export function dayLevel(user: Life, stats: Stats, day: string, today: string) {
   const { count, done } = stats.progress(day)
-  return !done ? 0 : fullDay(user, stats, day) ? 3 : done / count >= 0.7 ? 2 : 1
+  return !done ? 0 : fullDay(user, stats, day, today) ? 3 : done / count >= 0.7 ? 2 : 1
 }
 export function DayDots({ user, stats, day }: { user: Life; stats: Stats; day: string }) {
   const done = user.activities.filter((a) => stats.entry(a.id, day).done)

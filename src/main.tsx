@@ -957,7 +957,9 @@ function App() {
         )}
         {!modal && alertKey && ack !== alertKey && <TimerPrompt close={() => setAck(alertKey)} />}
         {modal && <Dialogs modal={modal} key={JSON.stringify(modal)} />}
-        {!build && !modal && !notice && user.features?.reminders && <ReminderBanner key={user.uid} />}
+        {!build && !modal && !notice && user.features?.reminders && (
+          <ReminderBanner key={'reminder' + user.uid} />
+        )}
         {notice && !inlineSuccess && (
           <div className={'toast' + (notice.error ? ' danger' : '')} role="status">
             {notice.error ? <CircleAlert /> : <Check />}

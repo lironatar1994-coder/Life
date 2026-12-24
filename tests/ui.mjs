@@ -1224,11 +1224,67 @@ async function routine(t) {
   await page.locator('.journal-entry').filter({ hasText: 'הערה ללא פעילות' }).waitFor()
   console.log('Quick menu and searchable general notes OK')
 }
+async function keeping(t) {
+  const { page, button, click } = t
+  // On a wide screen the same entry can be open in the list and in the day's story beside it.
+  await page.setViewportSize({ width: 1440, height: 900 })
+  const row = page.locator('.kc-list tr').filter({ hasText: 'אימון' }).first()
+  const list = page.locator('.place-row .in-place')
+  const side = page.locator('.day-side .story-item').filter({ hasText: 'אימון' })
+  const wins = side.locator('.win-row')
+  await wins.click()
+  await side.locator('textarea').waitFor()
+  await wins.click()
+  await side.locator('textarea').waitFor({ state: 'detached' })
+  await page.locator('.hero').waitFor()
+  await wins.click()
+  await row.locator('.kc-name').click()
+  await list.locator('textarea').fill('חדש מהרשימה')
+  await click('שמירה', list)
+  await list.waitFor({ state: 'detached' })
+  await page.waitForFunction(() => document.querySelector('.day-side textarea')?.value === 'חדש מהרשימה')
+  await click('הוספת 5 דקות', side)
+  await click('שמירה', side)
+  await side.locator('textarea').waitFor({ state: 'detached' })
+  await wins.getByText('50 דק׳').waitFor()
+  await wins.getByText('חדש מהרשימה').waitFor()
+  // Minutes, a sentence for the day and a new journal note all wait when their place closes.
+  await row.locator('.kc-name').click()
+  await list.getByLabel('דקות שנמדדו').fill('72')
+  await row.locator('.kc-name').click()
+  await list.waitFor({ state: 'detached' })
+  await row.locator('.kc-name').click()
+  assert.equal(await list.getByLabel('דקות שנמדדו').inputValue(), '72')
+  const tab = (name) => click(name, page.locator('.kc-tabs'))
+  const sentence = page.getByPlaceholder('משפט אחד מספיק')
+  await sentence.fill('ארוחה עם הילדים')
+  await tab('יומן')
+  await click('הערה חדשה')
+  await page.locator('.diary textarea').first().fill('רעיון באמצע הדרך')
+  await tab('היום')
+  assert.equal(await sentence.inputValue(), 'ארוחה עם הילדים')
+  await tab('יומן')
+  await click('הערה חדשה')
+  assert.equal(await page.locator('.diary textarea').first().inputValue(), 'רעיון באמצע הדרך')
+  await button('שמירה', page.locator('.diary')).first().click()
+  await page.locator('.journal-entry.memo').getByText('רעיון באמצע הדרך').waitFor()
+  // The day summary opened from the week closes its rows without taking the page down.
+  await tab('טבלה')
+  await page.locator('.moment-day').last().click()
+  await click('סיכום היום')
+  const item = page.locator('dialog .story-item').first()
+  await item.locator('.win-row').click()
+  await item.locator('textarea').waitFor()
+  await item.locator('.win-row').click()
+  await item.locator('textarea').waitFor({ state: 'detached' })
+  await page.locator('dialog .day-story').waitFor()
+  console.log('Newest text wins, two notes are joined, unsaved words wait, and panels close safely OK')
+}
 // node tests/ui.mjs            everything, side by side
 // node tests/ui.mjs routine    only the parts whose name contains the word
 const only = process.argv[2]
 const suite = [
-  ...[cleanHome, classicHome, account, routine, windows].map((run) => ({
+  ...[cleanHome, classicHome, account, routine, windows, keeping].map((run) => ({
     name: run.name,
     start: () => part(run),
   })),

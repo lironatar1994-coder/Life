@@ -15,7 +15,7 @@ import { useContext } from 'react'
 import { Dialog, InPlace, useLife, Badge, tinted } from './common'
 import { Keep } from './DayPanel'
 import { achievements, daysLabel, inDays } from './achievementData'
-import { completions, rangeText, spoken } from './proud'
+import { activeDay, completions, rangeText, spoken } from './proud'
 
 // One activity whose plan did not fit two weeks in a row. An offer to change the plan, not a score.
 function looseFit(user: Account, end: string) {
@@ -53,7 +53,7 @@ export function Review({ day }: { day: string }) {
   const more = data.count - before
   const rate = (n: number, d: number) => (d ? Math.round((n / d) * 100) + '%' : '—')
   const Trend = delta > 0 ? ArrowUpRight : delta < 0 ? ArrowDownRight : Minus
-  const active = dates.filter((k) => user.activities.some((a) => stats.entry(a.id, k).done)).length
+  const active = dates.filter((k) => activeDay(user, stats, k)).length
   const measured = review.ms > 0 || review.previousMs > 0
   const mood = ratings.length > 0 && (
     <section>

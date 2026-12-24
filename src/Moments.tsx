@@ -17,9 +17,9 @@ import { addDays, boardRows, shortDays, weekStart, type Activity, type Life, typ
 import { fullDate, tinted, useLife, pictures } from './common'
 import { useTheme } from './Appearance'
 import { WinScene } from './Achievements'
-import { DayPanel, Here, Keep, fullDay } from './DayPanel'
+import { DayPanel, Here, Keep } from './DayPanel'
 import { achievements, pagesLabel, runFor, settled, weekFacts, weekdayOf } from './achievementData'
-import { completions, rangeText, spoken } from './proud'
+import { completions, fullDay, rangeText, spoken } from './proud'
 import { saveMoments } from './summaryImage'
 
 type Fact = { key: string; a?: Activity; icon?: LucideIcon; gold?: boolean; main: string; more: string }
@@ -38,7 +38,7 @@ export function weekStory(user: Life, stats: Stats, data: ReturnType<typeof week
       main: 'שיא יומי חדש',
       more: weekdayOf(best) + ' · ' + completions(peak),
     })
-  const full = days.filter((d) => fullDay(user, stats, d)).length
+  const full = days.filter((d) => fullDay(user, stats, d, today)).length
   if (full)
     facts.push({
       key: 'full',

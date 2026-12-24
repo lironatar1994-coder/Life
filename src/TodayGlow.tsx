@@ -34,7 +34,8 @@ import {
 import { Context, Dialog, InPlace, fullDate, hebrewDate, tinted, useLife } from './common'
 import { useTheme } from './Appearance'
 import { momentsOn, WinScene } from './Achievements'
-import { completions, dayWins, didTitle, lastGoodDay, spoken, type Win } from './proud'
+import { completions, dayWins, didTitle, fullDay, lastGoodDay, spoken, type Win } from './proud'
+import { useLoose } from './keeping'
 import { dayProgress } from './horizon'
 import { titleChoice, todayTitle } from './displayText'
 import { Disc, WinRow } from './Glow'
@@ -64,7 +65,11 @@ export function EntryPlace({ id, day, close }: { id: string; day: string; close:
   const box = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     const panel = box.current!
-    if (panel.closest('dialog, .day-side')) return panel.scrollIntoView({ block: 'nearest' })
+    // Newer browsers return a promise here, which an effect must not hand back to React.
+    if (panel.closest('dialog, .day-side')) {
+      panel.scrollIntoView({ block: 'nearest' })
+      return
+    }
     const { bottom } = panel.getBoundingClientRect()
     const floor = window.innerHeight - 92
     // Bring the panel into view, but never push the tapped row off the screen.
@@ -109,8 +114,8 @@ const prompts = ['ממה נהניתי היום?', 'מה עשה לי טוב הי�
 function KeepSentence({ day }: { day: string }) {
   const { user, act, busy, today } = useLife()
   const saved = user.keeps?.[day] ?? ''
-  const [editing, edit] = useState(false)
-  const [text, write] = useState(saved)
+  const { text, write, clear, waiting } = useLoose(user.uid + 'keep' + day, saved)
+  const [editing, edit] = useState(waiting)
   const prompt = day === today ? prompts[dateOf(day).getDate() % prompts.length] : 'רגע אחד מהיום הזה'
   if (saved && !editing)
     return (
@@ -125,7 +130,10 @@ function KeepSentence({ day }: { day: string }) {
       className="keep-form"
       onSubmit={async (e) => {
         e.preventDefault()
-        if (await act({ op: 'keep', day, text })) edit(false)
+        if (await act({ op: 'keep', day, text })) {
+          clear()
+          edit(false)
+        }
       }}
     >
       <label>
@@ -258,7 +266,7 @@ function words(user: Account, stats: Stats, day: string, today: string, hour: nu
   const wins = dayWins(user, stats, day)
   const { count, ms, done, started } = wins
   const planned = dayProgress(user, stats, day).count
-  const full = count > 0 && count === planned
+  const full = fullDay(user, stats, day, today)
   const time = ms >= 60000 && !user.prefs?.hideDailyTotal ? spoken(ms) : ''
   const names = done.map((w) => w.a.name).join(', ')
   if (day > today)
@@ -665,7 +673,7 @@ export function SenseOffer() {
 export function DayHeader({ pending, toggle }: { pending?: boolean; toggle: () => void }) {
   const { user, anchor, today, stats } = useLife()
   const left = remaining(user, anchor).length
-  const { count } = dayProgress(user, stats, anchor)
+  const full = fullDay(user, stats, anchor, today)
   if (anchor > today)
     return (
       <div className="kc-section day-line">
@@ -691,7 +699,7 @@ export function DayHeader({ pending, toggle }: { pending?: boolean; toggle: () =
             </span>
           </button>
         )
-      ) : count > 0 ? (
+      ) : full ? (
         <span className="day-full">
           <Sparkles size={16} />
           {anchor === today ? 'הכול הושלם' : 'יום מלא'}

@@ -25,7 +25,7 @@ import { ActivityPicker } from './ActivityPicker'
 import { Mission } from './Journey'
 import { enabled, activeBusy, lightDone } from './quests'
 import { recentBook, nextPage } from './horizon'
-import { tint, continuation, pagesRead, daysLabel } from './achievementData'
+import { tint, continuation, pagesRead, daysLabel, runFor } from './achievementData'
 import { DayDots, DayPanel, WeekFoot, dayLevel } from './DayPanel'
 import { completions } from './proud'
 import { TodayTool, recommendation } from './Today'
@@ -1138,7 +1138,12 @@ function Rows({
   const rows = activities.map((a) => ({
     a,
     detail: summary(a),
-    streak: layout.streak && k <= today ? streakAt(user, a, k, today) : null,
+    streak:
+      layout.streak && k <= today
+        ? proud
+          ? runFor(user, a, k, today).n
+          : streakAt(user, a, k, today)
+        : null,
   }))
   const getClass = (key: string) => (key === today ? 'current-day' : key > today ? 'future-day' : '')
   return (
@@ -1510,7 +1515,7 @@ export function Month() {
       ))}
       {days.map((k, i) => {
         const { count, done } = stats.progress(k)
-        const level = glow && k <= today ? dayLevel(user, stats, k) : 0
+        const level = glow && k <= today ? dayLevel(user, stats, k, today) : 0
         return (
           <button
             key={k}
