@@ -281,7 +281,6 @@ export async function exerciseHorizon(browser, url) {
   await wait('.hz-coach')
   // The earlier report stays available for whoever turns the new one off.
   await click('הגדרות')
-  await click('פתיחת חיפוש בהגדרות', modal)
   await modal.getByRole('searchbox').fill('טבעת פעילות בנתונים')
   await modal.getByRole('checkbox', { name: 'טבעת פעילות בנתונים', exact: true }).click()
   await wait('.reports .report-grid')
