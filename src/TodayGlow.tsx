@@ -64,6 +64,7 @@ export function EntryPlace({ id, day, close }: { id: string; day: string; close:
   const box = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     const panel = box.current!
+    if (panel.closest('dialog, .day-side')) return panel.scrollIntoView({ block: 'nearest' })
     const { bottom } = panel.getBoundingClientRect()
     const floor = window.innerHeight - 92
     // Bring the panel into view, but never push the tapped row off the screen.

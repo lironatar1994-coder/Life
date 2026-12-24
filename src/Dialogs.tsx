@@ -232,6 +232,10 @@ function EntryDate({ id, day }: { id: string; day: string }) {
     </label>
   )
 }
+// Closing a row, or opening another one, must not cost anyone a sentence. Text that was typed and
+// not saved waits here, in this tab only, until it is saved or cleared.
+type Unsaved = { note: string; page: string; book: string }
+const unsaved = new Map<string, Unsaved>()
 export function Detail({ id, day, close }: { id: string; day: string; close: Close }) {
   const { user, stats, open, act, today, play } = useLife()
   const a = user.activities.find((x) => x.id === id)!
@@ -253,7 +257,12 @@ export function Detail({ id, day, close }: { id: string; day: string; close: Clo
     setDuration(clock(e.ms))
   }, [e.ms])
   const [error, setError] = useState('')
-  const [prior] = useState(() => autofill(user, id, day, e))
+  const place = useContext(InPlace)
+  const waiting = user.uid + day + id
+  const [prior] = useState(() => {
+    const kept = place && unsaved.get(waiting)
+    return kept ? { ...kept, restored: true } : autofill(user, id, day, e)
+  })
   const isBook =
     !!(prior.book || prior.page || e.book || e.page) ||
     a.icon === 'read' ||
@@ -298,10 +307,10 @@ export function Detail({ id, day, close }: { id: string; day: string; close: Clo
       )
     ) {
       localStorage.removeItem(draftKey(user, day, id))
+      unsaved.delete(waiting)
       close()
     }
   }
-  const place = useContext(InPlace)
   // A plain check reads as an achievement, not as a form field.
   const proud = quick && glowOn(user.prefs)
   const band = (
@@ -637,8 +646,10 @@ export function Detail({ id, day, close }: { id: string; day: string; close: Clo
         data-draft={user.prefs?.drafts ? draftKey(user, day, id) : undefined}
         onSubmit={submit}
         onInput={(event) => {
-          if (!user.prefs?.drafts) return
           const f = new FormData(event.currentTarget)
+          const typed = (key: string) => String(f.get(key) ?? '')
+          if (place) unsaved.set(waiting, { note: typed('note'), page: typed('page'), book: typed('book') })
+          if (!user.prefs?.drafts) return
           localStorage.setItem(
             draftKey(user, day, id),
             JSON.stringify({
@@ -652,16 +663,17 @@ export function Detail({ id, day, close }: { id: string; day: string; close: Clo
       >
         {prior.restored && (
           <small>
-            טיוטה מהמכשיר ·{' '}
+            {place ? 'טקסט שעוד לא נשמר' : 'טיוטה מהמכשיר'} ·{' '}
             <button
               type="button"
               className="text-btn"
               onClick={() => {
                 localStorage.removeItem(draftKey(user, day, id))
+                unsaved.delete(waiting)
                 close()
               }}
             >
-              מחיקת טיוטה
+              {place ? 'ניקוי' : 'מחיקת טיוטה'}
             </button>
           </small>
         )}

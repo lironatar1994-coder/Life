@@ -58,6 +58,11 @@ export async function exerciseRepeats(browser, url, folder) {
     await click('הפחתת ביצוע · אימון')
     await place.locator('.session-total button[aria-pressed=true]').filter({ hasText: '2' }).waitFor()
     assert.equal(await place.locator('textarea').inputValue(), 'סט אחרון קצר')
+    // Closing the row by accident keeps the sentence for the next time it opens.
+    await row.locator('.kc-name').click()
+    await place.waitFor({ state: 'detached' })
+    await row.locator('.kc-name').click()
+    assert.equal(await place.locator('textarea').inputValue(), 'סט אחרון קצר')
     await click('שמירה', place)
     await place.waitFor({ state: 'detached' })
     await count(2)
