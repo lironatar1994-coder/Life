@@ -28,6 +28,7 @@ import { Context, useLife, readableTime, caption, fullDate, hebrewDate, type Vie
 import {
   clock,
   flowOn,
+  glowOn,
   horizonOn,
   remaining,
   dateOf,
@@ -46,6 +47,9 @@ import { enabled, gameOn } from './quests'
 import { InstallButton } from './Install'
 import { AddButton, YesterdayHint } from './Instant'
 import { MoodButton } from './Mood'
+import { Here, useWide } from './DayPanel'
+import { WeekStory } from './Moments'
+import { activeDays, completions, rangeText, spoken } from './proud'
 
 export const homeTabs = [
   ['today', sections.today, Sunrise],
@@ -273,6 +277,21 @@ function Calendar({ close }: { close: () => void }) {
     </div>
   )
 }
+// 'י״א–י״ז בטבת תשפ״ז' for a week, 'כסלו–טבת תשפ״ז' for a month.
+function hebrewRange(first: string, last: string, period: string) {
+  const parts = (k: string) => {
+    const [day, ...rest] = hebrewDate(k).split(' ')
+    return { day, month: rest.slice(0, -1).join(' '), year: rest[rest.length - 1] }
+  }
+  const [a, b] = [parts(first), parts(last)]
+  const bare = (month: string) => month.replace(/^ב/, '')
+  const year = a.year === b.year ? '' : ' ' + a.year
+  if (period === 'month')
+    return (a.month === b.month ? '' : bare(a.month) + year + '–') + bare(b.month) + ' ' + b.year
+  return a.month === b.month
+    ? a.day + '–' + b.day + ' ' + b.month + ' ' + b.year
+    : a.day + ' ' + a.month + year + ' – ' + b.day + ' ' + b.month + ' ' + b.year
+}
 function Heading({ view, success, scope }: Pick<Props, 'view' | 'success' | 'scope'>) {
   const { user, anchor, period, today, setDate, marks, open } = useLife()
   const calendar = useDropdown()
@@ -303,6 +322,12 @@ function Heading({ view, success, scope }: Pick<Props, 'view' | 'success' | 'sco
     if (view === 'journal') return shortHeading && !p?.plainNotes ? 'היומן שלי' : sections.journal
     if (shortHeading && current && flowOn(p)) return period === 'week' ? 'השבוע שלי' : 'החודש שלי'
     if (shortHeading && current) return period === 'week' ? 'השבוע שלך' : 'החודש שלך'
+    if (track && !day && glowOn(p)) {
+      // The neighbors of now have names of their own.
+      const near = (n: number) => range(anchor, period).includes(shift(today, period, n))
+      if (near(-1)) return period === 'week' ? 'השבוע שעבר' : 'החודש שעבר'
+      if (near(1)) return period === 'week' ? 'השבוע הבא' : 'החודש הבא'
+    }
     if (!day && !p?.previousLook) return sections.week
     if (period === 'week') return current ? 'השבוע' : 'שבוע'
     if (period === 'month') return 'חודש'
@@ -311,6 +336,8 @@ function Heading({ view, success, scope }: Pick<Props, 'view' | 'success' | 'sco
     return p?.showGreeting && !p?.hideHello ? 'שלום ' + user.name : sections.today
   }
   const title = headingTitle()
+  const glow = track && !day && glowOn(p)
+  const whole = range(anchor, period)
   const date =
     track && period !== 'day'
       ? caption(anchor, period)
@@ -371,7 +398,43 @@ function Heading({ view, success, scope }: Pick<Props, 'view' | 'success' | 'sco
             </span>
           </button>
         )}
-        {(!wins || p?.hideBoard) &&
+        {glow && !p?.hideDate && (
+          <div className="views-when">
+            <button
+              className="icon"
+              aria-label="לתקופה הקודמת"
+              onClick={() => setDate(shift(anchor, period, -1))}
+            >
+              <ChevronRight size={18} />
+            </button>
+            <button className="kc-date" aria-label="מעבר לתאריך" {...calendar.trigger}>
+              {success ? (
+                <span className="kc-feedback" role="status">
+                  ✓ {success}
+                </span>
+              ) : period === 'week' ? (
+                rangeText(whole[0], whole[6], today)
+              ) : (
+                caption(anchor, period)
+              )}
+            </button>
+            <button
+              className="icon"
+              aria-label="לתקופה הבאה"
+              onClick={() => setDate(shift(anchor, period, 1))}
+            >
+              <ChevronLeft size={18} />
+            </button>
+            {!current && (
+              <button className="views-now" onClick={() => setDate(today, period)}>
+                {period === 'week' ? 'לשבוע הזה' : 'לחודש הזה'}
+              </button>
+            )}
+            {!success && hebrew && <small>{hebrewRange(whole[0], whole[whole.length - 1], period)}</small>}
+          </div>
+        )}
+        {!glow &&
+          (!wins || p?.hideBoard) &&
           (!track || !p?.hideDate) &&
           (track ? (
             <button className="kc-date" aria-label="מעבר לתאריך" {...calendar.trigger}>
@@ -389,7 +452,7 @@ function Heading({ view, success, scope }: Pick<Props, 'view' | 'success' | 'sco
             <span className="kc-date">הערות ועמודים</span>
           ) : null)}
       </div>
-      {track && !day && !current && !p?.previousLook && (
+      {track && !day && !current && !glow && !p?.previousLook && (
         <button className="kc-back" onClick={() => setDate(today, 'day')}>
           חזרה להיום
         </button>
@@ -430,6 +493,10 @@ function TableHeader({ pending, toggle }: { pending?: boolean; toggle: () => voi
   const periodDone = sum(days.map((k) => stats.progress(k).done))
   const landscape = showPeriod && flowOn(user.prefs) && !user.prefs?.plainCalendar
   const compactSummary = landscape && user.prefs?.compactBoard
+  const glow = period !== 'day' && glowOn(user.prefs)
+  const wide = useWide()
+  const [story, tell] = useState(false)
+  const activeCount = days.filter((k) => stats.progress(k).done > 0).length
   const calendar = useDropdown()
   const { done, count } = horizon ? dayProgress(user, stats, anchor) : stats.progress(anchor)
   const left = period === 'day' && pending !== undefined ? remaining(user, anchor).length : 0
@@ -486,7 +553,7 @@ function TableHeader({ pending, toggle }: { pending?: boolean; toggle: () => voi
             <Sparkles size={17} />
           </button>
         )}
-        {browse && (
+        {browse && !glow && (
           <button
             className="kc-browse"
             aria-label="לתקופה הקודמת"
@@ -516,7 +583,7 @@ function TableHeader({ pending, toggle }: { pending?: boolean; toggle: () => voi
                 (pending ? <List size={16} /> : left > 0 && <ListFilter size={16} />)}
             </button>
           ))}
-        {browse && (
+        {browse && !glow && (
           <button
             className="kc-browse"
             aria-label="לתקופה הבאה"
@@ -526,53 +593,129 @@ function TableHeader({ pending, toggle }: { pending?: boolean; toggle: () => voi
           </button>
         )}
       </div>
-      {showPeriod && (periodDone > 0 || (periodTime > 0 && !user.prefs?.hideDailyTotal)) && (
-        <button
-          className={
-            compactSummary ? 'win-period moment-summary' : landscape ? 'win-period flow-scene' : 'win-period'
-          }
-          onClick={() =>
-            period === 'week' && !user.prefs?.hideMoments
-              ? open({ kind: 'moments', day: anchor })
-              : go('stats', period, anchor)
-          }
-        >
-          {landscape && !compactSummary && (
-            <WinScene
-              studio={false}
-              count={periodDone}
-              rate={periodDone / Math.max(1, periodDone + sum(days.map((k) => remaining(user, k).length)))}
-            />
-          )}
-          <strong>
-            {!periodDone ? 'זמן שהשקעת' : periodDone === 1 ? 'השלמה אחת' : periodDone + ' השלמות'}{' '}
-            {!compactSummary &&
-              (days.includes(today)
-                ? period === 'week'
-                  ? 'השבוע'
-                  : 'החודש'
-                : period === 'week'
-                  ? 'בשבוע הזה'
-                  : 'בחודש הזה')}
-          </strong>
-          {periodTime > 0 && !user.prefs?.hideDailyTotal && (
-            <small>
-              {landscape ? (
-                <>
-                  <bdi>{compactTime(periodTime, user.prefs?.preciseTotal)}</bdi> שעות
-                </>
-              ) : user.prefs?.preciseTotal ? (
-                <bdi>{clock(periodTime)}</bdi>
-              ) : (
-                readableTime(periodTime).replace('דק׳', 'דקות')
-              )}{' '}
-              {!compactSummary && 'של פעילות'}
-            </small>
-          )}
-          <ChevronLeft size={17} />
-        </button>
+      {glow && showPeriod ? (
+        <PeriodCard
+          done={periodDone}
+          ms={user.prefs?.hideDailyTotal ? 0 : periodTime}
+          active={activeCount}
+          rate={periodDone / Math.max(1, periodDone + sum(days.map((k) => remaining(user, k).length)))}
+          scene={landscape && !compactSummary}
+          story={story}
+          tell={period === 'week' && !wide && !user.prefs?.hideMoments ? tell : undefined}
+        />
+      ) : (
+        showPeriod &&
+        (periodDone > 0 || (periodTime > 0 && !user.prefs?.hideDailyTotal)) && (
+          <button
+            className={
+              compactSummary
+                ? 'win-period moment-summary'
+                : landscape
+                  ? 'win-period flow-scene'
+                  : 'win-period'
+            }
+            onClick={() =>
+              period === 'week' && !user.prefs?.hideMoments
+                ? open({ kind: 'moments', day: anchor })
+                : go('stats', period, anchor)
+            }
+          >
+            {landscape && !compactSummary && (
+              <WinScene
+                studio={false}
+                count={periodDone}
+                rate={periodDone / Math.max(1, periodDone + sum(days.map((k) => remaining(user, k).length)))}
+              />
+            )}
+            <strong>
+              {!periodDone ? 'זמן שהשקעת' : periodDone === 1 ? 'השלמה אחת' : periodDone + ' השלמות'}{' '}
+              {!compactSummary &&
+                (days.includes(today)
+                  ? period === 'week'
+                    ? 'השבוע'
+                    : 'החודש'
+                  : period === 'week'
+                    ? 'בשבוע הזה'
+                    : 'בחודש הזה')}
+            </strong>
+            {periodTime > 0 && !user.prefs?.hideDailyTotal && (
+              <small>
+                {landscape ? (
+                  <>
+                    <bdi>{compactTime(periodTime, user.prefs?.preciseTotal)}</bdi> שעות
+                  </>
+                ) : user.prefs?.preciseTotal ? (
+                  <bdi>{clock(periodTime)}</bdi>
+                ) : (
+                  readableTime(periodTime).replace('דק׳', 'דקות')
+                )}{' '}
+                {!compactSummary && 'של פעילות'}
+              </small>
+            )}
+            <ChevronLeft size={17} />
+          </button>
+        )
       )}
     </>
+  )
+}
+// What the week or the month added up to. The card keeps its place in a quiet period,
+// and a tap opens the story of the week right there.
+function PeriodCard({
+  done,
+  ms,
+  active,
+  rate,
+  scene,
+  story,
+  tell,
+}: {
+  done: number
+  ms: number
+  active: number
+  rate: number
+  scene?: boolean
+  story: boolean
+  tell?: (open: boolean) => void
+}) {
+  const { anchor, period, today, go } = useLife()
+  const days = range(anchor, period)
+  const current = days.includes(today)
+  const week = period === 'week'
+  if (story && tell) return <Here modal={{ kind: 'moments', day: anchor }} close={() => tell(false)} />
+  if (!done && ms < 60000)
+    return (
+      <div className="win-period quiet-period">
+        <strong>
+          {current
+            ? 'הסימון הראשון ' + (week ? 'השבוע' : 'החודש') + ' יופיע כאן'
+            : days[0] > today
+              ? week
+                ? 'השבוע הזה עוד לפנינו'
+                : 'החודש הזה עוד לפנינו'
+              : week
+                ? 'שבוע שקט'
+                : 'חודש שקט'}
+        </strong>
+      </div>
+    )
+  return (
+    <button
+      className={scene ? 'win-period flow-scene' : 'win-period moment-summary'}
+      aria-expanded={tell ? story : undefined}
+      onClick={() => (tell ? tell(true) : go('stats', period, anchor))}
+    >
+      {scene && <WinScene studio={false} count={week ? done : active} rate={rate} wide />}
+      <strong>
+        {done ? completions(done) : spoken(ms)}{' '}
+        {current ? (week ? 'השבוע' : 'החודש') : week ? 'בשבוע הזה' : 'בחודש הזה'}
+      </strong>
+      <small>
+        {active > 0 && <span>{activeDays(active)}</span>}
+        {done > 0 && ms >= 60000 && <span>{spoken(ms)}</span>}
+      </small>
+      {tell ? <ChevronDown size={18} /> : <ChevronLeft size={17} />}
+    </button>
   )
 }
 function Board() {
@@ -587,9 +730,17 @@ function Board() {
       : undefined
   const total = stats.total(anchor)
   const detailed = period === 'week' && p?.detailedWeek
+  const wide = useWide()
+  const beside =
+    wide &&
+    glowOn(p) &&
+    (period === 'month'
+      ? !p?.plainCalendar && !p?.plainStats && !p?.hideDayProgress && !p?.monthTimes
+      : period === 'week' && !detailed && !p?.hideMoments && !p?.plainStats && !p?.hideDayProgress)
   return (
     <section
       aria-label="טבלת מעקב"
+      data-beside={beside || undefined}
       className={(detailed ? 'board kc-detailed' : 'kc-board') + (p?.swipe ? ' can-swipe' : '')}
       onTouchStart={(ev) => {
         const first = ev.touches[0]
@@ -648,6 +799,18 @@ function Board() {
       ) : (
         <Grid pendingOnly={pending} simple={!detailed} key={period + anchor + String(p?.delayDone)} />
       )}
+      {beside && period === 'week' && range(anchor, 'week')[0] <= today && (
+        <aside className="views-side">
+          <WeekStory
+            key={anchor}
+            day={anchor}
+            aside
+            head={
+              <h2>{range(anchor, 'week').includes(today) ? 'הרגעים שלי השבוע' : 'הרגעים של השבוע הזה'}</h2>
+            }
+          />
+        </aside>
+      )}
       {day && total > 0 && !p?.hideDailyTotal && !momentsOn(p) && (
         <button className="kc-total" onClick={() => go('stats', 'day', anchor)}>
           <Timer size={17} />
@@ -672,7 +835,8 @@ function Track({ scope }: Pick<Props, 'scope'>) {
     { user, plan, period } = ctx
   const p = user.prefs
   const tool = visibleTool(user)
-  const showTool = tool !== 'none'
+  const showTool =
+    tool !== 'none' && (tool !== 'progress' || user.activities.some((a) => !a.archived) || !glowOn(p))
   const chart = !p?.bare && !p?.hideChart && (p?.dayChart ?? (p?.hideChart === false || p?.hideBoard))
   const showBoard = plan || !p?.hideBoard || p?.bare || (!chart && !showTool) || period !== 'day'
   return (

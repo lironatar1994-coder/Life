@@ -3,6 +3,7 @@ import {
   ArrowLeftRight,
   Check,
   ChevronLeft,
+  Flame,
   TrendingUp,
   BookOpen,
   ChartPie,
@@ -76,7 +77,7 @@ export function ActivityRing({
     .filter((row) => row.value)
     .sort((a, b) => b.value - a.value)
   const focus = list.find((r) => r.a.id === selection)
-  const insight = inline ? momentHighlight(user, stats, days) : highlightFor(user, stats, days)
+  const insight = inline ? momentHighlight(user, stats, days, today) : highlightFor(user, stats, days, today)
   const top = data.rows.filter((r) => r.ms >= 36000000).sort((a, b) => b.ms - a.ms)[0]
   const month = days.includes(today) ? ' החודש' : ' בחודש הזה'
   const milestone =
@@ -105,7 +106,9 @@ export function ActivityRing({
   const secondary = focus
     ? Math.round((focus.value / total) * 100) + '%'
     : count
-      ? duration(data.ms) + ' שעות'
+      ? data.ms
+        ? duration(data.ms) + ' שעות'
+        : ''
       : numberLabel(data.count)
   let offset = 0
   const value = (day: string, a: Activity) =>
@@ -237,8 +240,7 @@ export function ActivityRing({
               (focus ? focus.a.name + ' · כל הפעילויות' : count ? 'הצגת זמן בטבעת' : 'הצגת השלמות בטבעת') +
               ' · ' +
               center +
-              ' · ' +
-              secondary
+              (secondary && ' · ' + secondary)
             }
             onClick={() => (focus ? pick('') : flip())}
           >
@@ -246,13 +248,13 @@ export function ActivityRing({
             <strong dir="ltr" data-long={center.length > 5}>
               {center}
             </strong>
-            <bdi>{secondary}</bdi>
+            {secondary && <bdi>{secondary}</bdi>}
           </button>
         </div>
       )}
       {story && (
         <button className="flow-insight" onClick={() => (story.a ? details(story.a) : go('journal'))}>
-          <TrendingUp size={18} />
+          {story === insight && insight?.streak ? <Flame size={18} /> : <TrendingUp size={18} />}
           <span>{story.text}</span>
           <ChevronLeft size={16} />
         </button>
@@ -317,7 +319,17 @@ export function ActivityRing({
   )
 }
 
-function ReadingSteps({ a, day, dialog = false }: { a: Activity; day: string; dialog?: boolean }) {
+function ReadingSteps({
+  a,
+  day,
+  dialog = false,
+  more,
+}: {
+  a: Activity
+  day: string
+  dialog?: boolean
+  more?: () => void
+}) {
   const { today, stats, act, busy, open } = useLife()
   const current = stats.entry(a.id, today)
   const next = continuation(stats.entry(a.id, day), current, day === today)
@@ -359,7 +371,7 @@ function ReadingSteps({ a, day, dialog = false }: { a: Activity; day: string; di
       {!dialog && (
         <button
           aria-label={'המשך מעמוד ' + next.start}
-          onClick={() => open({ kind: 'continueReading', id: a.id, day })}
+          onClick={more || (() => open({ kind: 'continueReading', id: a.id, day }))}
         >
           <PenLine size={17} />
         </button>
@@ -403,7 +415,21 @@ export function JournalSteps({ a, e }: { a: Activity; e: Entry }) {
   )
 }
 
-export function BookCard({ a, e, day, latest }: { a: Activity; e: Entry; day: string; latest: boolean }) {
+export function BookCard({
+  a,
+  e,
+  day,
+  latest,
+  edit,
+  more,
+}: {
+  a: Activity
+  e: Entry
+  day: string
+  latest: boolean
+  edit?: () => void
+  more?: () => void
+}) {
   const { open, stats, today, user } = useLife()
   const pages = pagesRead(e.page)
   const next = latest && !a.archived && continuation(e, stats.entry(a.id, today), day === today)
@@ -411,7 +437,7 @@ export function BookCard({ a, e, day, latest }: { a: Activity; e: Entry; day: st
   const name = e.book || a.name
   return (
     <article className="book-card" style={{ '--book': tint(a) } as CSSProperties}>
-      <button className="journal-entry" onClick={() => open({ kind: 'entry', id: a.id, day })}>
+      <button className="journal-entry" onClick={edit || (() => open({ kind: 'entry', id: a.id, day }))}>
         <span className="book-top">
           <span className="book-cover" aria-hidden="true">
             <b>{name}</b>
@@ -451,9 +477,12 @@ export function BookCard({ a, e, day, latest }: { a: Activity; e: Entry; day: st
       </button>
       {next &&
         (user.prefs?.journalSteps ? (
-          <ReadingSteps a={a} day={day} />
+          <ReadingSteps a={a} day={day} more={more} />
         ) : (
-          <button className="read-next" onClick={() => open({ kind: 'continueReading', id: a.id, day })}>
+          <button
+            className="read-next"
+            onClick={more || (() => open({ kind: 'continueReading', id: a.id, day }))}
+          >
             המשך מעמוד {next.start}
             <ChevronLeft size={16} />
           </button>

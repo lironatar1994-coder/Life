@@ -72,7 +72,7 @@ export async function saveMoments(root: HTMLElement, facts: string[], span: stri
     ctx.fillStyle = tone(color)
     ctx.fillText(s, 200, y + top, 360)
   }
-  line('הרגעים שלי השבוע', 21, 23, 'title', 730)
+  line('הרגעים שלי', 21, 23, 'title', 730)
   line(span, 47, 14, 'sub', 480)
   facts.forEach((s, i) => line(s, 94 + i * 38, i ? 17 : 24, i ? 'title' : 'button'))
   line('קצב', 108 + facts.length * 38, 15, 'sub')

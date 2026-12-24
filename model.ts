@@ -925,9 +925,11 @@ export function weeklyReview(data: Life, through: string, stats: Stats) {
     ms: sum(days.map(stats.total)),
     expected: sum(rows.map((x) => x.expected)),
     credit: sum(rows.map((x) => x.credit)),
-    wins: (improved.length ? improved : rows.filter((x) => x.credit === x.expected))
-      .sort((a, b) => b.diff - a.diff || b.credit - a.credit)
-      .slice(0, 2),
+    // Everything that was fully done, then whatever improved.
+    wins: [
+      ...rows.filter((x) => x.credit === x.expected).sort((a, b) => b.credit - a.credit || b.diff - a.diff),
+      ...improved.filter((x) => x.credit < x.expected).sort((a, b) => b.diff - a.diff),
+    ].slice(0, 4),
     gaps: rows
       .filter((x) => x.credit < x.expected && !improved.includes(x))
       .sort((a, b) => a.diff - b.diff || b.expected - b.credit - (a.expected - a.credit))

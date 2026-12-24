@@ -41,6 +41,7 @@ import {
 import {
   dateOf,
   clock,
+  glowOn,
   range,
   shift,
   type Account,
@@ -51,6 +52,7 @@ import {
 } from '../model.ts'
 
 import { tint } from './achievementData'
+import { rangeText } from './proud'
 
 export const pictures = {
   dawn: Sunrise,
@@ -247,7 +249,7 @@ export function PeriodBar({
   rollingStart,
   roll,
 }: { rollingStart?: string; roll?: (on: boolean) => void } = {}) {
-  const { anchor, period, today, setDate } = useLife()
+  const { anchor, period, today, setDate, user } = useLife()
   const current = range(anchor, period).includes(today)
   return (
     <div className="periodbar">
@@ -262,7 +264,9 @@ export function PeriodBar({
         <h2>
           {rollingStart
             ? shortDate(rollingStart) + ' – ' + shortDate(anchor > today ? today : anchor)
-            : caption(anchor, period)}
+            : period === 'week' && glowOn(user.prefs)
+              ? rangeText(range(anchor, 'week')[0], range(anchor, 'week')[6], today)
+              : caption(anchor, period)}
         </h2>
         <button
           className="icon next"

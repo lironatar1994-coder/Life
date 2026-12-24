@@ -1,7 +1,9 @@
 import { WeeklyCoach } from './HorizonTools'
 import { ActivityRing, BookCard, JournalSteps } from './FlowReports'
+import { WinReport } from './WinReport'
+import { Diary } from './Diary'
 import { WinTotals } from './Achievements'
-import { achievements, pagesRead } from './achievementData'
+import { achievements, pagesRead, tint } from './achievementData'
 import { ActivityFilter } from './ActivityPicker'
 import { Insights } from './Measurements'
 import { Fragment, useRef, useState } from 'react'
@@ -9,6 +11,7 @@ import { CheckCheck, ChevronLeft, Clock3, NotebookPen, Search, Timer, X } from '
 import {
   addDays,
   flowOn,
+  glowOn,
   horizonOn,
   defaultLayout,
   timed,
@@ -22,7 +25,9 @@ import {
   range,
   sum,
   shortDays,
+  type Activity,
 } from '../model.ts'
+import { completions } from './proud'
 import { Badge, readableTime, fullDate, PeriodBar, useLife } from './common'
 
 export function Reports() {
@@ -39,7 +44,7 @@ export function Reports() {
     !user.prefs?.plainRing &&
     !user.prefs?.hideDayProgress &&
     !user.prefs?.hideDailyTotal
-  const progressMode = mode === 'progress'
+  const glow = showcase && glowOn(user.prefs) && !user.prefs?.plainRing && !user.prefs?.hideDayProgress
   const inline = ring && !!user.prefs?.inlineCharts
   const [rolling, roll] = useState(!!rollingReport)
   const rollingStart =
@@ -48,6 +53,8 @@ export function Reports() {
       : undefined
   const totals = days.map(stats.total)
   const total = sum(totals)
+  // Without measured time there is nothing to show but what was done.
+  const progressMode = mode === 'progress' || !total
   const progress = days.map(stats.progress)
   const pastDays = days.filter((k) => k <= today)
   const ratio = (n: number, base: number) => (base ? Math.round((n / base) * 100) : 0)
@@ -78,10 +85,19 @@ export function Reports() {
   const [focus, highlight] = useState('')
   const detailGrid = useRef<HTMLDivElement>(null)
   return (
-    <section className="panel reports" data-inline={inline || undefined}>
+    <section className="panel reports" data-inline={inline || undefined} data-glow={glow || undefined}>
       <PeriodBar rollingStart={rollingStart} roll={inline && !expanded ? roll : undefined} />
       {user.prefs?.insights && <Insights key={period + anchor + rollingStart} start={rollingStart} />}
-      {ring && (!inline || !expanded) && (
+      {glow && !expanded && (
+        <WinReport
+          rollingStart={rollingStart}
+          selectWeek={(day) => {
+            roll(false)
+            setDate(day, 'week')
+          }}
+        />
+      )}
+      {ring && !glow && (!inline || !expanded) && (
         <ActivityRing
           key={inline ? 'inline' : period + anchor}
           rollingStart={rollingStart}
@@ -106,7 +122,7 @@ export function Reports() {
           <ChevronLeft size={15} />
         </button>
       )}
-      {ring && !inline && !expanded && (
+      {ring && !glow && !inline && !expanded && (
         <button
           className="flow-chart"
           onClick={() => {
@@ -120,10 +136,11 @@ export function Reports() {
           הצגת גרף
         </button>
       )}
-      {ring && !expanded && (user.prefs?.coaching || user.prefs?.suggestRoutine) && days.includes(today) && (
-        <WeeklyCoach key={user.uid + today} />
-      )}
-      {showcase && pastDays.length > 0 && (
+      {(ring || glow) &&
+        !expanded &&
+        (user.prefs?.coaching || user.prefs?.suggestRoutine) &&
+        days.includes(today) && <WeeklyCoach key={user.uid + today} />}
+      {showcase && !glow && pastDays.length > 0 && (
         <>
           {!ring && !user.prefs?.hideDayProgress && !user.prefs?.hideDailyTotal && (
             <WinTotals data={achievements(user, stats, pastDays)} />
@@ -145,7 +162,7 @@ export function Reports() {
           </div>
         </>
       )}
-      {(!ring || expanded) && (
+      {(glow ? expanded : !ring || expanded) && (
         <div
           ref={detailGrid}
           className="report-grid"
@@ -153,14 +170,16 @@ export function Reports() {
           data-wins={(showcase && pastDays.length > 0) || undefined}
         >
           <div className="summary" data-time={!progressMode || undefined}>
-            <div className="segments report-metric">
-              <button aria-pressed={!progressMode} onClick={() => setMode('time')}>
-                <Clock3 size={16} /> זמן כולל
-              </button>
-              <button aria-pressed={progressMode} onClick={() => setMode('progress')}>
-                <CheckCheck size={16} /> השלמה
-              </button>
-            </div>
+            {total > 0 && (
+              <div className="segments report-metric">
+                <button aria-pressed={!progressMode} onClick={() => setMode('time')}>
+                  <Clock3 size={16} /> זמן כולל
+                </button>
+                <button aria-pressed={progressMode} onClick={() => setMode('progress')}>
+                  <CheckCheck size={16} /> השלמה
+                </button>
+              </div>
+            )}
             <strong dir={horizon && !progressMode && !user.prefs?.preciseTotal ? 'rtl' : 'ltr'}>
               {progressMode
                 ? ratio(completed, overall) + '%'
@@ -264,14 +283,16 @@ export function Reports() {
                           ? times
                             ? 'הושלמה'
                             : 'טרם הושלמה'
-                          : times + ' ימי פעילות'}
+                          : times === 1
+                            ? 'יום פעילות אחד'
+                            : times + ' ימי פעילות'}
                     {km > 0 && ' · ' + +km.toFixed(3) + ' ק״מ'}
                   </small>
                 </span>
-                <span className="line">
+                <span className="line" data-empty={(!progressMode && !ms) || undefined}>
                   <i
                     style={{
-                      ...(showcase ? { background: 'var(--' + a.color + ')' } : {}),
+                      ...(showcase ? { background: tint(a) } : {}),
                       width: (progressMode ? Math.min(100, ratio(times, expected)) : ratio(ms, total)) + '%',
                     }}
                   />
@@ -279,11 +300,13 @@ export function Reports() {
                 <strong dir={horizon && !progressMode && !user.prefs?.preciseTotal ? 'rtl' : 'ltr'}>
                   {progressMode
                     ? times + '/' + expected
-                    : ms || timed(a)
+                    : ms
                       ? horizon && !user.prefs?.preciseTotal
                         ? readableTime(ms)
                         : clock(ms)
-                      : '—'}
+                      : times
+                        ? completions(times)
+                        : '—'}
                 </strong>
                 <ChevronLeft size={16} />
               </button>
@@ -304,7 +327,7 @@ export function Reports() {
     </section>
   )
 }
-function donut(rows: { a: { color: string }; ms: number }[], total: number) {
+function donut(rows: { a: Pick<Activity, 'color'>; ms: number }[], total: number) {
   let degree = 0
   if (!total) return 'var(--line)'
   return (
@@ -314,7 +337,7 @@ function donut(rows: { a: { color: string }; ms: number }[], total: number) {
       .map(({ a, ms }) => {
         const start = degree
         degree += (ms / total) * 360
-        return `var(--${a.color}) ${start}deg ${degree}deg`
+        return `${tint(a)} ${start}deg ${degree}deg`
       })
       .join(',') +
     ')'
@@ -322,6 +345,11 @@ function donut(rows: { a: { color: string }; ms: number }[], total: number) {
 }
 
 export function Journal() {
+  const p = useLife().user.prefs
+  // The diary of what was done. Choosing the earlier journal options brings the earlier journal back.
+  return glowOn(p) && !p?.plainNotes && !p?.plainBooks && !p?.flatJournal ? <Diary /> : <Notes />
+}
+function Notes() {
   const { user, open, today } = useLife()
   const [finding, show] = useState(false)
   const input = useRef<HTMLInputElement>(null)
@@ -488,7 +516,7 @@ export function Journal() {
                     ))}
                 </div>
                 <span>
-                  {timed(a) || e.ms ? (
+                  {e.ms ? (
                     <bdi title={clock(e.ms)}>
                       {grouped && !user.prefs?.preciseTotal ? readableTime(e.ms) : clock(e.ms)}
                     </bdi>

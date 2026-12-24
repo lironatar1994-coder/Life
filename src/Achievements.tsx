@@ -23,16 +23,19 @@ import {
   clock,
   horizonOn,
   flowOn,
+  glowOn,
   shortDays,
   weekStart,
   type Preferences,
 } from '../model.ts'
-import { useLife, Dialog, fullDate, readableTime, shortDate, Badge } from './common'
+import { useLife, Dialog, fullDate, readableTime, Badge } from './common'
 import { useTheme } from './Appearance'
 import { HorizonScene } from './HorizonScene'
 import { achievements, entryFact, weekFacts, tint, cardFigures, momentHighlight } from './achievementData'
 import { saveMoments, saveCard } from './summaryImage'
 import { dayProgress } from './horizon'
+import { WeekStory } from './Moments'
+import { rangeText } from './proud'
 
 export const momentsOn = (p?: Preferences) => horizonOn(p) && !p?.plainDay && !p?.hideDayProgress && !p?.bare
 
@@ -44,13 +47,23 @@ export function compactTime(ms: number, precise?: boolean) {
         .replace(/^0(?=\d)/, '')
 }
 
-export function WinScene({ count, rate, studio = true }: { count: number; rate: number; studio?: boolean }) {
+export function WinScene({
+  count,
+  rate,
+  studio = true,
+  wide,
+}: {
+  count: number
+  rate: number
+  studio?: boolean
+  wide?: boolean
+}) {
   const { user } = useLife()
   const { wallpaper, intensity, wallBottom } = useTheme()
   const p = user.prefs
   if (!intensity || wallpaper === 'none' || (wallBottom && !studio)) return null
   const off = p?.hideDayProgress || p?.plainArt || p?.quietMarks
-  return <HorizonScene rate={off ? 0 : rate} lights={off ? 0 : count} studio={studio} />
+  return <HorizonScene rate={off ? 0 : rate} lights={off ? 0 : count} studio={studio} wide={wide} />
 }
 
 export function WinTitle({ count, animate }: { count: number; animate: boolean }) {
@@ -113,7 +126,7 @@ const cardIcons: Record<string, typeof Check> = {
 }
 
 function Postcard({ days, week = false, details }: { days: string[]; week?: boolean; details: () => void }) {
-  const { user, stats, plan, open, go } = useLife()
+  const { user, stats, plan, open, go, today } = useLife()
   const scoped = plan ? { ...user, activities: boardRows(user, plan) } : user
   const data = achievements(scoped, stats, days)
   const end = days[days.length - 1]
@@ -136,8 +149,8 @@ function Postcard({ days, week = false, details }: { days: string[]; week?: bool
           ? 'פעילות שהשלמתי'
           : 'פעילויות שהשלמתי'
   const figures = time ? metrics : metrics.slice(1)
-  const date = week ? shortDate(days[0]) + ' – ' + shortDate(end) : fullDate(end)
-  const best = momentHighlight(scoped, stats, days)
+  const date = week ? rangeText(days[0], end, today) : fullDate(end)
+  const best = momentHighlight(scoped, stats, days, today)
   const item = best?.a
   const record = item && stats.entry(item.id, end)
   const amount = record?.page?.match(/(\d+)\s*$/)?.[1]
@@ -159,7 +172,7 @@ function Postcard({ days, week = false, details }: { days: string[]; week?: bool
     <div className="post-content">
       <div className="post-art" ref={art}>
         <div className="post-picture flow-scene">
-          <WinScene count={data.count} rate={rate} />
+          <WinScene count={data.count} rate={rate} wide={week} />
           <span>{date}</span>
           <strong dir="ltr" data-precise={score.length > 5}>
             {score}
@@ -445,7 +458,7 @@ export function WeekMoments({ day }: { day: string }) {
     [user, stats, start, today, plan],
   )
   const { days, ms, count, bars, peak, prior } = data
-  const span = shortDate(start) + ' – ' + shortDate(days[days.length - 1])
+  const span = rangeText(start, days[days.length - 1], today)
   const duration = (n: number) => (user.prefs?.preciseTotal ? clock(n) : readableTime(n))
   const timed = data.rows.filter((r) => r.ms).sort((a, b) => b.ms - a.ms)[0]
   const repeated = data.rows
@@ -515,6 +528,12 @@ export function WeekMoments({ day }: { day: string }) {
             </button>
           ))}
         </div>
+      </Dialog>
+    )
+  if (glowOn(user.prefs))
+    return (
+      <Dialog title="הרגעים שלי" close={() => (cards ? expand(false) : open(null))}>
+        <WeekStory day={start} />
       </Dialog>
     )
   return (

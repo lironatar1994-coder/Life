@@ -94,6 +94,22 @@ export function SceneControls() {
   )
 }
 
+// Up to 24 lights on four arcs that widen toward the shore. From there every ten more
+// turn one of them into a lantern, so a good month never looks like a good week.
+const shoreOrder = [2, 1, 3, 0]
+function harborLight(i: number, lights: number) {
+  const row = shoreOrder[Math.floor(i / 6)]
+  const step = (i * 5 + row * 2) % 6
+  const jitter = (n: number) => (Math.sin(n * 12.9898) * 43758.5453) % 1
+  const far = 0.66 + row * 0.14
+  return {
+    x: Math.round((372 - row * 9 - step * (33 + row * 4.5) + jitter(i + 1) * 5) * 10) / 10,
+    y: Math.round((131 + row * 13.5 + Math.sin(step * 1.1 + row) * 2.6 + jitter(i + 31) * 2) * 10) / 10,
+    size: Math.round(far * 100) / 100,
+    big: i % 3 === 0 && i / 3 < Math.min(8, Math.floor((lights - 24) / 10) + (lights > 24 ? 1 : 0)),
+  }
+}
+
 export function HorizonScene({
   rate,
   lights,
@@ -102,6 +118,7 @@ export function HorizonScene({
   mark,
   source = '',
   studio = false,
+  wide = false,
 }: {
   rate: number
   lights?: number
@@ -110,6 +127,8 @@ export function HorizonScene({
   mark?: object
   source?: string
   studio?: boolean
+  // A week or a month of lights, spread over the water.
+  wide?: boolean
 }) {
   const { user } = useLife()
   const playback = usePlayback<HTMLDivElement>(!!sample || studio)
@@ -180,6 +199,7 @@ export function HorizonScene({
       data-land={name}
       data-finished={rate === 1}
       data-lights={lights}
+      data-wide={wide || undefined}
       data-pulse={pulse || undefined}
       data-guest={guest}
       style={sceneStyle}
@@ -336,12 +356,28 @@ export function HorizonScene({
               <g className="hz-harbor flow-buoys">
                 {Array.from({ length: Math.min(24, lights) }, (_, i) => {
                   const row = Math.floor(i / 6)
-                  const x = 362 - (i % 6) * 19 - row * 5
-                  const y = (rich ? 141 : 133) + row * 12 + Math.sin(i) * (rich ? 4 : 2)
+                  const place = wide
+                    ? harborLight(i, lights)
+                    : {
+                        x: 362 - (i % 6) * 19 - row * 5,
+                        y: (rich ? 141 : 133) + row * 12 + Math.sin(i) * (rich ? 4 : 2),
+                        size: 1,
+                        big: false,
+                      }
                   return (
-                    <g key={i} transform={'translate(' + x + ' ' + y + ')'}>
-                      <circle r={rich ? 11 : 9} fill={url('light-marker')} />
-                      <circle r="2.25" fill="#fff9da" stroke="#fbb656" strokeWidth=".45" />
+                    <g
+                      key={i}
+                      transform={
+                        'translate(' +
+                        place.x +
+                        ' ' +
+                        place.y +
+                        ')' +
+                        (place.size === 1 ? '' : ' scale(' + place.size + ')')
+                      }
+                    >
+                      <circle r={place.big ? 15 : rich ? 11 : 9} fill={url('light-marker')} />
+                      <circle r={place.big ? 3.4 : 2.25} fill="#fff9da" stroke="#fbb656" strokeWidth=".45" />
                       <path d="M-2 5h4m-3 3h2" stroke="#ffdc80" strokeLinecap="round" />
                     </g>
                   )

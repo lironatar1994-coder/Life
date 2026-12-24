@@ -1,11 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { mutate } from '../server/actions.mjs'
-import { fresh, blank, statsFor, displayProfile, defaultLayout } from '../model.ts'
+import { addDays, fresh, blank, statsFor, displayProfile, defaultLayout, weeklyReview } from '../model.ts'
 import {
   achievements,
   continuation,
   highlightFor,
+  milestones,
+  runFor,
   entryFact,
   pagesRead,
   weekFacts,
@@ -28,10 +30,48 @@ test('Highlights respect gaps, board scope and latest completed day', () => {
   const entry = { ...blank, done: true, page: '1-3' }
   user.log = Object.fromEntries(days.map((d) => [d, { [read.id]: entry }]))
   const stats = statsFor(user, {})
-  assert.equal(highlightFor(user, stats, days).text, 'קראת 3 ימים ברצף')
+  assert.equal(highlightFor(user, stats, days).text, read.name + ' · 3 ימים ברצף')
   assert.equal(highlightFor({ ...user, activities: [] }, stats, days), undefined)
   delete user.log[days[1]]
   assert.equal(highlightFor(user, stats, days).text, read.name + ' · 6 עמודים')
+})
+
+test('A run is counted past the week on screen, survives the morning, and only grows into a record', () => {
+  const today = '2026-12-20'
+  const user = fresh('אורח', '2026-11-20')
+  const a = user.activities[0]
+  const done = (from, n) => {
+    for (let i = 0; i < n; i++) user.log[addDays(from, i)] = { [a.id]: { ...blank, done: true } }
+  }
+  done('2026-12-01', 4)
+  done('2026-12-08', 12)
+  const run = runFor(user, a, today, today)
+  assert.deepEqual([run.n, run.record], [12, true])
+  assert.equal(highlightFor(user, statsFor(user, {}), [today], today), undefined)
+  user.log[today] = { [a.id]: { ...blank, done: true } }
+  assert.equal(
+    highlightFor(user, statsFor(user, {}), [today], today).text,
+    a.name + ' · 13 ימים ברצף · השיא שלי',
+  )
+  assert.equal(runFor(user, a, '2026-12-04', today).record, false)
+  const story = milestones(user, a.id)
+  assert.deepEqual([story.total, story.reached], [17, [{ n: 10, day: '2026-12-13' }]])
+})
+
+test('The weekly summary leads with everything that was fully done', () => {
+  const user = fresh('אורח', '2026-12-01')
+  const [walk, read] = user.activities
+  for (const d of ['2026-12-20', '2026-12-21'])
+    user.log[d] = {
+      [walk.id]: { ...blank, done: true },
+      ...(d > '2026-12-20' && { [read.id]: { ...blank, done: true } }),
+    }
+  user.log['2026-12-14'] = { [walk.id]: { ...blank, done: true } }
+  const { wins } = weeklyReview(user, '2026-12-21', statsFor(user, {}))
+  assert.deepEqual(
+    wins.map((row) => row.a.id),
+    [walk.id, read.id],
+  )
 })
 
 test('Page counts require an explicit range, never a bookmark or personal text', () => {

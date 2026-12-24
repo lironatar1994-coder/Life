@@ -97,7 +97,8 @@ export async function exerciseAchievements(browser, url, saveImage) {
     await click('יומן', page.locator('.kc-tabs'))
     assert.match(await page.locator('.reading-win').innerText(), /14 עמודים היום/)
     await click('נתונים', page.locator('.kc-tabs'))
-    await page.locator('.reports .win-strip').waitFor()
+    await page.locator('.reports .moment-graph').waitFor()
+    assert.equal(await page.locator('.report-item').count(), 6)
     assert.deepEqual(errors, [])
     console.log(
       'Achievement totals, order, summary, weekly PNG, visual previews, preferences, inline countdown and tabs OK',

@@ -97,10 +97,12 @@ export async function exerciseMoments(browser, url, folder) {
     await wait('.moment-summary')
     await snap('board')
     await tap('.moment-day')
+    await wait('.week-day .day-panel')
+    await click('סיכום היום', page.locator('.day-panel'))
     await wait('.post-art')
     await close()
     await click('חודש', page.locator('.kc-range'))
-    await tap('.flow-day-detail button')
+    await click('סיכום היום', page.locator('.day-panel'))
     await wait('.post-art')
     await close()
     await snap('calendar')
@@ -113,8 +115,8 @@ export async function exerciseMoments(browser, url, folder) {
     await click('ביטול', page.locator('.toast'))
     await wait('.book-card [aria-label="המשך מעמוד 56"]')
     await click('המשך מעמוד 56')
-    await dialog.locator('input[type=number]').fill('64')
-    await click('שמירה', dialog)
+    await page.locator('.in-place input[type=number]').fill('64')
+    await click('שמירה', page.locator('.in-place'))
     await wait('.book-card [aria-label="המשך מעמוד 65"]')
     await click('ביטול', page.locator('.toast'))
     await wait('.book-card [aria-label="המשך מעמוד 56"]')
@@ -136,7 +138,7 @@ export async function exerciseMoments(browser, url, folder) {
     assert.ok(
       await page
         .locator('.moment-graph button')
-        .evaluateAll((cols) => cols.every((col) => col.querySelectorAll('i').length <= 1)),
+        .evaluateAll((cols) => cols.every((col) => col.querySelectorAll('i:not([data-rest])').length <= 1)),
     )
     await click('כל הפעילויות', page.locator('.chart-tools'))
     await click('חודשי')
@@ -163,7 +165,8 @@ export async function exerciseMoments(browser, url, folder) {
     await wait('.flow-editor')
     await close()
     await nav('נתונים')
-    await wait('.flow-wheel')
+    await wait('.moment-graph')
+    assert.equal(await page.locator('.flow-chart').count(), 0)
     assert.deepEqual(errors, [])
     console.log(
       'Moments guest: opt-in, pinned controls, undo, two PNGs, calendar, journal, charts, persistence, reduced motion and opt-out OK',

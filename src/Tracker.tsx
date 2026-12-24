@@ -17,13 +17,16 @@ import {
   ListChecks,
   CirclePause,
   ChevronLeft,
+  Star,
 } from 'lucide-react'
 import { PlanWorkshop, BoardLabel, PlanLink } from './Plans'
 import { ActivityPicker } from './ActivityPicker'
 import { Mission } from './Journey'
 import { enabled, activeBusy, lightDone } from './quests'
 import { recentBook, nextPage } from './horizon'
-import { tint, continuation, pagesRead } from './achievementData'
+import { tint, continuation, pagesRead, daysLabel } from './achievementData'
+import { DayDots, DayPanel, WeekFoot, dayLevel } from './DayPanel'
+import { completions } from './proud'
 import { TodayTool, recommendation } from './Today'
 import { runTap, Shortcuts } from './Shortcuts'
 import { useDropdown } from './Dropdown'
@@ -34,6 +37,7 @@ import { createContext, useContext, Fragment, useState, useRef, useEffect, useMe
 import {
   blockOrders,
   flowOn,
+  glowOn,
   horizonOn,
   lastRecord,
   type Tool,
@@ -65,7 +69,17 @@ import {
   type Activity,
 } from '../model.ts'
 import { Counter, Tasks, Progress, ToolTitle } from './Tools'
-import { Context, CheckStroke, Badge, fullDate, PeriodBar, shortDuration, shortDate, useLife } from './common'
+import {
+  Context,
+  CheckStroke,
+  Badge,
+  fullDate,
+  PeriodBar,
+  shortDuration,
+  shortDate,
+  tinted,
+  useLife,
+} from './common'
 
 export const InlineClock = createContext<(node: HTMLDivElement | null) => void>(() => {})
 function inlineActive(user: Account, a: Activity, day: string, today: string) {
@@ -748,6 +762,11 @@ function ActivityName({
           ? ''
           : [text, context].filter(Boolean).join(' · ')
       : text
+  // How many days it was done in the week on screen.
+  const weekDays =
+    simple && !dayView && glowOn(user.prefs) && !score
+      ? range(k, 'week').filter((d) => stats.entry(a.id, d).done).length
+      : 0
   const inline =
     !simple && direct && summary && (timed(a) || counted(a)) && !dayView && !score && !user.prefs?.bare
   return (
@@ -800,6 +819,11 @@ function ActivityName({
                 {score.done}/{score.target}
               </bdi>{' '}
               השבוע
+            </small>
+          )}
+          {weekDays > 0 && (
+            <small className="week-count" {...tinted(a)}>
+              {daysLabel(weekDays)}
             </small>
           )}
           {active ? (
@@ -1306,64 +1330,69 @@ export function Grid({ simple = false, pendingOnly }: { simple?: boolean; pendin
             )
           })}
         </tbody>
-        {!!activities.length && (!simple || week) && (
-          <tfoot>
-            <tr>
-              <th scope="row">
-                <ListChecks size={19} />
-                הושלמו
-              </th>
-              {days.map((d) => {
-                const { count, done } = stats.progress(d)
-                return (
-                  <td key={d} className={week ? getClass(d) : ''}>
-                    {simple &&
-                    week &&
-                    flowOn(p) &&
-                    p.compactBoard &&
-                    !p.hideDayProgress &&
-                    d <= today &&
-                    count > 0 ? (
-                      <button
-                        className="moment-day"
-                        onClick={() => open({ kind: 'wins', day: d })}
-                        aria-label={'סיכום ' + fullDate(d) + ' · ' + done + ' השלמות'}
-                      >
-                        <b>{done}</b>
-                      </button>
-                    ) : d <= today && count > 0 ? (
-                      <div className="complete">
-                        <b dir="ltr" data-long={count >= 10 ? true : undefined}>
-                          {done}
-                          <span>/{count}</span>
-                        </b>
-                        <i>
-                          <i style={{ width: (done / count) * 100 + '%' }} />
-                        </i>
-                      </div>
-                    ) : (
-                      '—'
-                    )}
+        {!!activities.length && simple && week && glowOn(p) && !p.hideDayProgress ? (
+          <WeekFoot days={days} day={getClass} />
+        ) : (
+          !!activities.length &&
+          (!simple || week) && (
+            <tfoot>
+              <tr>
+                <th scope="row">
+                  <ListChecks size={19} />
+                  הושלמו
+                </th>
+                {days.map((d) => {
+                  const { count, done } = stats.progress(d)
+                  return (
+                    <td key={d} className={week ? getClass(d) : ''}>
+                      {simple &&
+                      week &&
+                      flowOn(p) &&
+                      p.compactBoard &&
+                      !p.hideDayProgress &&
+                      d <= today &&
+                      count > 0 ? (
+                        <button
+                          className="moment-day"
+                          onClick={() => open({ kind: 'wins', day: d })}
+                          aria-label={'סיכום ' + fullDate(d) + ' · ' + done + ' השלמות'}
+                        >
+                          <b>{done}</b>
+                        </button>
+                      ) : d <= today && count > 0 ? (
+                        <div className="complete">
+                          <b dir="ltr" data-long={count >= 10 ? true : undefined}>
+                            {done}
+                            <span>/{count}</span>
+                          </b>
+                          <i>
+                            <i style={{ width: (done / count) * 100 + '%' }} />
+                          </i>
+                        </div>
+                      ) : (
+                        '—'
+                      )}
+                    </td>
+                  )
+                })}
+                {!simple && layout.summary && (
+                  <td className="duration" dir="ltr">
+                    {activities.some(timed)
+                      ? clock(weeklyTotal ? sum(days.map(stats.total)) : stats.total(k))
+                      : null}
                   </td>
-                )
-              })}
-              {!simple && layout.summary && (
-                <td className="duration" dir="ltr">
-                  {activities.some(timed)
-                    ? clock(weeklyTotal ? sum(days.map(stats.total)) : stats.total(k))
-                    : null}
-                </td>
-              )}
-              {!simple && layout.streak && <td className="streak-column" />}
-              {!simple && (
-                <td className="tools">
-                  <button className="text-btn" onClick={() => open({ kind: 'manage' })}>
-                    ניהול
-                  </button>
-                </td>
-              )}
-            </tr>
-          </tfoot>
+                )}
+                {!simple && layout.streak && <td className="streak-column" />}
+                {!simple && (
+                  <td className="tools">
+                    <button className="text-btn" onClick={() => open({ kind: 'manage' })}>
+                      ניהול
+                    </button>
+                  </td>
+                )}
+              </tr>
+            </tfoot>
+          )
         )}
       </table>
       {!activities.length && !hasActive && (
@@ -1411,23 +1440,30 @@ export function Month() {
   const selected = days.includes(chosen) ? chosen : anchor
   const hits = stats.progress(selected).done
   const time = stats.total(selected)
+  const glow = heat && glowOn(user.prefs)
   const peak = heat ? Math.max(1, ...days.filter((d) => d <= today).map((d) => stats.progress(d).done)) : 1
-  return (
-    <div className={simple ? 'month kc-month' : 'month'} data-heat={heat || undefined}>
+  const grid = (
+    <div
+      className={simple ? 'month kc-month' : 'month'}
+      data-heat={heat || undefined}
+      data-glow={glow || undefined}
+    >
       {weekdays.map((d, i) => (
         <b key={d}>{heat ? shortDays[i] : d}</b>
       ))}
       {days.map((k, i) => {
         const { count, done } = stats.progress(k)
+        const level = glow && k <= today ? dayLevel(user, stats, k) : 0
         return (
           <button
             key={k}
+            data-level={level || undefined}
             className={k === today ? 'now' : k > today ? 'later' : ''}
             data-complete={simple && count > 0 && done === count && k <= today ? true : undefined}
             data-active={(heat && k <= today && !!done) || undefined}
             data-high={(heat && k <= today && done / peak >= 0.72) || undefined}
             aria-pressed={heat ? k === selected : undefined}
-            onClick={() => (heat && k !== selected && k <= today ? pick(k) : setDate(k, 'day'))}
+            onClick={() => (heat && k <= today && (glow || k !== selected) ? pick(k) : setDate(k, 'day'))}
             style={{
               gridColumnStart: i === 0 ? dateOf(k).getDay() + 1 : undefined,
               ...(heat
@@ -1443,30 +1479,40 @@ export function Month() {
             }}
             aria-label={
               fullDate(k) +
-              (simple && k <= today ? ' · ' + done + ' מתוך ' + count + ' · ' + clock(stats.total(k)) : '')
+              (glow
+                ? done
+                  ? ' · ' + completions(done) + (level === 3 ? ' · יום מלא' : '')
+                  : ''
+                : simple && k <= today
+                  ? ' · ' + done + ' מתוך ' + count + ' · ' + clock(stats.total(k))
+                  : '')
             }
           >
             <strong>{i + 1}</strong>
-            {k <= today && (count > 0 || stats.total(k) > 0) && (
-              <>
-                {heat ? (
-                  <span className="heat-dots" aria-hidden="true">
-                    {Array.from({ length: Math.min(6, done) }, (_, i) => (
-                      <i key={i} />
-                    ))}
-                  </span>
-                ) : (
-                  <span dir="ltr" data-long={count >= 10 ? true : undefined}>
-                    {done}/{count}
-                  </span>
+            {level === 3 && <Star className="gold-star" size={11} fill="currentColor" aria-hidden="true" />}
+            {glow
+              ? level > 0 && <DayDots user={user} stats={stats} day={k} />
+              : k <= today &&
+                (count > 0 || stats.total(k) > 0) && (
+                  <>
+                    {heat ? (
+                      <span className="heat-dots" aria-hidden="true">
+                        {Array.from({ length: Math.min(6, done) }, (_, i) => (
+                          <i key={i} />
+                        ))}
+                      </span>
+                    ) : (
+                      <span dir="ltr" data-long={count >= 10 ? true : undefined}>
+                        {done}/{count}
+                      </span>
+                    )}
+                    {!simple && <small dir="ltr">{clock(stats.total(k))}</small>}
+                  </>
                 )}
-                {!simple && <small dir="ltr">{clock(stats.total(k))}</small>}
-              </>
-            )}
           </button>
         )
       })}
-      {heat && selected <= today && (
+      {heat && !glow && selected <= today && (
         <div className="flow-day-detail">
           <button
             onClick={() =>
@@ -1495,6 +1541,13 @@ export function Month() {
         </div>
       )}
     </div>
+  )
+  if (!glow) return grid
+  return (
+    <>
+      {grid}
+      {selected <= today && <DayPanel key={selected} day={selected} />}
+    </>
   )
 }
 export function Tracker({

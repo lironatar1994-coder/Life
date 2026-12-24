@@ -40,6 +40,7 @@ import {
 import { Customize } from './Tools'
 import {
   weeklyTarget,
+  glowOn,
   activeTimer,
   templates,
   tableName,
@@ -1157,7 +1158,11 @@ function Settings({ kind, close }: { kind: string; close: Close }) {
     )
   return <SettingsHome />
 }
-function History({ id, close }: { id: string; close: Close }) {
+function History(props: { id: string; close: Close }) {
+  const { user } = useLife()
+  return glowOn(user.prefs) ? <ActivityStory {...props} /> : <ClassicHistory {...props} />
+}
+function ClassicHistory({ id, close }: { id: string; close: Close }) {
   const { user, stats, period, anchor, today, open } = useLife()
   const a = user.activities.find((x) => x.id === id)!
   const days = range(anchor, period)
@@ -1165,6 +1170,7 @@ function History({ id, close }: { id: string; close: Close }) {
     .reverse()
   const total = sum(days.map((k) => stats.time(id, k)))
   const distance = sum(days.map((k) => stats.entry(id, k).km || 0))
+  const amount = (n: number) => (a.unit ? n + ' ' + a.unit : completions(n))
   return (
     <Dialog
       title={
@@ -1177,12 +1183,10 @@ function History({ id, close }: { id: string; close: Close }) {
     >
       <div className="record-top">
         <b>{period === 'week' ? 'סך הכול בשבוע' : 'סך הכול בחודש'}</b>
-        {timed(a) ? (
+        {total ? (
           <b dir="ltr">{clock(total)}</b>
         ) : (
-          <b>
-            {sum(days.map((k) => repetitions(stats.entry(id, k))))} {a.unit || 'ביצועים'}
-          </b>
+          <b>{amount(sum(days.map((k) => repetitions(stats.entry(id, k)))))}</b>
         )}
       </div>
       {!!distance && <p>מרחק כולל · {+distance.toFixed(3)} ק״מ</p>}
@@ -1199,12 +1203,10 @@ function History({ id, close }: { id: string; close: Close }) {
                 {shortDate(k)}
                 {text && <small>{text}</small>}
               </span>
-              {timed(a) ? (
-                <b dir="ltr">{clock(stats.time(id, k))}</b>
+              {total ? (
+                stats.time(id, k) > 0 && <b dir="ltr">{clock(stats.time(id, k))}</b>
               ) : (
-                <b>
-                  {repetitions(record)} {a.unit || 'ביצועים'}
-                </b>
+                <b>{repetitions(record) > 0 && amount(repetitions(record))}</b>
               )}
               <ChevronLeft />
             </button>
@@ -1219,6 +1221,8 @@ import { ContinueReading } from './FlowReports'
 import { FeedbackPreview } from './FlowSettings'
 import { MomentOptions } from './MomentSettings'
 import { DailyWins, WeekMoments } from './Achievements'
+import { ActivityStory } from './ActivityStory'
+import { completions } from './proud'
 
 export function Dialogs({ modal: m }: { modal: Modal }) {
   const { user, act, open, busy } = useLife()
