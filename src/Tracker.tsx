@@ -1365,7 +1365,7 @@ function Rows({
                   </tr>
                 )}
                 {proud && expanded === a.id && !collapsed.includes(group) && (
-                  <tr className="place-row">
+                  <tr className="place-row" {...tinted(a)}>
                     <td colSpan={3}>
                       <Context.Provider value={{ ...ctx, open: leave ?? ctx.open }}>
                         <EntryPlace id={a.id} day={k} close={() => expand('')} />

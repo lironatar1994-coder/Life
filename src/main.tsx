@@ -553,6 +553,10 @@ function App() {
         undo && body.op === 'tick' && body.reps !== undefined
           ? user?.activities.find((a) => a.id === body.id)
           : undefined
+      // Say what was recorded, so the undo button never stands alone.
+      const subject = user?.activities.find((a) => a.id === body.id)?.name
+      const named =
+        subject && body.op === 'tick' ? subject + (body.done ? ' · נרשם' : ' · הסימון הוסר') : (subject ?? '')
       if (celebrateDay || (!quiet && message && (!fx || (detail && !minimal))) || undo)
         toast({
           message: celebrateDay
@@ -562,7 +566,7 @@ function App() {
                 ? tickActivity.repeatLimit
                   ? sessionLabel(Number(body.reps))
                   : String(body.reps) + ' מתוך ' + (tickActivity.goal || 1)
-                : (user?.activities.find((a) => a.id === body.id)?.name ?? '')
+                : named
               : minimal
                 ? body.done
                   ? 'הושלם'

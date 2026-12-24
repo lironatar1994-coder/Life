@@ -53,7 +53,11 @@ export async function exerciseRepeats(browser, url, folder) {
     await row.locator('.kc-check').click()
     await place.locator('.session-total button[aria-pressed=true]').filter({ hasText: '3' }).waitFor()
     await snap('detail')
-    await click('2', place)
+    // The row stays live while its details are open, and typing survives a tap on it.
+    await place.locator('textarea').fill('סט אחרון קצר')
+    await click('הפחתת ביצוע · אימון')
+    await place.locator('.session-total button[aria-pressed=true]').filter({ hasText: '2' }).waitFor()
+    assert.equal(await place.locator('textarea').inputValue(), 'סט אחרון קצר')
     await click('שמירה', place)
     await place.waitFor({ state: 'detached' })
     await count(2)

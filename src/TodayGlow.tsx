@@ -356,7 +356,11 @@ function Tokens({ wins, arriving, limit }: { wins: Win[]; arriving: string; limi
   const hidden = Math.max(0, list.length - limit)
   return (
     <span className="tokens" aria-hidden="true">
-      {hidden > 0 && <span className="token-more">+{hidden}</span>}
+      {hidden > 0 && (
+        <bdi className="token-more" dir="ltr">
+          +{hidden}
+        </bdi>
+      )}
       {list.slice(hidden).map((win, i) => (
         <span
           key={win.a.id}

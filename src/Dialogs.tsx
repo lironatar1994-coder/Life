@@ -21,7 +21,7 @@ import { Review } from './Review'
 import { Mood } from './Mood'
 import { hourOf } from './proud'
 import { Extras, Order, WeeklyGoals } from './Extras'
-import { useContext, useState, type FormEvent, type ReactNode } from 'react'
+import { useContext, useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import {
   Archive,
   Check,
@@ -243,6 +243,15 @@ export function Detail({ id, day, close }: { id: string; day: string; close: Clo
   const clean = !user.prefs?.classicView
   const [minutes, setMinutes] = useState(String(Math.floor(e.ms / 60000)))
   const trackingNow = !!activeTimer(user, id)
+  // The row stays live while its details are open. Its latest tap wins, and typed notes stay.
+  useEffect(() => {
+    setDone(e.done)
+    setReps(e.reps ?? Number(e.done))
+  }, [e.done, e.reps])
+  useEffect(() => {
+    setMinutes(String(Math.floor(e.ms / 60000)))
+    setDuration(clock(e.ms))
+  }, [e.ms])
   const [error, setError] = useState('')
   const [prior] = useState(() => autofill(user, id, day, e))
   const isBook =
@@ -360,7 +369,7 @@ export function Detail({ id, day, close }: { id: string; day: string; close: Clo
     <div className="record-top">
       {a.repeatLimit ? (
         <div className="method session-total">
-          <span>כמה פעמים ביצעת?</span>
+          <span>{proud ? 'כמה פעמים?' : 'כמה פעמים ביצעת?'}</span>
           <div className="segments" role="group" aria-label="מספר ביצועים">
             {Array.from({ length: a.repeatLimit + 1 }, (_, n) => (
               <button key={n} type="button" aria-pressed={reps === n} onClick={() => setReps(n)}>
@@ -418,7 +427,7 @@ export function Detail({ id, day, close }: { id: string; day: string; close: Clo
           הושלם
         </label>
       )}
-      {(timed(a) || !!e.ms) && (
+      {(timed(a) || !!e.ms) && !proud && (
         <button
           type="button"
           className="text-btn"
@@ -537,7 +546,15 @@ export function Detail({ id, day, close }: { id: string; day: string; close: Clo
   )
   const noteField = (
     <label>
-      {workout ? 'מה עשית באימון?' : clean ? 'הערה' : book ? 'סיכום והערות' : 'הערות'}
+      {workout
+        ? proud
+          ? 'מה היה באימון?'
+          : 'מה עשית באימון?'
+        : clean
+          ? 'הערה'
+          : book
+            ? 'סיכום והערות'
+            : 'הערות'}
       <textarea
         name="note"
         rows={clean ? 3 : 4}

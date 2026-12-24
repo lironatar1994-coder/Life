@@ -994,6 +994,28 @@
   background: color-mix(in srgb, var(--c) 16%, var(--tone-paper));
   box-shadow: none;
 }
+/* Amounts and repeats use the color of their activity as well. */
+.glow .did-form .kc-stepper {
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--tone-button) 7%, var(--tone-paper));
+}
+.appearance.glow .did-form .record-top:has(.session-total) {
+  border-radius: 20px;
+  background: color-mix(
+    in srgb,
+    var(--c, var(--tone-button)) 9%,
+    var(--tone-paper)
+  );
+}
+.did-form .kc-entry-date summary {
+  list-style: none;
+}
+.glow .place-row[data-tint] .did-form .kc-stepper {
+  background: var(--c-wash);
+}
+.glow .place-row[data-tint] .did-form .kc-stepper button {
+  color: var(--c-ink);
+}
 .did-band .disc {
   --size: 42px;
   background: transparent;
