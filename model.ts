@@ -419,6 +419,8 @@ export type Activity = {
   goal?: number
   monthly: number | null
   once?: string
+  // Written in the evening as the one small thing for this day.
+  wish?: string
   since: string
   archived?: string
 }

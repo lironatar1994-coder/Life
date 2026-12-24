@@ -16,6 +16,7 @@ import {
 import { Badge, fullDate, tinted, useLife, type Modal } from './common'
 import { BookCard, JournalSteps } from './FlowReports'
 import { ActivityFilter } from './ActivityPicker'
+import { MemoryCard } from './Evening'
 import { Here, Keep, Chips, dayLevel } from './DayPanel'
 import { useWide } from './TodayGlow'
 import { WinRow } from './Glow'
@@ -164,6 +165,7 @@ export function Diary() {
           </button>
         )}
         {!searching && composer}
+        {!searching && <MemoryCard />}
         {visible.map(({ day, wins, notes, memos, keep }) => {
           const written = new Set(notes.map(({ a }) => a.id))
           const chips = [...wins.done, ...wins.started].filter(({ a }) => !written.has(a.id))
@@ -193,7 +195,7 @@ export function Diary() {
                     aria-expanded={rows === day}
                     onClick={() => expand(rows === day ? '' : day)}
                   >
-                    {completions(wins.count)} <ChevronDown size={15} />
+                    {user.prefs?.fewNumbers ? 'פירוט' : completions(wins.count)} <ChevronDown size={15} />
                   </button>
                 )}
               </header>

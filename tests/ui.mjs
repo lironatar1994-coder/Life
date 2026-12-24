@@ -1339,11 +1339,48 @@ async function reach(t) {
   await page.locator('.day-panel').waitFor({ state: 'detached' })
   console.log('Compressed files, marks saved at once, quick taps, back and revealed days OK')
 }
+async function evening(t) {
+  const { page, click, dimensions } = t
+  await dimensions(411, 914)
+  const late = new Date()
+  late.setHours(20, 10)
+  await page.clock.setFixedTime(late)
+  await page.reload()
+  const card = page.locator('.evening')
+  await card.getByRole('button', { name: /הערב שלי/ }).click()
+  assert.equal(await card.locator('.evening-wins li').count(), 5)
+  await card.locator('.tomorrow button').first().click()
+  await card.locator('.tomorrow button[aria-pressed=true]').waitFor()
+  await click('משהו אחר', card)
+  await card.locator('.tomorrow input').fill('להתקשר לסבתא')
+  await click('הוספה', card)
+  await card.locator('.tomorrow button[aria-pressed=true]').getByText('להתקשר לסבתא').waitFor()
+  await click('לילה טוב', card)
+  await card.waitFor({ state: 'detached' })
+  await page.reload()
+  await page.locator('.hero .token').first().waitFor()
+  assert.equal(await card.count(), 0)
+  assert.equal(await page.locator('.hero[data-finale] .fin').count(), 0)
+  // Completing the day plays the landscape's own ending once, and not again after a reload.
+  const water = page.locator('.kc-list tr').filter({ hasText: 'שתיית מים' }).first()
+  for (let i = 6; i < 9; i++) {
+    await water.locator('.kc-action').click()
+    if (i < 8) await water.getByText(i + ' מתוך 8 כוסות').waitFor()
+  }
+  await water.locator('.kc-check.done').waitFor()
+  await page.locator('.kc-list tr').filter({ hasText: 'תרגול שפה' }).first().locator('.kc-check').click()
+  await page.locator('.hero[data-finale] .fin').waitFor({ state: 'attached' })
+  await page.locator('.hero .fin').waitFor({ state: 'detached' })
+  await page.reload()
+  await page.locator('.hero[data-state=full]').waitFor()
+  assert.equal(await page.locator('.hero .fin').count(), 0)
+  console.log('Evening moment, one thing for tomorrow and a landscape finale OK')
+}
 // node tests/ui.mjs            everything, side by side
 // node tests/ui.mjs routine    only the parts whose name contains the word
 const only = process.argv[2]
 const suite = [
-  ...[cleanHome, classicHome, account, routine, windows, keeping, reach].map((run) => ({
+  ...[cleanHome, classicHome, account, routine, windows, keeping, reach, evening].map((run) => ({
     name: run.name,
     start: () => part(run),
   })),

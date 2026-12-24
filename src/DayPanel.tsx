@@ -155,7 +155,7 @@ export function WeekFoot({ days, day: className }: { days: string[]; day: (k: st
                   onClick={() => choose(d === chosen ? '' : d)}
                   aria-label={'סיכום ' + fullDate(d) + ' · ' + completions(done)}
                 >
-                  <b>{done}</b>
+                  <b>{user.prefs?.fewNumbers ? '✓' : done}</b>
                   {fullDay(user, stats, d, today) && <Star size={11} fill="currentColor" />}
                 </button>
               )}

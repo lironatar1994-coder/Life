@@ -43,6 +43,7 @@ import {
   presetsUI,
   dayAt,
   addDays,
+  freshColor,
   sum,
   weekStart,
   featureNames,
@@ -197,10 +198,34 @@ function perform(data, body, now, operationId) {
           day <= addDays(today, 7),
       )
       check(id === '' || (a && !a.archived))
+      const text = body.text === undefined ? '' : value(body.text, 48)
+      const former = data.activities.find((x) => x.id === data.focus?.[day])
+      // A one-day activity written for this choice leaves with it, unless something was recorded.
+      if (former?.wish === day && former.id !== id && !Object.values(data.log).some((log) => log[former.id]))
+        data.activities = data.activities.filter((x) => x !== former)
+      let chosen = id
+      if (text) {
+        const same = data.activities.find((x) => !x.archived && x.name === text)
+        chosen = same?.id ?? randomUUID()
+        if (!same)
+          data.activities.push({
+            id: chosen,
+            name: text,
+            icon: 'star',
+            color: freshColor(data.activities),
+            tracking: 'check',
+            goal: 1,
+            days: [dateOf(day).getDay()],
+            monthly: null,
+            once: day,
+            wish: day,
+            since: today,
+          })
+      }
       data.focus = Object.fromEntries(
         Object.entries(data.focus ?? {}).filter(([k]) => k !== day && k >= addDays(today, -30)),
       )
-      if (id) data.focus[day] = id
+      if (chosen) data.focus[day] = chosen
       return
     }
     case 'keep': {

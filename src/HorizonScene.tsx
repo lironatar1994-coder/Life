@@ -5,6 +5,7 @@ import { useTheme } from './Appearance'
 import { useLife } from './common'
 import { displayLabels, displayOptions } from './displayText'
 import { Passage, Sailing, usePlayback, useResponse } from './Living'
+import { Finale } from './Finale'
 import { AfterCheck, Constellation, Guest, flowers, stemAngle, stemLength, useVisit } from './SceneDetails'
 import { localSceneHour, skyAt, visits } from './sceneTime'
 
@@ -119,8 +120,11 @@ export function HorizonScene({
   source = '',
   studio = false,
   wide = false,
+  finale = false,
 }: {
   rate: number
+  // The check that just completed the day. Every landscape has its own ending.
+  finale?: boolean
   lights?: number
   sample?: (typeof looks)[keyof typeof looks]
   hour?: number
@@ -715,7 +719,8 @@ export function HorizonScene({
             <path fill={url('ground')} d="M0 167Q204 139 400 116V186H0Z" />
           </>
         )}
-        {!!pulse && name !== 'none' && (
+        {finale && <Finale land={name} glow={url('glow')} />}
+        {!!pulse && !finale && name !== 'none' && (
           <g className="hz-response" key={pulse}>
             <AfterCheck land={name} rate={rate} glow={url('glow')} />
           </g>

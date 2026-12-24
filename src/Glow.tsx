@@ -60,7 +60,10 @@ export function WinRow({
 }) {
   const { open, user } = useLife()
   const round = milestone(user, win.a.id, day)
-  const detail = [win.at && win.done ? 'ב־' + hourOf(win.at) : '', ...win.facts].filter(Boolean).join(' · ')
+  const few = user.prefs?.fewNumbers
+  const detail = [win.at && win.done && !few ? 'ב־' + hourOf(win.at) : '', ...win.facts]
+    .filter(Boolean)
+    .join(' · ')
   const text = win.e.book || win.e.note
   return (
     <button
@@ -73,7 +76,7 @@ export function WinRow({
       <span>
         <b>
           {win.a.name}
-          {round > 0 && <Stamp n={round} />}
+          {round > 0 && !few && <Stamp n={round} />}
         </b>
         {detail && <small>{detail}</small>}
         {text && <em>{text}</em>}

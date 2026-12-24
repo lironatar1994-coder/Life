@@ -1,1 +1,504 @@
-/* The proud layer: the evening moment, returning moments and full-day finales. Tokens and shared pieces are in glow.css. */
+/* The proud layer: the evening moment, returning moments and full-day finales.
+   Tokens and shared pieces are in glow.css. */
+.evening {
+  --dusk: color-mix(in srgb, var(--tone-button) 58%, #3b2f6e);
+  margin: 0 0 12px;
+  border-radius: 24px;
+  color: #fff;
+  background: linear-gradient(248deg, var(--dusk), #1b2350);
+  overflow: hidden;
+}
+.night .evening {
+  --dusk: #4a4390;
+}
+.evening-head {
+  display: flex;
+  align-items: center;
+}
+.appearance .evening-head > button:first-child {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  flex: 1;
+  min-width: 0;
+  min-height: 72px;
+  padding: 10px 16px;
+  color: #fff;
+  text-align: start;
+}
+.evening-head i {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  color: #ffe2a0;
+  background: #ffffff1c;
+}
+.evening-head span {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}
+.evening-head b {
+  font-size: calc(17.5px * var(--scale, 1));
+  font-weight: 690;
+}
+.evening-head small {
+  font-size: calc(14.5px * var(--scale, 1));
+  color: #e5e6ff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.evening-head button > svg {
+  flex: none;
+  color: #d5d8ff;
+  transition: transform 0.2s;
+}
+.evening[data-open] .evening-head button > svg {
+  transform: rotate(180deg);
+}
+.appearance .evening-skip {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  min-height: 72px;
+  color: #cdd1fa;
+}
+.evening-body {
+  display: grid;
+  gap: 14px;
+  margin: 0 6px 6px;
+  padding: 16px 14px;
+  border-radius: 19px;
+  color: var(--tone-title);
+  background: var(--tone-paper);
+  scroll-margin-block: 90px
+    calc(var(--kc-floor, 0px) + var(--kc-timer, 0px) + 14px);
+}
+.evening-body h3 {
+  font-size: calc(16px * var(--scale, 1));
+  font-weight: 690;
+}
+.evening-wins {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: -4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.evening-wins li {
+  max-width: 100%;
+}
+.evening-wins li > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 5px 7px 5px 14px;
+  border-radius: 21px;
+  background: var(--c-wash);
+}
+.evening-wins b {
+  font-size: calc(15.5px * var(--scale, 1));
+  font-weight: 660;
+  overflow-wrap: anywhere;
+}
+.evening-wins small {
+  color: var(--c-ink);
+  font-size: calc(14px * var(--scale, 1));
+  font-weight: 560;
+  white-space: nowrap;
+}
+.evening-quiet {
+  color: var(--tone-sub);
+  font-size: calc(15.5px * var(--scale, 1));
+  line-height: 1.5;
+}
+.tomorrow {
+  display: grid;
+  gap: 9px;
+}
+.tomorrow > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.appearance .tomorrow > div button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 0 14px;
+  border-radius: 22px;
+  color: var(--tone-title);
+  background: color-mix(in srgb, var(--tone-button) 6%, var(--tone-paper));
+  font-size: calc(15px * var(--scale, 1));
+  font-weight: 580;
+  overflow-wrap: anywhere;
+}
+.appearance .tomorrow > div button svg {
+  flex: none;
+  color: var(--c, var(--tone-button));
+}
+.appearance .tomorrow > div button[aria-pressed="true"] {
+  color: var(--on-tint);
+  background: var(--c);
+  font-weight: 680;
+}
+.appearance .tomorrow > div button[aria-pressed="true"] svg {
+  color: inherit;
+}
+.appearance .tomorrow > div .tomorrow-new {
+  color: var(--tone-button);
+  background: none;
+  box-shadow: inset 0 0 0 1.6px
+    color-mix(in srgb, var(--tone-button) 34%, transparent);
+}
+.tomorrow form {
+  display: flex;
+  gap: 8px;
+}
+.appearance .tomorrow input {
+  flex: 1;
+  min-width: 0;
+  min-height: 46px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 14px;
+  font-size: 16px;
+  color: var(--tone-title);
+  background: color-mix(in srgb, var(--tone-button) 6%, var(--tone-paper));
+}
+.appearance .tomorrow form button {
+  min-height: 46px;
+  padding: 0 17px;
+  border-radius: 14px;
+  font-weight: 660;
+  color: var(--tone-on);
+  background: var(--tone-button);
+}
+.appearance .tomorrow form button:disabled {
+  opacity: 0.5;
+}
+.tomorrow > small {
+  color: var(--tone-sub);
+  font-size: calc(14px * var(--scale, 1));
+}
+.appearance .evening-end {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 52px;
+  border-radius: 18px;
+  color: #fff;
+  background: linear-gradient(248deg, var(--dusk), #1b2350);
+  font-size: calc(17px * var(--scale, 1));
+  font-weight: 690;
+}
+.evening-bye {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+  min-height: 72px;
+}
+.evening-bye svg {
+  color: #ffe2a0;
+}
+.evening-bye b {
+  font-size: calc(20px * var(--scale, 1));
+  font-weight: 700;
+}
+.focus-star {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-inline-start: 8px;
+  padding: 1px 9px;
+  border-radius: 10px;
+  vertical-align: 2px;
+  font-size: calc(13px * var(--scale, 1));
+  font-weight: 640;
+  line-height: 1.5;
+  white-space: nowrap;
+  color: var(--gold-ink);
+  background: color-mix(in srgb, var(--gold) 26%, var(--tone-paper));
+}
+
+/* A good moment that comes back. */
+.memory {
+  position: relative;
+  margin: 0 0 12px;
+  border-radius: 20px;
+  background: linear-gradient(
+    250deg,
+    color-mix(in srgb, var(--c, var(--gold)) 15%, var(--tone-paper)),
+    color-mix(in srgb, var(--gold) 11%, var(--tone-paper))
+  );
+}
+.appearance .memory > button:first-child {
+  display: grid;
+  gap: 5px;
+  width: 100%;
+  padding: 14px 18px 15px 50px;
+  text-align: start;
+  color: var(--tone-title);
+}
+.memory small {
+  font-size: calc(14px * var(--scale, 1));
+  font-weight: 580;
+  color: color-mix(in srgb, var(--c, var(--gold-ink)) 62%, var(--tone-title));
+}
+.memory q {
+  quotes: "״" "״";
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  font-size: calc(17px * var(--scale, 1));
+  font-weight: 560;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.appearance .memory .icon {
+  position: absolute;
+  top: 4px;
+  inset-inline-end: 4px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--tone-sub);
+}
+
+/* Finales. Each one is drawn by its landscape, plays once, and leaves the day's own state behind. */
+.fin {
+  pointer-events: none;
+}
+.fin * {
+  opacity: 0;
+}
+.fin g:not([class]) {
+  opacity: 1;
+}
+.fin :is(.fin-beam, .fin-light, .fin-lantern, .fin-star) * {
+  opacity: inherit;
+}
+.fin-ink {
+  position: absolute;
+  z-index: -1;
+  inset: -9px -14px -8px;
+  width: calc(100% + 28px);
+  height: calc(100% + 17px);
+  overflow: visible;
+  color: var(--gold);
+}
+.fin-ink path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+.glow .hero[data-finale] .win-title:has(.fin-ink) {
+  position: relative;
+  align-self: flex-start;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .glow:not(.motion-reduce) .evening-wins li > span {
+    animation: evening-light 0.34s var(--glide) both;
+  }
+  .glow:not(.motion-reduce) .evening-body {
+    animation: place-open 0.26s var(--glide) both;
+  }
+  .glow:not(.motion-reduce) :is(.evening-bye, .memory) {
+    animation: place-open 0.3s var(--glide) both;
+  }
+  .fin-lamp {
+    animation: fin-glow 2.9s ease-in-out both;
+  }
+  .fin-beam {
+    animation: fin-sweep 2.7s 0.15s cubic-bezier(0.45, 0.05, 0.4, 1) both;
+  }
+  .fin-light {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: fin-light 1.9s ease-out both;
+  }
+  .fin-ring {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: fin-ring 1.8s ease-out both;
+  }
+  .fin-path {
+    stroke-dasharray: 1;
+    animation: fin-path 2.7s cubic-bezier(0.5, 0, 0.3, 1) both;
+  }
+  .fin-climber {
+    animation: fin-climb 1.25s cubic-bezier(0.5, 0, 0.3, 1) both;
+  }
+  .fin-ray {
+    transform-box: view-box;
+    transform-origin: 0 0;
+    animation: fin-ray 1.7s ease-out both;
+  }
+  .fin-lantern {
+    animation: fin-rise 2.9s cubic-bezier(0.3, 0.1, 0.4, 1) both;
+  }
+  .fin-petal {
+    animation: fin-petal 2.3s ease-out both;
+  }
+  .fin-star {
+    animation: fin-shoot 1.05s cubic-bezier(0.3, 0, 0.7, 1) both;
+  }
+  .fin-ink path {
+    animation: fin-draw 0.95s 0.25s cubic-bezier(0.5, 0, 0.3, 1) forwards;
+  }
+}
+@keyframes evening-light {
+  from {
+    opacity: 0;
+    transform: scale(0.88);
+  }
+}
+@keyframes fin-glow {
+  28%,
+  60% {
+    opacity: 0.95;
+  }
+}
+@keyframes fin-sweep {
+  0% {
+    opacity: 0;
+    transform: rotate(-13deg) scaleX(0.4);
+  }
+  22% {
+    opacity: 1;
+    transform: rotate(-6deg) scaleX(1);
+  }
+  72% {
+    opacity: 1;
+    transform: rotate(15deg) scaleX(1);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(18deg) scaleX(1);
+  }
+}
+@keyframes fin-light {
+  0% {
+    transform: scale(0.3);
+  }
+  24% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+  70% {
+    opacity: 0.9;
+    transform: none;
+  }
+}
+@keyframes fin-ring {
+  0% {
+    opacity: 0;
+    transform: scale(0.45);
+  }
+  22% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}
+@keyframes fin-path {
+  0% {
+    opacity: 1;
+    stroke-dashoffset: 1;
+  }
+  46%,
+  74% {
+    opacity: 1;
+    stroke-dashoffset: 0;
+  }
+  100% {
+    opacity: 0;
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes fin-climb {
+  0% {
+    opacity: 1;
+    offset-distance: 0%;
+  }
+  88% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    offset-distance: 100%;
+  }
+}
+@keyframes fin-ray {
+  0% {
+    transform: scale(0.2);
+  }
+  32% {
+    opacity: 0.72;
+  }
+  100% {
+    transform: scale(1.35);
+  }
+}
+@keyframes fin-rise {
+  0% {
+    transform: translateY(16px) scale(0.6);
+  }
+  16% {
+    opacity: 1;
+  }
+  74% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(7px, -92px) scale(0.9);
+  }
+}
+@keyframes fin-petal {
+  0% {
+    transform: scale(0.5);
+  }
+  18% {
+    opacity: 0.95;
+  }
+  70% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translate(var(--drift), -58px) rotate(150deg);
+  }
+}
+@keyframes fin-shoot {
+  0% {
+    opacity: 0;
+    transform: translate(40px, -14px);
+  }
+  18% {
+    opacity: 1;
+  }
+  75% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-250px, 85px);
+  }
+}
+@keyframes fin-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}

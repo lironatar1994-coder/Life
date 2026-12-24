@@ -684,7 +684,8 @@ function PeriodCard({
   story: boolean
   tell?: (open: boolean) => void
 }) {
-  const { anchor, period, today, go } = useLife()
+  const { anchor, period, today, go, user } = useLife()
+  const few = user.prefs?.fewNumbers
   const days = range(anchor, period)
   const current = days.includes(today)
   const week = period === 'week'
@@ -713,12 +714,12 @@ function PeriodCard({
     >
       {scene && <WinScene studio={false} count={week ? done : active} rate={rate} wide />}
       <strong>
-        {done ? completions(done) : spoken(ms)}{' '}
+        {few ? 'מה שהשלמתי' : done ? completions(done) : spoken(ms)}{' '}
         {current ? (week ? 'השבוע' : 'החודש') : week ? 'בשבוע הזה' : 'בחודש הזה'}
       </strong>
       <small>
-        {active > 0 && <span>{activeDays(active)}</span>}
-        {done > 0 && ms >= 60000 && <span>{spoken(ms)}</span>}
+        {active > 0 && !few && <span>{activeDays(active)}</span>}
+        {done > 0 && ms >= 60000 && !few && <span>{spoken(ms)}</span>}
       </small>
       {tell ? <ChevronDown size={18} /> : <ChevronLeft size={17} />}
     </button>
@@ -767,6 +768,7 @@ function Board() {
       {day &&
         anchor === today &&
         p?.eveningRecap &&
+        !(glowOn(p) && !p.hideEvening) &&
         flowOn(p) &&
         !p.hideDayProgress &&
         stats.progress(anchor).done > 0 &&

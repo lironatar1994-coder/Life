@@ -34,6 +34,7 @@ import { useDropdown } from './Dropdown'
 import { Quick, DailyTool } from './Daily'
 import { EntryPlace, proudDay } from './TodayGlow'
 import { Stamp } from './Glow'
+import { FocusStar } from './Evening'
 import { hourOf, milestone } from './proud'
 import { Focus } from 'lucide-react'
 import { quickAction } from './Instant'
@@ -747,7 +748,15 @@ function ActivityName({
       .filter(Boolean)
       .join(' · ') || previousBook
   const context = useMemo(() => {
-    if (!horizon || k !== today || e.done || !timed(a) || user.prefs?.hideRowDetails) return ''
+    if (
+      !horizon ||
+      k !== today ||
+      e.done ||
+      !timed(a) ||
+      user.prefs?.hideRowDetails ||
+      user.prefs?.fewNumbers
+    )
+      return ''
     if (a.timeGoal)
       return 'יעד ' + a.timeGoal.minutes + ' דק׳ ' + (a.timeGoal.period === 'day' ? 'ביום' : 'בשבוע')
     if (text) return ''
@@ -781,7 +790,12 @@ function ActivityName({
     [!!toggle, e.done, user.log, a.id, k],
   )
   // A finished row says when it was done: a small, true detail of the day.
-  const shownLine = toggle && e.done && e.at ? ['ב־' + hourOf(e.at), line].filter(Boolean).join(' · ') : line
+  const shownLine =
+    toggle && e.done && user.prefs?.fewNumbers
+      ? [e.book, e.note].filter(Boolean).join(' · ')
+      : toggle && e.done && e.at
+        ? ['ב־' + hourOf(e.at), line].filter(Boolean).join(' · ')
+        : line
   const inline =
     !simple && direct && summary && (timed(a) || counted(a)) && !dayView && !score && !user.prefs?.bare
   return (
@@ -831,7 +845,8 @@ function ActivityName({
         <span className={simple ? 'kc-label' : 'activity-text'}>
           <strong>
             {a.name}
-            {round > 0 && <Stamp n={round} />}
+            {round > 0 && !user.prefs?.fewNumbers && <Stamp n={round} />}
+            {toggle && user.focus?.[k] === a.id && <FocusStar />}
           </strong>
           {score && !active && (
             <small className="flex-goal" title="ימי פעילות השבוע">
@@ -980,7 +995,9 @@ function DailyAction({ a, day, primary }: { a: Activity; day: string; primary: b
           aria-label={'מדידה נוספת · ' + a.name}
           onClick={begin}
         >
-          {!a.repeatLimit && time > 0 && user.layout?.summary !== false && <bdi>{shortDuration(time)}</bdi>}
+          {!a.repeatLimit && time > 0 && !user.prefs?.fewNumbers && user.layout?.summary !== false && (
+            <bdi>{shortDuration(time)}</bdi>
+          )}
           <Play size={15} fill="currentColor" />
         </button>
       ) : timer ? (
@@ -1008,7 +1025,7 @@ function DailyAction({ a, day, primary }: { a: Activity; day: string; primary: b
             {primary && !a.repeatLimit && (resume ? 'להמשיך' : 'התחלה')}
           </span>
         </button>
-      ) : time > 0 && !count && user.layout?.summary !== false ? (
+      ) : time > 0 && !count && !user.prefs?.fewNumbers && user.layout?.summary !== false ? (
         <button className="kc-minutes" onClick={showTime} aria-label={'זמן · ' + a.name}>
           <bdi>{shortDuration(time)}</bdi>
         </button>

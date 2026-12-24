@@ -34,6 +34,8 @@ import {
 import { Context, Dialog, useBack, InPlace, fullDate, hebrewDate, tinted, useLife } from './common'
 import { useTheme } from './Appearance'
 import { momentsOn, WinScene } from './Achievements'
+import { EveningCard, MemoryCard } from './Evening'
+import { InkRing } from './Finale'
 import { completions, dayWins, didTitle, fullDay, lastGoodDay, spoken, type Win } from './proud'
 import { useLoose } from './keeping'
 import { dayProgress } from './horizon'
@@ -111,7 +113,7 @@ function WinList({ wins, day }: { wins: Win[]; day: string }) {
 }
 
 const prompts = ['ממה נהניתי היום?', 'מה עשה לי טוב היום?', 'על מה טוב לי בלב?', 'מה עזר לי היום?']
-function KeepSentence({ day }: { day: string }) {
+export function KeepSentence({ day }: { day: string }) {
   const { user, act, busy, today } = useLife()
   const saved = user.keeps?.[day] ?? ''
   const { text, write, clear, waiting } = useLoose(user.uid + 'keep' + day, saved)
@@ -169,8 +171,9 @@ export function DayStory({
   const week = days.map((k) => (k > today ? [] : dayWins(user, stats, k).done))
   const peak = Math.max(4, ...week.map((w) => w.length))
   const weekCount = week.reduce((n, w) => n + w.length, 0)
+  const few = user.prefs?.fewNumbers
   const longest =
-    done.length > 1 && !user.prefs?.hideDailyTotal ? [...done].sort((a, b) => b.ms - a.ms)[0] : null
+    !few && done.length > 1 && !user.prefs?.hideDailyTotal ? [...done].sort((a, b) => b.ms - a.ms)[0] : null
   return (
     <div className="day-story">
       {children}
@@ -198,7 +201,7 @@ export function DayStory({
         <>
           <div className="story-line">
             <h3>השבוע שלי</h3>
-            <span>{completions(weekCount)}</span>
+            {!few && <span>{completions(weekCount)}</span>}
           </div>
           <div className="story-week">
             {days.map((k, i) => (
@@ -209,7 +212,7 @@ export function DayStory({
                 aria-label={fullDate(k) + (week[i].length ? ' · ' + completions(week[i].length) : '')}
                 onClick={() => (change ? change(k) : open({ kind: 'wins', day: k }))}
               >
-                <b>{week[i].length || ''}</b>
+                <b>{(!few && week[i].length) || ''}</b>
                 <span style={{ height: (week[i].length / peak) * 60 + 'px' }}>
                   {week[i].map((w) => (
                     <i key={w.a.id} {...tinted(w.a)} />
@@ -246,15 +249,18 @@ export function DayStory({
 export function StoryWindow({ day }: { day: string }) {
   const { user, stats, open, today } = useLife()
   const { count, ms } = dayWins(user, stats, day)
+  const few = user.prefs?.fewNumbers
   return (
     <Dialog title={day === today ? 'מה עשיתי היום' : 'מה עשיתי ביום הזה'} close={() => open(null)}>
       <DayStory day={day}>
         <div className="flow-scene flow-recap story-scene">
           <WinScene count={count} rate={dayProgress(user, stats, day).rate} />
           <span>{fullDate(day)}</span>
-          {count > 0 && <b className="story-count">{count}</b>}
-          <strong>{count ? (count === 1 ? 'פעילות שהשלמתי' : 'פעילויות שהשלמתי') : 'היום הזה'}</strong>
-          {ms >= 60000 && !user.prefs?.hideDailyTotal && <small>{spoken(ms)} שהקדשתי לעצמי</small>}
+          {count > 0 && !few && <b className="story-count">{count}</b>}
+          <strong>
+            {!count ? 'היום הזה' : few ? 'מה שהשלמתי' : count === 1 ? 'פעילות שהשלמתי' : 'פעילויות שהשלמתי'}
+          </strong>
+          {ms >= 60000 && !few && !user.prefs?.hideDailyTotal && <small>{spoken(ms)} שהקדשתי לעצמי</small>}
         </div>
       </DayStory>
     </Dialog>
@@ -267,7 +273,8 @@ function words(user: Account, stats: Stats, day: string, today: string, hour: nu
   const { count, ms, done, started } = wins
   const planned = dayProgress(user, stats, day).count
   const full = fullDay(user, stats, day, today)
-  const time = ms >= 60000 && !user.prefs?.hideDailyTotal ? spoken(ms) : ''
+  const few = user.prefs?.fewNumbers
+  const time = ms >= 60000 && !few && !user.prefs?.hideDailyTotal ? spoken(ms) : ''
   const names = done.map((w) => w.a.name).join(', ')
   if (day > today)
     return {
@@ -281,7 +288,7 @@ function words(user: Account, stats: Stats, day: string, today: string, hour: nu
       ...wins,
       state: 'full',
       title: 'השלמתי הכול',
-      line: [count + ' פעילויות', time || names].join(' · '),
+      line: [few ? '' : count + ' פעילויות', time || names].filter(Boolean).join(' · '),
     }
   if (count)
     return {
@@ -298,6 +305,8 @@ function words(user: Account, stats: Stats, day: string, today: string, hour: nu
       line: started.map((w) => [w.a.name, w.facts[0]].filter(Boolean).join(' ')).join(' · '),
     }
   if (day < today) return { ...wins, state: 'none', title: 'אפשר להוסיף מה שנעשה', line: '' }
+  const focus = user.activities.find((a) => a.id === user.focus?.[day] && !a.archived)
+  if (focus) return { ...wins, state: 'none', title: 'היום מתחיל כאן', line: 'הדבר הקטן שלי: ' + focus.name }
   const last = lastGoodDay(user, stats, day, 400)
   const total = Object.values(user.log).reduce((n, d) => n + Object.values(d).filter((e) => e.done).length, 0)
   const back = last && last.ago > 3
@@ -467,7 +476,8 @@ export function TodayHero({
   const content = (
     <>
       <strong className="win-title" aria-live="polite" aria-atomic="true">
-        {told.title || (
+        {finale && !scene && <InkRing />}
+        {told.title || (p?.fewNumbers && 'השלמתי היום') || (
           <>
             {count === 1 ? (
               didTitle(1)
@@ -508,7 +518,7 @@ export function TodayHero({
         data-finale={finale || undefined}
         data-open={isOpen || undefined}
       >
-        {scene && <HorizonScene {...progress} />}
+        {scene && <HorizonScene {...progress} finale={finale && !art} />}
         <div className="hero-top">
           <div className="hero-kicker">
             {!p?.hideHello && (
@@ -550,7 +560,7 @@ export function TodayHero({
         )}
         {personalize}
       </div>
-      <WinBar hero={root} tokens={tokens} count={count} time={spoken(told.ms)} />
+      <WinBar hero={root} tokens={tokens} count={count} time={p?.fewNumbers ? '' : spoken(told.ms)} />
       {isOpen && (
         <section className="hero-story in-place" id={id} aria-label={label}>
           <div className="in-place-head">
@@ -572,6 +582,10 @@ export function TodayHero({
           </Context.Provider>
         </section>
       )}
+      <Context.Provider value={{ ...life, ...scope }}>
+        <EveningCard />
+        <MemoryCard quietOnly />
+      </Context.Provider>
     </>
   )
 }
@@ -609,7 +623,7 @@ function WinBar({
       aria-label={'חזרה למעלה · ' + didTitle(count)}
       onClick={() => window.scrollTo({ top: 0, behavior: reduced ? 'instant' : 'smooth' })}
     >
-      <b>{didTitle(count)}</b>
+      <b>{user.prefs?.fewNumbers ? 'השלמתי היום' : didTitle(count)}</b>
       <span>
         {tokens
           .filter((w) => w.done)
@@ -697,7 +711,9 @@ export function DayHeader({ pending, toggle }: { pending?: boolean; toggle: () =
             <span aria-live="polite">
               {pending
                 ? 'הצגת הכול'
-                : 'עוד ' + (left === 1 ? 'אחת' : left) + (anchor === today ? ' להיום' : '')}
+                : user.prefs?.fewNumbers
+                  ? 'מה עוד פתוח'
+                  : 'עוד ' + (left === 1 ? 'אחת' : left) + (anchor === today ? ' להיום' : '')}
             </span>
           </button>
         )
