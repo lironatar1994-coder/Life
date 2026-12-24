@@ -781,7 +781,7 @@ export function CleanHome({ view, scope, build, cancel, success }: Props) {
           <Tracker build={build} cancel={cancel} scope={scope} />
         ) : view === 'track' ? (
           <InlineClock.Provider value={attach}>
-            {proud && wide && anchor <= today ? (
+            {proud && wide && anchor <= today && user.activities.length > 0 ? (
               <div className="day-columns">
                 <Track scope={scope} />
                 <Context.Provider value={{ ...ctx, ...scope }}>
