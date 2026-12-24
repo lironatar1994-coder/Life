@@ -1278,6 +1278,7 @@
 @media (min-width: 1180px) {
   .glow.kc-shell .kc-main[data-proud] {
     max-width: 1120px;
+    width: auto;
     margin-inline: 12px auto;
   }
   .day-columns {

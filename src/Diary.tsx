@@ -20,7 +20,7 @@ import { Here, Keep, Chips, dayLevel } from './DayPanel'
 import { useWide } from './TodayGlow'
 import { WinRow } from './Glow'
 import { pagesRead } from './achievementData'
-import { completions, dayWins, spoken } from './proud'
+import { completions, dayWins, spoken, amountOf } from './proud'
 
 const isBook = (a: Activity, e: Entry) =>
   !!(e.page || e.book) && (a.icon === 'read' || pagesRead(e.page) > 0 || !!(e.book && e.page))
@@ -262,7 +262,7 @@ export function Diary() {
                           {ms >= 60000 && !user.prefs?.hideDailyTotal
                             ? spoken(ms)
                             : a.tracking === 'count' && reps
-                              ? reps + ' ' + (a.unit || 'פעמים')
+                              ? amountOf(reps, a.unit)
                               : a.repeatLimit && reps > 1
                                 ? sessionLabel(reps)
                                 : ''}

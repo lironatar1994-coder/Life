@@ -78,7 +78,7 @@ self.addEventListener('fetch', (event) => {
   const relative = req.url.slice(self.registration.scope.length).split('?')[0]
   if (
     relative &&
-    !/^(assets\/[^/]+|mark.svg|sun.svg|twilight.svg|icon-\d+.png|life.webmanifest|quick.webmanifest)$/.test(
+    !/^(assets\/[^/]+|boot.js|mark.svg|sun.svg|twilight.svg|icon-\d+.png|life.webmanifest|quick.webmanifest)$/.test(
       relative,
     )
   )

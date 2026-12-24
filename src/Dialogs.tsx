@@ -264,7 +264,7 @@ function EntryDate({ id, day }: { id: string; day: string }) {
   )
 }
 export function Detail({ id, day, close }: { id: string; day: string; close: Close }) {
-  const { user, stats, open, act, today, play } = useLife()
+  const { user, stats, open, act, today, play, busy } = useLife()
   const a = user.activities.find((x) => x.id === id)!
   const e = stats.entry(id, day)
   const [reps, setReps] = useState(e.reps ?? Number(e.done))
@@ -273,8 +273,11 @@ export function Detail({ id, day, close }: { id: string; day: string; close: Clo
   const [duration, setDuration] = useState(clock(e.ms))
   const clean = !user.prefs?.classicView
   const trackingNow = !!activeTimer(user, id)
+  // A count on its way to the server. Quick taps join it instead of being dropped.
+  const wanted = useRef<number | null>(null)
   // The row stays live while its details are open, so a tap on it reaches the form as well.
   useEffect(() => {
+    if (wanted.current !== null) return
     setDone(e.done)
     setReps(e.reps ?? Number(e.done))
   }, [e.done, e.reps])
@@ -355,14 +358,30 @@ export function Detail({ id, day, close }: { id: string; day: string; close: Clo
   }
   // A plain check reads as an achievement, not as a form field.
   const proud = quick && glowOn(user.prefs)
+  // A mark is a mark: here, as in the list, it is saved the moment it is tapped.
+  async function saveCount(n: number) {
+    setReps(n)
+    if (!proud) return
+    const waitingAlready = wanted.current !== null
+    wanted.current = n
+    if (waitingAlready) return
+    let ok = true
+    for (let sent = NaN; ok && sent !== wanted.current;) {
+      sent = wanted.current ?? n
+      ok = await act({ op: 'tick', id, day, reps: sent, done: sent >= (a.goal || 1) })
+    }
+    wanted.current = null
+    if (!ok) setReps(e.reps ?? Number(e.done))
+  }
   const band = (
     <button
       type="button"
       className="did-band"
-      data-edit
+      data-instant
+      disabled={busy}
       aria-pressed={done}
       {...tinted(a)}
-      onClick={() => setDone(!done)}
+      onClick={() => act({ op: 'tick', id, day, done: !done })}
     >
       <i className="disc" aria-hidden="true">
         {done && <CheckStroke size={24} />}
@@ -423,7 +442,13 @@ export function Detail({ id, day, close }: { id: string; day: string; close: Clo
           <span>{proud ? 'כמה פעמים?' : 'כמה פעמים ביצעת?'}</span>
           <div className="segments" role="group" aria-label="מספר ביצועים">
             {Array.from({ length: a.repeatLimit + 1 }, (_, n) => (
-              <button key={n} type="button" aria-pressed={reps === n} onClick={() => setReps(n)}>
+              <button
+                key={n}
+                type="button"
+                data-instant={proud || undefined}
+                aria-pressed={reps === n}
+                onClick={() => saveCount(n)}
+              >
                 {n}
               </button>
             ))}
@@ -441,10 +466,11 @@ export function Detail({ id, day, close }: { id: string; day: string; close: Clo
           {quick && (
             <button
               type="button"
+              data-instant={proud || undefined}
               data-edit
               aria-label="הוספת יחידה"
               disabled={reps >= 999999}
-              onClick={() => setReps(reps + 1)}
+              onClick={() => saveCount(reps + 1)}
             >
               <Plus />
             </button>
@@ -458,15 +484,21 @@ export function Detail({ id, day, close }: { id: string; day: string; close: Clo
               max={999999}
               value={reps}
               onChange={(e) => setReps(+e.target.value)}
+              onBlur={() => {
+                const stored = e.reps ?? Number(e.done)
+                if (proud && reps !== stored && Number.isInteger(reps) && reps >= 0 && reps <= 999999)
+                  void saveCount(reps)
+              }}
             />
           </label>
           {quick && (
             <button
               type="button"
+              data-instant={proud || undefined}
               data-edit
               aria-label="הפחתת יחידה"
               disabled={!reps}
-              onClick={() => setReps(reps - 1)}
+              onClick={() => saveCount(reps - 1)}
             >
               <Minus />
             </button>

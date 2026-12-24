@@ -453,6 +453,35 @@ type DialogProps = {
   // The form shows its own errors, next to the button.
   ownErrors?: boolean
 }
+// Android's back gesture and Escape close what was opened last on the page, not the app.
+type Watcher = { onclose: (() => void) | null; destroy: () => void }
+export function useBack(go: () => void, on = true) {
+  const run = useRef(go)
+  run.current = go
+  const [round, next] = useState(0)
+  useEffect(() => {
+    if (!on) return
+    const Close = (window as { CloseWatcher?: new () => Watcher }).CloseWatcher
+    if (!Close) {
+      const key = (e: KeyboardEvent) => {
+        if (e.key === 'Escape' && !e.defaultPrevented && !document.querySelector('dialog[open]'))
+          run.current()
+      }
+      window.addEventListener('keydown', key)
+      return () => window.removeEventListener('keydown', key)
+    }
+    const watcher = new Close()
+    // A question may keep the panel open, so listen again afterwards.
+    watcher.onclose = () => {
+      run.current()
+      next((n) => n + 1)
+    }
+    return () => {
+      watcher.onclose = null
+      watcher.destroy()
+    }
+  }, [on, round])
+}
 export function Dialog(props: DialogProps) {
   return useContext(InPlace) ? <PlacePanel {...props} /> : <Window {...props} />
 }
@@ -468,6 +497,7 @@ function PlacePanel({ actions, title, close: shut, children, changed = false, ow
   const layers = useContext(Layers)
   const back = useRef(() => {})
   back.current = () => leave(close)
+  useBack(() => back.current(), !layers)
   useEffect(() => {
     const list = layers?.current
     if (!list) return

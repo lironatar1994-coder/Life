@@ -14,7 +14,7 @@ import {
 import { Badge, Dialog, fullDate, shortDate, tinted, useLife } from './common'
 import { Here, weekdayDate } from './DayPanel'
 import { milestones, pagesLabel, pagesRead, runFor, settled } from './achievementData'
-import { factsOf, hourOf, rangeText, spoken } from './proud'
+import { factsOf, hourOf, rangeText, spoken, amountOf } from './proud'
 
 const weeksShown = 5
 
@@ -43,7 +43,7 @@ export function ActivityStory({ id, close }: { id: string; close: () => void }) 
     ms >= 60000 ? spoken(ms) : '',
     pages ? pagesLabel(pages) : '',
     km ? +km.toFixed(2) + ' ק״מ' : '',
-    reps ? reps.toLocaleString('he-IL') + ' ' + (a.unit || 'פעמים') : '',
+    reps ? amountOf(reps, a.unit) : '',
   ].filter(Boolean)
   const steady = settled(user, a, today)
   const words = days

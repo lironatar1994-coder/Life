@@ -1280,11 +1280,70 @@ async function keeping(t) {
   await page.locator('dialog .day-story').waitFor()
   console.log('Newest text wins, two notes are joined, unsaved words wait, and panels close safely OK')
 }
+async function reach(t) {
+  const { page, click, dimensions } = t
+  // The app arrives compressed, and its files are fetched only once per release.
+  const files = await page.evaluate(() =>
+    [...document.querySelectorAll('script[type=module],link[rel=stylesheet]')].map((el) => el.src || el.href),
+  )
+  assert.equal(files.length, 2)
+  for (const file of files) {
+    const reply = await page.request.get(file, { headers: { 'Accept-Encoding': 'br' } })
+    assert.equal(reply.headers()['content-encoding'], 'br')
+    assert.match(reply.headers()['cache-control'], /immutable/)
+  }
+  assert.equal((await page.request.get(page.url())).headers()['cache-control'], 'no-store')
+  for (const width of [1180, 1280, 1366]) await dimensions(width, 800)
+  await dimensions(411, 914)
+  const tab = (name) => click(name, page.locator('.kc-tabs'))
+  const row = page.locator('.kc-list tr').filter({ hasText: 'תרגול שפה' }).first()
+  const place = page.locator('.place-row .in-place')
+  // A mark made inside an open row is saved at once, like a mark in the list.
+  await row.locator('.kc-name').click()
+  await place.locator('.did-band[aria-pressed=false]').click()
+  await place.locator('.did-band[aria-pressed=true]').waitFor()
+  await row.locator('.kc-check.done').waitFor()
+  await row.locator('.kc-name').click()
+  await place.waitFor({ state: 'detached' })
+  await page.reload()
+  await row.locator('.kc-check.done').waitFor()
+  // Quick taps on an amount are all counted.
+  const water = page.locator('.kc-list tr').filter({ hasText: 'שתיית מים' }).first()
+  await water.locator('.kc-name').click()
+  const more = place.getByRole('button', { name: 'הוספת יחידה', exact: true })
+  for (let i = 0; i < 3; i++) await more.click()
+  await water.getByText('8 מתוך 8 כוסות').waitFor()
+  // Back closes what is open on the page, one thing at a time.
+  await page.keyboard.press('Escape')
+  await place.waitFor({ state: 'detached' })
+  await click('מה עשיתי היום')
+  await page.locator('.hero-story').waitFor()
+  await page.keyboard.press('Escape')
+  await page.locator('.hero-story').waitFor({ state: 'detached' })
+  // A tapped day comes into view above the bottom bar.
+  const above = async (selector) => {
+    await page.waitForFunction((s) => {
+      const box = document.querySelector(s)?.getBoundingClientRect()
+      const bar = document.querySelector('.kc-nav').getBoundingClientRect()
+      return box && box.top >= 0 && (box.bottom <= bar.top || box.top < innerHeight / 2)
+    }, selector)
+  }
+  await tab('טבלה')
+  await click('חודש', page.locator('.kc-range'))
+  await page.locator('.kc-month>button').nth(8).click()
+  await above('.day-panel')
+  await click('שבוע', page.locator('.kc-range'))
+  await page.locator('.moment-day').first().click()
+  await above('.day-panel')
+  await page.keyboard.press('Escape')
+  await page.locator('.day-panel').waitFor({ state: 'detached' })
+  console.log('Compressed files, marks saved at once, quick taps, back and revealed days OK')
+}
 // node tests/ui.mjs            everything, side by side
 // node tests/ui.mjs routine    only the parts whose name contains the word
 const only = process.argv[2]
 const suite = [
-  ...[cleanHome, classicHome, account, routine, windows, keeping].map((run) => ({
+  ...[cleanHome, classicHome, account, routine, windows, keeping, reach].map((run) => ({
     name: run.name,
     start: () => part(run),
   })),

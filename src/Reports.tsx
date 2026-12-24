@@ -27,7 +27,7 @@ import {
   shortDays,
   type Activity,
 } from '../model.ts'
-import { completions } from './proud'
+import { completions, amountOf } from './proud'
 import { Badge, readableTime, fullDate, PeriodBar, useLife } from './common'
 
 export function Reports() {
@@ -276,7 +276,7 @@ export function Reports() {
                   <b>{a.name}</b>
                   <small>
                     {a.tracking === 'count'
-                      ? reps + ' ' + (a.unit || 'פעמים')
+                      ? amountOf(reps, a.unit)
                       : a.repeatLimit || (a.goal || 1) > 1 || reps > times
                         ? 'ביצועים · ' + reps
                         : period === 'day'

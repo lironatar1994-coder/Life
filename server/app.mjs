@@ -2,7 +2,8 @@ import { createServer } from 'node:http'
 import { DatabaseSync } from 'node:sqlite'
 import { createHash, randomBytes, randomUUID, scrypt, timingSafeEqual } from 'node:crypto'
 import { promisify } from 'node:util'
-import { mkdirSync, readFileSync, readdirSync } from 'node:fs'
+import { mkdirSync, readFileSync, readdirSync, statSync } from 'node:fs'
+import { brotliCompress, constants, gzip } from 'node:zlib'
 import { homedir } from 'node:os'
 import { dirname, extname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -29,6 +30,21 @@ const hash = (password, salt) =>
 const ttl = 30 * 86400000
 const origin = process.env.KETZEV_ORIGIN
 const cookieOptions = (origin ? 'Path=/life/; Secure' : 'Path=/') + '; HttpOnly; SameSite=Strict'
+
+// The app is a few large text files. Each one is compressed once per release and kept in memory.
+const squeeze = {
+  br: (data) => promisify(brotliCompress)(data, { params: { [constants.BROTLI_PARAM_QUALITY]: 9 } }),
+  gzip: (data) => promisify(gzip)(data, { level: 9 }),
+}
+const packed = new Map()
+function pack(file, version, content, accepted = '') {
+  const encoding = /\bbr\b/.test(accepted) ? 'br' : /\bgzip\b/.test(accepted) ? 'gzip' : ''
+  if (!encoding || content.length < 1024 || !/\.(js|css|html|svg|webmanifest)$/.test(file)) return { content }
+  const key = encoding + ':' + file
+  if (packed.get(key)?.version !== version)
+    packed.set(key, { version, body: squeeze[encoding](content).catch(() => null) })
+  return { encoding, body: packed.get(key).body, content }
+}
 
 function passwordOf(p) {
   check(typeof p === 'string' && p.trim().length >= 8 && p.length <= 128, 'הסיסמה צריכה להכיל 8 עד 128 תווים')
@@ -130,14 +146,22 @@ export function createApp(file = process.env.KETZEV_DB || dbPath) {
         const name = path === '/' ? 'index.html' : path.slice(1)
         const type = mime[extname(name)]
         check(req.method === 'GET' && /^(assets\/)?[a-zA-Z0-9._-]+$/.test(name) && type, 'לא נמצא', 404)
-        let content
+        const file = join(dist, name)
+        let content, version
         try {
-          content = readFileSync(join(dist, name))
+          version = statSync(file).mtimeMs
+          content = readFileSync(file)
         } catch {
           check(false, 'יש לבנות את היישום תחילה', 404)
         }
-        res.writeHead(200, { 'Content-Type': type })
-        return res.end(content)
+        const { encoding, body } = pack(file, version, content, req.headers['accept-encoding'])
+        const small = body && (await body)
+        const headers = { 'Content-Type': type, Vary: 'Accept-Encoding' }
+        if (small) headers['Content-Encoding'] = encoding
+        // Names in assets/ change with their content, so a copy on the phone is always the right one.
+        if (name.startsWith('assets/')) headers['Cache-Control'] = 'public, max-age=31536000, immutable'
+        res.writeHead(200, headers)
+        return res.end(small || content)
       }
       const allowed = origin || 'http://' + req.headers.host
       check(!req.headers.origin || req.headers.origin === allowed, 'מקור לא מאושר', 403)

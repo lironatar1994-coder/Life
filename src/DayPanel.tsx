@@ -1,13 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
 import { ChevronLeft, Plus, Quote, Star, X } from 'lucide-react'
 import { dateOf, type Life, type Stats } from '../model.ts'
-import { Context, InPlace, tinted, useLife, fullDate, type Modal } from './common'
+import { Context, InPlace, tinted, useBack, useLife, fullDate, type Modal } from './common'
 import { Dialogs } from './Dialogs'
 import { WinChip } from './Glow'
 import { completions, dayWins, fullDay, spoken } from './proud'
 
 export const weekdayDate = (k: string) =>
   dateOf(k).toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long' })
+
+const calm = (user: Life) =>
+  user.prefs?.motion === 'reduce' || matchMedia('(prefers-reduced-motion: reduce)').matches
 
 const nearby = ['entry', 'continueReading', 'history']
 // Any window, opened in the page right where it was asked for. Moving between
@@ -19,10 +22,7 @@ export function Here({ modal, close }: { modal: Modal; close: () => void }) {
   useEffect(() => {
     ref.current?.scrollIntoView({
       block: 'nearest',
-      behavior:
-        ctx.user.prefs?.motion === 'reduce' || matchMedia('(prefers-reduced-motion: reduce)').matches
-          ? 'instant'
-          : 'smooth',
+      behavior: calm(ctx.user) ? 'instant' : 'smooth',
     })
   }, [shown])
   const open = (next: Modal | null) =>
@@ -66,14 +66,29 @@ export function Chips({ wins, day }: { wins: ReturnType<typeof dayWins>['done'];
 }
 
 // What was done on one day, opened under the calendar, the week or a chart.
-export function DayPanel({ day, close }: { day: string; close?: () => void }) {
+export function DayPanel({
+  day,
+  close,
+  reveal = false,
+}: {
+  day: string
+  close?: () => void
+  // Opened by a tap, so it should come into view above the bottom bar.
+  reveal?: boolean
+}) {
   const { user, stats, today, setDate, open } = useLife()
   const { done, started, ms, count } = dayWins(user, stats, day)
   const wins = [...done, ...started]
   const time = !user.prefs?.hideDailyTotal && ms >= 60000 ? spoken(ms) : ''
+  const root = useRef<HTMLElement>(null)
+  useBack(() => close?.(), !!close)
+  useEffect(() => {
+    if (!reveal) return
+    root.current?.scrollIntoView({ block: 'nearest', behavior: calm(user) ? 'instant' : 'smooth' })
+  }, [reveal])
   const written = wins.filter(({ e }) => e.book || e.note)
   return (
-    <section className="day-panel" aria-label={fullDate(day)}>
+    <section className="day-panel" ref={root} aria-label={fullDate(day)}>
       <header>
         <div>
           <h3>{day === today ? 'היום · ' + weekdayDate(day) : weekdayDate(day)}</h3>
@@ -151,7 +166,7 @@ export function WeekFoot({ days, day: className }: { days: string[]; day: (k: st
       {chosen && (
         <tr className="week-day">
           <td colSpan={days.length + 1}>
-            <DayPanel day={chosen} close={() => choose('')} />
+            <DayPanel key={chosen} day={chosen} close={() => choose('')} reveal />
           </td>
         </tr>
       )}

@@ -1490,7 +1490,12 @@ function Rows({
 }
 export function Month() {
   const { user, anchor, stats, today, setDate, open } = useLife()
-  const [chosen, pick] = useState(anchor)
+  const [chosen, choose] = useState(anchor)
+  const [picked, reveal] = useState(false)
+  const pick = (day: string) => {
+    choose(day)
+    reveal(true)
+  }
   const simple = !user.prefs?.classicView && !user.prefs?.monthTimes
   const days = range(anchor, 'month')
   const heat =
@@ -1608,7 +1613,7 @@ export function Month() {
   return (
     <>
       {grid}
-      {selected <= today && <DayPanel key={selected} day={selected} />}
+      {selected <= today && <DayPanel key={selected} day={selected} reveal={picked} />}
     </>
   )
 }

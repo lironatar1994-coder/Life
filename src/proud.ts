@@ -44,6 +44,27 @@ export function rangeText(first: string, last: string, today: string) {
   )
 }
 
+// One of something is said in words: "כוס אחת", never "1 כוסות".
+const single: Record<string, string> = {
+  כוסות: 'כוס אחת',
+  עמודים: 'עמוד אחד',
+  פעמים: 'פעם אחת',
+  משימות: 'משימה אחת',
+  הפסקות: 'הפסקה אחת',
+  דברים: 'דבר אחד',
+  רעיונות: 'רעיון אחד',
+  שעות: 'שעה אחת',
+  דקות: 'דקה אחת',
+  חזרות: 'חזרה אחת',
+  פרקים: 'פרק אחד',
+  שיעורים: 'שיעור אחד',
+}
+export const amountOf = (n: number, unit = 'פעמים') =>
+  (n === 1 && single[unit]) || n.toLocaleString('he-IL') + ' ' + unit
+// "ו" joins a word, "ו־" joins a number.
+export const joined = (parts: string[]) =>
+  parts.reduce((all, part) => (all ? all + ' ו' + (/^\d/.test(part) ? '־' : '') + part : part), '')
+
 export type Win = {
   a: Activity
   e: Entry
@@ -60,11 +81,7 @@ export function factsOf(a: Activity, e: Entry, ms: number, hideTime?: boolean) {
   return [
     ms >= 60000 && !hideTime ? spoken(ms) : '',
     pages ? (pages === 1 ? 'עמוד אחד' : pages + ' עמודים') : e.page ? 'עמ׳ ' + e.page : '',
-    counted(a) && reps
-      ? reps + ' ' + (a.unit || 'פעמים')
-      : a.repeatLimit && reps > 1
-        ? sessionLabel(reps)
-        : '',
+    counted(a) && reps ? amountOf(reps, a.unit) : a.repeatLimit && reps > 1 ? sessionLabel(reps) : '',
     e.km ? e.km + ' ק״מ' : '',
   ].filter(Boolean)
 }

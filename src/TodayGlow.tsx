@@ -31,7 +31,7 @@ import {
   type Preferences,
   type Stats,
 } from '../model.ts'
-import { Context, Dialog, InPlace, fullDate, hebrewDate, tinted, useLife } from './common'
+import { Context, Dialog, useBack, InPlace, fullDate, hebrewDate, tinted, useLife } from './common'
 import { useTheme } from './Appearance'
 import { momentsOn, WinScene } from './Achievements'
 import { completions, dayWins, didTitle, fullDay, lastGoodDay, spoken, type Win } from './proud'
@@ -462,6 +462,7 @@ export function TodayHero({
   const storyDay = opened || (told.back ?? day)
   const canOpen = day <= today && (tokens.length > 0 || !!told.back || !!user.keeps?.[day])
   const isOpen = !!opened && !wide
+  useBack(() => show(''), isOpen)
   const label = current ? 'מה עשיתי היום' : 'סיכום היום'
   const content = (
     <>
@@ -588,6 +589,7 @@ function WinBar({
   time: string
 }) {
   const { user } = useLife()
+  const { reduced } = useTheme()
   const [away, setAway] = useState(false)
   useEffect(() => {
     if (!hero.current) return
@@ -605,7 +607,7 @@ function WinBar({
       tabIndex={away ? 0 : -1}
       aria-hidden={!away}
       aria-label={'חזרה למעלה · ' + didTitle(count)}
-      onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+      onClick={() => window.scrollTo({ top: 0, behavior: reduced ? 'instant' : 'smooth' })}
     >
       <b>{didTitle(count)}</b>
       <span>

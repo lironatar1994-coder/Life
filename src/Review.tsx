@@ -15,7 +15,7 @@ import { useContext } from 'react'
 import { Dialog, InPlace, useLife, Badge, tinted } from './common'
 import { Keep } from './DayPanel'
 import { achievements, daysLabel, inDays } from './achievementData'
-import { activeDay, completions, rangeText, spoken } from './proud'
+import { activeDay, completions, rangeText, spoken, amountOf, joined } from './proud'
 
 // One activity whose plan did not fit two weeks in a row. An offer to change the plan, not a score.
 function looseFit(user: Account, end: string) {
@@ -123,7 +123,7 @@ export function Review({ day }: { day: string }) {
             </p>
             {better.length > 0 && (
               <p className="better">
-                <ArrowUpRight size={17} /> {better.join(' ו־')} מבשבוע שעבר
+                <ArrowUpRight size={17} /> {joined(better)} מבשבוע שעבר
               </p>
             )}
           </div>
@@ -180,8 +180,8 @@ export function Review({ day }: { day: string }) {
             <section className="review-fit">
               <h3>להתאים לשבוע הבא?</h3>
               <p>
-                {fit.a.name} תוכנן ל־{Math.round(fit.planned / 2)} ימים בשבוע, ובשבועיים האחרונים היו{' '}
-                {fit.done === 1 ? 'פעם אחת' : fit.done + ' פעמים'}.
+                הפעילות ״{fit.a.name}״ תוכננה ל־{Math.round(fit.planned / 2)} ימים בשבוע, ובשבועיים האחרונים
+                סומנה {amountOf(fit.done)}.
               </p>
               <button className="soft-button" onClick={() => open({ kind: 'activity', id: fit.a.id })}>
                 התאמת הימים

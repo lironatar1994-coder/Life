@@ -15,7 +15,7 @@ import { Badge, fullDate, tinted, useLife } from './common'
 import { compactTime, WinScene } from './Achievements'
 import { DayPanel, Here } from './DayPanel'
 import { achievements, highlightFor, pagesLabel, weekFacts, inDays } from './achievementData'
-import { activeDay, completions, fullDay, spoken } from './proud'
+import { activeDay, completions, fullDay, spoken, amountOf } from './proud'
 
 // One picture of the period and one list. Every completion is a brick in the color of its activity.
 export function WinReport({
@@ -255,7 +255,7 @@ export function WinReport({
             byTime && time && times ? (period === 'day' ? 'הושלם' : completions(times)) : '',
             !byTime && shown !== time ? time : '',
             pages ? pagesLabel(pages) : '',
-            reps ? reps.toLocaleString('he-IL') + ' ' + (a.unit || 'פעמים') : '',
+            reps ? amountOf(reps, a.unit) : '',
           ].filter(Boolean)
           return (
             <div className="report-item" key={a.id} {...tinted(a)}>
