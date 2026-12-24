@@ -5,10 +5,11 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type ComponentProps,
   type ReactNode,
 } from 'react'
 import { Sun, Moon, Monitor } from 'lucide-react'
-import { useLife } from './common'
+import { Context, useLife } from './common'
 import { visualClasses } from './Preferences'
 import { colors, isNew, swatch } from './themeColors'
 import { WallpaperArt } from './Wallpaper'
@@ -18,6 +19,8 @@ import {
   sceneModeFor,
   setSceneMotion,
   colorSchemes,
+  defaultLook,
+  optionValues,
   type Preferences,
 } from '../model.ts'
 
@@ -54,10 +57,26 @@ export function currentScreen() {
 
 function showMode(dark: boolean, background: string) {
   document.documentElement.classList.toggle('night', dark)
+  document.documentElement.style.background = ''
+  document.documentElement.style.colorScheme = ''
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', background)
 }
+// Only the look is remembered on the device, for the moment before the account loads.
+const lookKey = 'life-look'
+type SavedLook = Pick<Look, 'palette' | 'scheme' | 'wallpaper' | 'lighting'>
+export function savedLook() {
+  const first: SavedLook = { ...defaultLook, lighting: 'auto' }
+  try {
+    const saved: Partial<SavedLook> = JSON.parse(localStorage.getItem(lookKey) || '{}')
+    if (optionValues.palette.some((p) => p === saved.palette)) Object.assign(first, saved)
+  } catch {
+    /* Storage may be disabled. */
+  }
+  return { ...first, dark: first.scheme === 'dark' || (first.scheme === 'system' && query.matches) }
+}
 function initialMode() {
-  showMode(false, '#f6f8fd')
+  const { palette, dark } = savedLook()
+  showMode(dark, swatch(palette, dark).paper)
 }
 initialMode()
 
@@ -126,6 +145,15 @@ export function Appearance({ children, className }: { children: ReactNode; class
     showMode(dark, swatch(palette, dark).paper)
     return initialMode
   }, [dark, palette])
+  const { lighting } = look
+  useEffect(() => {
+    const paper = [swatch(palette).paper, swatch(palette, true).paper]
+    try {
+      localStorage.setItem(lookKey, JSON.stringify({ palette, scheme, wallpaper, lighting, paper }))
+    } catch {
+      /* The next visit simply starts in the light look. */
+    }
+  }, [palette, scheme, wallpaper, lighting])
   return (
     <ThemeContext.Provider value={{ ...look, sceneMode, reduced, dark, choose, saving: queue.length > 0 }}>
       <div
@@ -149,6 +177,33 @@ export function Appearance({ children, className }: { children: ReactNode; class
         {children}
       </div>
     </ThemeContext.Provider>
+  )
+}
+
+// Lets the artwork be shown where there is no account yet.
+export function QuietTheme({ children }: { children: ReactNode }) {
+  const look = savedLook()
+  const life = { user: { uid: 'door', prefs: { horizon: true } } } as unknown as ComponentProps<
+    typeof Context.Provider
+  >['value']
+  return (
+    <Context.Provider value={life}>
+      <ThemeContext.Provider
+        value={{
+          ...look,
+          intensity: 55,
+          liveWaves: false,
+          wallBottom: false,
+          sceneMode: 'live',
+          sceneMotion: true,
+          reduced: reducedMotion.matches,
+          saving: false,
+          choose: () => {},
+        }}
+      >
+        {children}
+      </ThemeContext.Provider>
+    </Context.Provider>
   )
 }
 

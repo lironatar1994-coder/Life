@@ -382,7 +382,7 @@
 .done .amount-bar {
   background: #ffffffa8;
 }
-.day-label .ring-day {
+.ring-day {
   position: relative;
 }
 .ring-day:after {

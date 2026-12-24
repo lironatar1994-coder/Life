@@ -19,7 +19,8 @@ import {
   ChevronLeft,
   Star,
 } from 'lucide-react'
-import { PlanWorkshop, BoardLabel, PlanLink } from './Plans'
+import { PlanWorkshop, BoardLabel } from './Plans'
+import { FirstStart } from './Starters'
 import { ActivityPicker } from './ActivityPicker'
 import { Mission } from './Journey'
 import { enabled, activeBusy, lightDone } from './quests'
@@ -1464,20 +1465,7 @@ function Rows({
           )
         )}
       </table>
-      {!activities.length && !hasActive && (
-        <div className="empty empty-start">
-          <p>אחרי מה נעקוב היום?</p>
-          <PlanLink />
-          <button className="primary" onClick={() => open({ kind: 'activity' })}>
-            הוספת פעילות ראשונה
-          </button>
-          {!!user.activities.length && (
-            <button className="text-btn" onClick={() => open({ kind: 'manage' })}>
-              החזרה מהארכיון
-            </button>
-          )}
-        </div>
-      )}
+      <FirstStart empty={!activities.length && !hasActive} />
       {!activities.length && hasActive && (
         <div className="empty">
           {pendingOnly || (focus && !showAll)

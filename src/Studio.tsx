@@ -1,4 +1,3 @@
-import { PlanLink } from './Plans'
 import { useState, useRef } from 'react'
 import {
   ArrowDown,
@@ -14,6 +13,7 @@ import {
   SlidersHorizontal,
   ChartNoAxesColumn,
   ChevronLeft,
+  Layers3,
 } from 'lucide-react'
 import {
   blockOrders,
@@ -28,6 +28,10 @@ import { Dialog, Context, useLife } from './common'
 import { visualClasses } from './Preferences'
 import { Grid, Chart, MainTool } from './Tracker'
 import { tools } from './Tools'
+import { useTheme } from './Appearance'
+import { HorizonScene } from './HorizonScene'
+import { InkStroke } from './Living'
+import { LookGrid } from './Looks'
 
 const styles = [
   ['simple', 'פשוט', 'טבלה וסימונים בלבד', LayoutGrid],
@@ -36,25 +40,55 @@ const styles = [
   ['pro', 'מתקדם', 'מדידות, רצפים וגרף שבועי', ChartNoAxesColumn],
   ['custom', 'אישי', 'בחירת רכיבים ועריכת הסדר בעצמך', SlidersHorizontal],
 ] as const
-export function Styles({ first }: { first: boolean }) {
+// The first window of a new account. It says what the app is about, and lets it be made personal.
+export function Welcome() {
+  const { open } = useLife()
+  const { wallpaper } = useTheme()
+  return (
+    <Dialog title="הקצב שלי מתחיל כאן" close={() => open(null)}>
+      <div className="nw-welcome">
+        <div className="nw-welcome-scene" data-paper={wallpaper === 'none' || undefined}>
+          {wallpaper === 'none' ? (
+            <b aria-hidden="true">
+              אב
+              <InkStroke sample demo rate={0.6} />
+            </b>
+          ) : (
+            <HorizonScene rate={0.5} lights={3} studio />
+          )}
+        </div>
+        <p>כל מה שמסומן היום יופיע ראשון, בצבע.</p>
+        <h3>איך זה ייראה?</h3>
+        <LookGrid />
+        <button className="setting-line" onClick={() => open({ kind: 'plans' })}>
+          <i className="ve-symbol">
+            <Layers3 size={17} />
+          </i>
+          <span>בחירת תבנית מוכנה</span>
+          <ChevronLeft size={17} />
+        </button>
+        <button className="primary" onClick={() => open(null)}>
+          יאללה, ליום הראשון
+        </button>
+      </div>
+    </Dialog>
+  )
+}
+export function Styles() {
   const { user, open, act, busy, go, today } = useLife()
   async function apply(key: HomeStyle | 'original' | 'custom') {
     if (key === 'custom') return open({ kind: 'studio' })
     const prior = user.originalDesign?.prefs.start
     if (await act({ op: 'style', key }, 'הפריסה עודכנה')) {
-      go('track', key === 'original' && prior && prior !== 'last' ? prior : 'week', today)
+      const start = user.prefs?.classicView ? 'week' : 'day'
+      go('track', key === 'original' && prior && prior !== 'last' ? prior : start, today)
       open(null)
     }
   }
   return (
-    <Dialog title={first ? 'איך נוח לך לעקוב?' : 'סגנון שימוש'} close={() => open(null)}>
+    <Dialog title="סגנון שימוש" close={() => open(null)}>
       <div className="styles-list">
-        <p>
-          {first
-            ? 'אפשר לדלג ולבחור בהמשך דרך ההגדרות.'
-            : 'הפעילויות והיומן נשמרים. אפשר לחזור לפריסה המקורית.'}
-        </p>
-        {first && <PlanLink />}
+        <p>הפעילויות והיומן נשמרים. אפשר לחזור לפריסה המקורית.</p>
         {styles.map(([key, label, hint, Icon]) => (
           <button
             className="area-row"
@@ -77,11 +111,6 @@ export function Styles({ first }: { first: boolean }) {
           <button className="text-btn center" onClick={() => apply('original')} disabled={busy}>
             <Undo2 size={16} />
             שחזור הפריסה המקורית
-          </button>
-        )}
-        {first && (
-          <button className="text-btn center" onClick={() => open(null)}>
-            דילוג בינתיים
           </button>
         )}
       </div>
@@ -359,7 +388,7 @@ export function Studio() {
           </label>
         </div>
         <div className="studio-save">
-          <button className="primary" disabled={busy || !visible} onClick={save}>
+          <button className="primary" data-save disabled={busy || !visible} onClick={save}>
             <Check size={17} />
             שמירת הפריסה
           </button>
@@ -413,8 +442,8 @@ export function WatchInfo() {
               סיום ושמירה
             </button>
           )}
-          <button className="text-btn center" onClick={() => open({ kind: 'discard' })}>
-            ביטול המדידה
+          <button className="text-btn center nw-danger" onClick={() => open({ kind: 'discard' })}>
+            {timer.rest ? 'סיום ההפסקה בלי לשמור' : 'סיום בלי לשמור את הזמן'}
           </button>
         </div>
       ) : (

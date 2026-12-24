@@ -89,9 +89,13 @@ export function Measurements({ id, day }: { id: string; day: string }) {
       close={() => open(null)}
     >
       <div className="form">
-        <div className="measure-total">
-          סה״כ זמן שנשמר <strong dir="ltr">{clock(e.ms)}</strong>
-        </div>
+        {e.ms > 0 ? (
+          <div className="measure-total">
+            סה״כ זמן שנשמר <strong dir="ltr">{clock(e.ms)}</strong>
+          </div>
+        ) : (
+          <p className="nw-none">עדיין אין זמן שנמדד</p>
+        )}
         <div className="measure-list">
           {list.map((r, i) => (
             <button key={r.key} onClick={() => setEdit(r)} aria-label={'עריכת מדידה ' + (i + 1)}>

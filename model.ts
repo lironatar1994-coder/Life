@@ -42,6 +42,13 @@ export const colors = [
   'indigo',
   'sand',
 ] as const
+// A new activity gets the color that is used least, so the list stays easy to tell apart.
+export function freshColor(activities: Pick<Activity, 'color' | 'archived'>[]): Activity['color'] {
+  const active = activities.filter((a) => !a.archived)
+  const score = (c: Activity['color']) =>
+    2 * active.filter((a) => a.color === c).length + Number(active.at(-1)?.color === c)
+  return colors.slice(0, 7).reduce((best, c) => (score(c) < score(best) ? c : best))
+}
 export type Period = 'day' | 'week' | 'month'
 export type Tool =
   | 'timer'
@@ -674,7 +681,8 @@ export function currentDesign(user: Life): Design {
 }
 export const homeStyles = ['simple', 'everyday', 'measure', 'pro'] as const
 export type HomeStyle = (typeof homeStyles)[number]
-export function styledDesign(style: HomeStyle): Design {
+// Every style opens on today, where the completed work is. The classic interface keeps its week.
+export function styledDesign(style: HomeStyle, classic = false): Design {
   const simple = style === 'simple',
     daily = style === 'everyday',
     measure = style === 'measure'
@@ -691,7 +699,7 @@ export function styledDesign(style: HomeStyle): Design {
       watchCard: !simple,
       dayChart: !simple && !daily,
       density: 'compact',
-      start: 'week',
+      start: classic ? 'week' : 'day',
       watchSize: measure ? 'full' : daily ? 'compact' : 'auto',
       dockWatch: daily,
       hideChart: simple || daily,

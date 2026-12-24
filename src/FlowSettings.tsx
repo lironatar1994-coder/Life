@@ -15,7 +15,7 @@ import {
   Table2,
   Timer,
 } from 'lucide-react'
-import { looks, boardRows, timed } from '../model.ts'
+import { looks, boardRows, glowOn, timed } from '../model.ts'
 import { Dialog, CheckStroke, useLife, shortDuration } from './common'
 import { LayoutControls, useClockView } from './VisualSettings'
 import { TextOptions } from './Personalize'
@@ -28,6 +28,7 @@ import { achievements, tint } from './achievementData'
 import { feedback, prepareFeedback } from './feedback'
 import { dayProgress } from './horizon'
 import { colors } from './themeColors'
+import { didTitle } from './proud'
 
 const tabs = ['נוף', 'שורות', 'מדידה', 'ניווט']
 const levels = ['שקט', 'סימון', 'אור בנוף']
@@ -95,7 +96,7 @@ function LookTiles() {
   )
 }
 
-export function FlowSettings({ browse, initial = 0 }: { browse: () => void; initial?: number }) {
+export function FlowSettings({ browse, initial = 0 }: { browse?: () => void; initial?: number }) {
   const { user, open, stats, today, plan } = useLife()
   const [tab, select] = useState(initial)
   const p = user.prefs
@@ -118,7 +119,15 @@ export function FlowSettings({ browse, initial = 0 }: { browse: () => void; init
   const check = () => open({ kind: 'feedbackPreview' })
   const name = p?.quietMarks ? levels[0] : p?.plainArt ? levels[1] : levels[2]
   const title =
-    data.count === 1 ? 'השלמת פעילות אחת' : data.count ? 'השלמת ' + data.count + ' פעילויות' : 'היום שלך'
+    glowOn(p) && data.count
+      ? didTitle(data.count)
+      : data.count === 1
+        ? 'השלמת פעילות אחת'
+        : data.count
+          ? 'השלמת ' + data.count + ' פעילויות'
+          : glowOn(p)
+            ? 'היום שלי'
+            : 'היום שלך'
   const top = p?.topNavigation && !p.oneHand
   return (
     <div className="flow-editor customize" data-section={tab}>
@@ -225,10 +234,12 @@ export function FlowSettings({ browse, initial = 0 }: { browse: () => void; init
         הישגים ומשוב <small>{name}</small>
         <ChevronLeft size={15} />
       </button>
-      <button className="flow-next" onClick={browse}>
-        <Settings2 size={18} />
-        כל ההגדרות <ChevronLeft size={15} />
-      </button>
+      {browse && (
+        <button className="flow-next" onClick={browse}>
+          <Settings2 size={18} />
+          כל ההגדרות <ChevronLeft size={15} />
+        </button>
+      )}
     </div>
   )
 }
@@ -265,7 +276,7 @@ export function FeedbackPreview() {
             <InkStroke sample demo rate={active === 2 ? count / 6 : 0} />
           )}
           <strong>
-            השלמת <b key={step}>{count}</b> פעילויות
+            {glowOn(p) ? 'השלמתי' : 'השלמת'} <b key={step}>{count}</b> פעילויות
           </strong>
         </button>
         <button

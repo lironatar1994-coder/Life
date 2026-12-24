@@ -88,7 +88,7 @@ async function signUp({ page, click, field, modal, waitClose, wait }) {
   await field('username').fill('לירון')
   await field('password').fill('ui-test-only')
   await click('יצירת חשבון')
-  await click('דילוג בינתיים', modal)
+  await click('יאללה, ליום הראשון', modal)
   await waitClose()
   await wait('.kc-list')
   assert.equal(await page.locator('.kc-check.done').count(), 0)
@@ -131,14 +131,14 @@ async function cleanHome(t) {
   {
     const studio = async () => {
       await click('הגדרות')
-      await click('מראה ומסך הבית', modal)
-      await click('מראה וערכות נושא', modal)
+      await modal.getByRole('searchbox').fill('צבעים, טפטים ותאורה')
+      await click('צבעים, טפטים ותאורה', modal)
       await wait('.tone-demo')
     }
     const saved = () => wait('.theme-state[data-saving=false]')
     await wait('.hz.palette-marine .hz-scene[data-land="sea"]')
     await studio()
-    await click('אופק', modal)
+    await click('תאורה', modal)
     await click('שקיעה', modal)
     await wait('.tone-demo .hz-scene[data-phase="sunset"]')
     await click('לילה', modal)
@@ -149,10 +149,10 @@ async function cleanHome(t) {
     await wait('.tone-demo .hz-scene[data-land="bloom"]')
     await click('ללא טפט', modal)
     await saved()
-    await click('אופק', modal)
+    await click('תאורה', modal)
     await modal.getByRole('checkbox', { name: 'עיצוב אופק' }).click()
     await wait('.kc-shell:not(.hz)')
-    await click('ערכות נושא', modal)
+    await click('צבעים', modal)
     await click('פחם וקלמנטינה', modal)
     await saved()
     await click('סגירה', modal)
@@ -252,7 +252,7 @@ async function cleanHome(t) {
     await click('ללא טפט', modal)
     console.log('Live waves, motion controls, preview pause, narrow screen and persistence OK')
     await click('בהיר', modal)
-    await click('ערכות נושא', modal)
+    await click('צבעים', modal)
     await click('עוד צבעים וערכות קודמות')
     await click('סגול', modal)
     await wait('.palette-violet')
@@ -350,7 +350,8 @@ async function cleanHome(t) {
     assert.equal(await modal.locator('.choices').first().isVisible(), false)
     await click('כמות', modal)
     await field('goal').fill('4')
-    await click('סגירה', modal)
+    await click('סגירה', modal.first())
+    await click('יציאה בלי לשמור')
     await waitClose()
     await byName('קריאה').locator('.kc-name').click()
     assert.equal(await page.evaluate(() => document.activeElement.name), 'page')
@@ -360,7 +361,7 @@ async function cleanHome(t) {
     await click('מדידה נוספת · הליכה')
     await click('פתיחת המדידה', page.locator('.kc-timer'))
     await click('ביטול המדידה', modal)
-    await click('ביטול המדידה', modal)
+    await click('מחיקת המדידה', modal)
     await waitClose()
     await dimensions(390, 844)
     await click('הפעלת סטופר · תרגול שפה')
@@ -376,7 +377,7 @@ async function cleanHome(t) {
     await page.keyboard.press('Escape')
     await pickerClosed()
     await click('ביטול המדידה', modal)
-    await click('ביטול המדידה', modal)
+    await click('מחיקת המדידה', modal)
     await waitClose()
     await tray.waitFor({ state: 'detached' })
     const filter = button('סינון לפי פעילות')
@@ -428,7 +429,7 @@ async function cleanHome(t) {
     assert.equal(await modal.locator('.kc-fast .tick').count(), 4)
     await modal.locator('.kc-fast summary').click()
     await click('מראה ומסך הבית', modal)
-    await click('הממשק החדש והקלאסי', modal)
+    await click('הממשק שלי', modal)
     await modal.getByLabel('שורת הימים').click()
     await page.locator('.kc-strip').waitFor({ state: 'detached' })
     await page.reload()
@@ -732,7 +733,7 @@ async function account(t) {
   await click('שמירה והתחלה', modal)
   await waitClose()
   await click('ביטול המדידה')
-  await click('ביטול המדידה', modal)
+  await click('מחיקת המדידה', modal)
   await waitClose()
   await click('פירוט')
   await wait('.report-row')
@@ -880,6 +881,9 @@ async function account(t) {
   await click('הסיכום שלי')
   await wait('.review-metrics')
   await page.keyboard.press('Escape')
+  await modal.getByRole('heading', { name: 'תוספות אישיות' }).waitFor()
+  await click('סגירה', modal)
+  await waitClose()
   await click('סטטיסטיקה')
   await click('סיכום שבועי')
   await wait('.review-metrics')
@@ -910,6 +914,60 @@ async function account(t) {
   })
   assert.equal(scope, new URL('/', page.url()).href)
   console.log('in-app reminders, worker registration and dismissal OK')
+}
+// The windows of the current look: nothing typed is lost, back goes one step, a new account starts on today.
+async function windows({ page, button, click, modal, wait, waitClose, field, dimensions }) {
+  await wait('.glow .kc-list')
+  await dimensions(411, 914)
+  await click('הוספת פעילות')
+  await field('name').fill('מתיחות בבוקר')
+  await page.mouse.click(200, 6)
+  await click('המשך עריכה')
+  assert.equal(await field('name').inputValue(), 'מתיחות בבוקר')
+  await click('ימים קבועים', modal)
+  assert.equal(await modal.locator('.nw-days [aria-pressed=true]').count(), 1)
+  await click('סגירה', modal)
+  await click('שמירה', page.locator('.leave-prompt'))
+  await waitClose()
+  await page.locator('.kc-list').getByText('מתיחות בבוקר').waitFor()
+  await click('הגדרות')
+  await click('חשבון וגיבוי', modal)
+  await click('הפרופיל שלי', modal)
+  await field('display').fill('שם חדש')
+  await page.keyboard.press('Escape')
+  await click('שמירה', page.locator('.leave-prompt'))
+  await page.locator('.nw-fold-body').waitFor({ state: 'detached' })
+  await click('הפעילויות שלי', modal)
+  await click('שגרת היום', modal)
+  await modal.getByRole('heading', { name: 'שגרת היום' }).waitFor()
+  await page.keyboard.press('Escape')
+  await button('הפעילויות שלי', modal).and(page.locator('[aria-expanded=true]')).waitFor()
+  await modal.getByRole('searchbox').fill('טבעת התקדמות להיום')
+  await modal.getByRole('checkbox', { name: 'טבעת התקדמות להיום' }).click()
+  await modal.getByRole('checkbox', { name: 'טבעת התקדמות להיום', checked: true, disabled: false }).waitFor()
+  await click('סגירה', modal)
+  await waitClose()
+  await click('טבלה', page.locator('.kc-tabs'))
+  // The ring is drawn by a pseudo element, which is placed against its nearest positioned parent.
+  const ring = await page.locator('.kc-week-label .ring-day').evaluate((el) => ({
+    placed: getComputedStyle(el).position,
+    width: el.getBoundingClientRect().width,
+  }))
+  assert.equal(ring.placed, 'relative')
+  assert.ok(ring.width < 60)
+  await click('היום', page.locator('.kc-tabs'))
+  await click('כניסה / הרשמה')
+  await field('username').fill('חדש')
+  await field('password').fill('ui-test-only')
+  await click('טבלה ריקה', modal)
+  await click('יצירת חשבון')
+  await click('יאללה, ליום הראשון', modal)
+  await waitClose()
+  await click('הוספה · קריאה')
+  await page.locator('.kc-list').getByText('קריאה', { exact: true }).waitFor()
+  await page.reload()
+  await wait('main[data-view=today] .kc-list')
+  console.log('Typed text, one step back, in-place settings, ring, and a first day on Today OK')
 }
 async function classicMenu({ click, modal, waitClose }) {
   const name = 'תפריט הגדרות קלאסי'
@@ -1099,12 +1157,12 @@ async function routine(t) {
     'פתיחת חלונות מלמטה',
     'שמירה ליד המקלדת',
     'סגירה בהחלקה למטה',
-    'הגנה על שינויים שלא נשמרו',
     'שמירת מיקום הגלילה',
   ]) {
     await modal.getByRole('checkbox', { name, exact: true }).click()
     await modal.getByRole('checkbox', { name, checked: true, disabled: false }).waitFor()
   }
+  assert.ok(await modal.getByRole('checkbox', { name: 'הגנה על שינויים שלא נשמרו' }).isChecked())
   await click('סגירה', modal)
   await waitClose()
   await page.reload()
@@ -1124,7 +1182,7 @@ async function routine(t) {
   await page.mouse.down()
   await page.mouse.move(handle.x + handle.width / 2, handle.y + 94, { steps: 6 })
   await page.mouse.up()
-  await click('יציאה ללא שמירה')
+  await click('יציאה בלי לשמור')
   await waitClose()
   await click('הגדרות')
   await click('תצוגת הטבלה')
@@ -1170,7 +1228,10 @@ async function routine(t) {
 // node tests/ui.mjs routine    only the parts whose name contains the word
 const only = process.argv[2]
 const suite = [
-  ...[cleanHome, classicHome, account, routine].map((run) => ({ name: run.name, start: () => part(run) })),
+  ...[cleanHome, classicHome, account, routine, windows].map((run) => ({
+    name: run.name,
+    start: () => part(run),
+  })),
   ...[exerciseRepeats, exerciseHorizon, exerciseAchievements, exerciseFlow, exerciseMoments].map((run) => ({
     name: run.name,
     start: () => serve((url) => run(browser, url)),

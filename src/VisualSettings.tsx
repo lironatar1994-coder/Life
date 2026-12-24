@@ -19,7 +19,7 @@ import {
   Navigation,
   Hand,
 } from 'lucide-react'
-import { clock, defaultLayout, horizonOn, type Tracking } from '../model.ts'
+import { clock, defaultLayout, glowOn, horizonOn, type Tracking } from '../model.ts'
 import { Dialog, useLife } from './common'
 import { PrefSwitch } from './Preferences'
 import { useTheme } from './Appearance'
@@ -215,7 +215,7 @@ export function useClockView() {
 
   return { mode, countdown, layout, watch, pref }
 }
-export function LayoutControls({ part }: { part?: 'rows' | 'nav' | 'clock' }) {
+export function LayoutControls({ part, more = true }: { part?: 'rows' | 'nav' | 'clock'; more?: boolean }) {
   const { user, busy, act, open } = useLife()
   const p = user.prefs
   const { mode, countdown, layout, watch, pref } = useClockView()
@@ -293,11 +293,13 @@ export function LayoutControls({ part }: { part?: 'rows' | 'nav' | 'clock' }) {
           {mode === 'auto' && <small>גודל אוטומטי · מתרחב בזמן מדידה</small>}
           {mode === 'other' && <small>בחירת שעון קומפקטי או מלא תחליף את הכלי הראשי.</small>}
           {p?.bare && <small>בפריסה מינימליסטית השעון מוסתר.</small>}
-          <button className="ve-more" onClick={() => open({ kind: 'category', id: 'clock' })}>
-            <Timer size={18} />
-            כל הגדרות הזמן
-            <ChevronLeft size={16} />
-          </button>
+          {more && (
+            <button className="ve-more" onClick={() => open({ kind: 'category', id: 'clock' })}>
+              <Timer size={18} />
+              כל הגדרות הזמן
+              <ChevronLeft size={16} />
+            </button>
+          )}
         </>
       )}
     </>
@@ -375,8 +377,12 @@ export function VisualSettings({ initial = 'layout' }: { initial?: Tab }) {
             {wallpaper !== 'none' && <MotionChoice />}
             <div className="ve-list customize">
               {!horizonOn(p) && <PrefSwitch name="horizon" />}
-              <PrefSwitch name="plainFlow" />
-              <PrefSwitch name="plainHub" />
+              {!glowOn(p) && (
+                <>
+                  <PrefSwitch name="plainFlow" />
+                  <PrefSwitch name="plainHub" />
+                </>
+              )}
               <PrefSwitch name="plainColors" />
               <PrefSwitch name="plainRing" />
               <PrefSwitch name="plainBooks" />
