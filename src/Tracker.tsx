@@ -29,7 +29,8 @@ import { runTap, Shortcuts } from './Shortcuts'
 import { useDropdown } from './Dropdown'
 import { Quick, DailyTool } from './Daily'
 import { EntryPlace, proudDay } from './TodayGlow'
-import { hourOf } from './proud'
+import { Stamp } from './Glow'
+import { hourOf, milestone } from './proud'
 import { Focus } from 'lucide-react'
 import { quickAction } from './Instant'
 import { createContext, useContext, Fragment, useState, useRef, useEffect, useMemo } from 'react'
@@ -765,6 +766,10 @@ function ActivityName({
           ? ''
           : [text, context].filter(Boolean).join(' · ')
       : text
+  const round = useMemo(
+    () => (toggle && e.done ? milestone(user, a.id, k) : 0),
+    [!!toggle, e.done, user.log, a.id, k],
+  )
   // A finished row says when it was done: a small, true detail of the day.
   const shownLine = toggle && e.done && e.at ? ['ב־' + hourOf(e.at), line].filter(Boolean).join(' · ') : line
   const inline =
@@ -814,7 +819,10 @@ function ActivityName({
       >
         {(!simple || user.prefs?.showActivityIcons) && <Badge item={a} />}
         <span className={simple ? 'kc-label' : 'activity-text'}>
-          <strong>{a.name}</strong>
+          <strong>
+            {a.name}
+            {round > 0 && <Stamp n={round} />}
+          </strong>
           {score && !active && (
             <small className="flex-goal" title="ימי פעילות השבוע">
               <bdi dir="ltr">

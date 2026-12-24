@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { mutate } from '../server/actions.mjs'
 import { fresh, keyOf, addDays, statsFor, glowOn, saveEntry } from '../model.ts'
-import { dayWins, lastGoodDay, rangeText, spoken } from '../src/proud.ts'
+import { dayWins, lastGoodDay, milestone, rangeText, spoken } from '../src/proud.ts'
 
 const noon = new Date(2026, 11, 25, 12, 30).getTime()
 const today = keyOf(new Date(noon))
@@ -70,4 +70,14 @@ test('time and dates are written the way they are said', () => {
   ])
   assert.equal(rangeText('2026-12-20', '2026-12-25', today), '20–25 בדצמבר')
   assert.equal(rangeText('2025-12-28', '2026-01-03', '2027-01-01'), '28 בדצמבר – 3 בינואר 2026')
+})
+
+test('a round number shows on the day it was reached, whatever was missed in between', () => {
+  const user = fresh('בדיקה', today)
+  const { id } = user.activities[0]
+  for (let i = 0; i < 12; i++) saveEntry(user, id, addDays(today, -2 * i), { done: true })
+  const tenth = addDays(today, -4)
+  assert.equal(milestone(user, id, tenth), 10)
+  assert.equal(milestone(user, id, today), 0)
+  assert.equal(milestone(user, id, addDays(tenth, 1)), 0)
 })

@@ -91,6 +91,14 @@ export function lastGoodDay(user: Life, stats: Stats, day: string, within = 14) 
     if (count) return { day: k, count, ago: i }
   }
 }
-export function totalDone(user: Life, id: string) {
-  return Object.values(user.log).filter((entries) => entries[id]?.done).length
+// Days on which an activity was completed, up to a given day. A total like this only grows.
+export function totalDone(user: Life, id: string, through = '9999-12-31') {
+  return Object.entries(user.log).filter(([day, entries]) => day <= through && entries[id]?.done).length
+}
+const rounds = [10, 25, 50, 100, 200, 365, 500, 1000]
+// The day an activity reaches a round number, and only that day.
+export function milestone(user: Life, id: string, day: string) {
+  if (!user.log[day]?.[id]?.done) return 0
+  const total = totalDone(user, id, day)
+  return rounds.includes(total) ? total : 0
 }
