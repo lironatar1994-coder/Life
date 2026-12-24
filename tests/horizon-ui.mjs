@@ -54,7 +54,7 @@ export async function exerciseHorizon(browser, url) {
   }
   const homeSettings = async () => {
     await click('הגדרות')
-    await click('מראה ומסך הבית', modal)
+    await click('המראה שלי', modal)
   }
   const close = async () => {
     await click('סגירה', modal)
@@ -75,9 +75,10 @@ export async function exerciseHorizon(browser, url) {
   }
   const enable = async () => {
     await homeSettings()
-    await modal.getByText('התאמה אישית של אופק').click()
+    await modal.getByText('עוד אפשרויות', { exact: true }).click()
     await feature('הדגשת הפעולה הבאה')
     await feature('עדכון עמוד והערה אחרי קריאה או לימוד')
+    await click('הישגים ומשוב', modal)
     await click('מעקב וסטטיסטיקה', modal)
     await feature('המלצה שבועית אישית')
     await feature('הצעת שגרה לפי הפעילות שלי')
@@ -296,7 +297,7 @@ export async function exerciseHorizon(browser, url) {
   await close()
   await tab('היום')
   await homeSettings()
-  await click('מראה וערכות נושא', modal)
+  await click('צבעים, טפטים ותאורה', modal)
   await click('טפטים', modal)
   const saved = () => wait('.theme-state[data-saving=false]')
   await click('עצירת התנועה במראות', modal)
@@ -316,7 +317,7 @@ export async function exerciseHorizon(browser, url) {
     await wait('.tone-demo .hz-scene[data-land=' + id + ']')
     await saved()
   }
-  await click('אופק', modal)
+  await click('תאורה', modal)
   await click('רקע תחתון', modal)
   await wait('.page-wall .wall-sea')
   await click('נוף התקדמות', modal)

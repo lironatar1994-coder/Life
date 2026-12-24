@@ -1,1 +1,1805 @@
-/* The proud layer: windows. Tokens and shared pieces are in glow.css. */
+/* The proud layer: windows. Tokens and shared pieces are in glow.css.
+   :not(#_) lifts a rule above the older, more specific window styles without !important. */
+
+/* 1. One shell for every window ------------------------------------------------------------ */
+.glow dialog:not(.leave-prompt, #_) {
+  --sheet-x: 24px;
+  border-radius: var(--round-l);
+  overflow-x: hidden;
+  scroll-padding-block: 74px 90px;
+  background: var(--sheet);
+  color: var(--tone-title);
+}
+.glow {
+  --sheet: var(--tone-paper);
+  --field: color-mix(in srgb, var(--tone-button) 5%, var(--tone-paper));
+  --field-line: color-mix(in srgb, var(--tone-sub) 26%, transparent);
+  --quiet-text: #56647c;
+}
+.night .glow {
+  --sheet: color-mix(in srgb, var(--tone-paper) 94%, #fff);
+  --field: color-mix(in srgb, #fff 7%, var(--sheet));
+  --quiet-text: #a9b5cc;
+}
+.glow dialog:not(:has(.daily-wins, .post-content), .leave-prompt, #_) > .dialog-box {
+  background: none;
+  padding: 0 var(--sheet-x) calc(20px + env(safe-area-inset-bottom));
+}
+.glow dialog:not(:has(.daily-wins, .post-content), .leave-prompt, #_) > .dialog-box > .dialog-head {
+  position: sticky;
+  top: 0;
+  z-index: 7;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 66px;
+  margin: 0 calc(-1 * var(--sheet-x)) 14px;
+  padding: 11px var(--sheet-x);
+  background: var(--sheet);
+  border-bottom: 1px solid var(--line);
+  user-select: none;
+}
+.glow dialog:not(:has(.daily-wins, .post-content), #_) .dialog-head h2 {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: calc(21px * var(--scale, 1));
+  font-weight: 680;
+  line-height: 1.25;
+  letter-spacing: -0.3px;
+}
+.glow dialog:not(:has(.daily-wins, .post-content), #_) .dialog-head button.icon {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--tone-button) 8%, var(--sheet));
+  color: var(--tone-title);
+}
+.glow dialog:not(#_) .dialog-head button.return-btn {
+  order: -1;
+  margin-inline-start: -6px;
+}
+.glow dialog:not(#_)::backdrop {
+  background: #0c1a3373;
+  backdrop-filter: blur(3px);
+}
+.night .glow dialog:not(#_)::backdrop {
+  background: #03070fb8;
+}
+.night .glow dialog:not(#_) {
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, #fff 14%, transparent),
+    0 -18px 60px #000a;
+}
+@media (min-width: 701px) {
+  /* The settings keep one height, so opening a row never moves the window. */
+  .glow dialog:not(#_):has(.nw-hub) {
+    height: min(88dvh, 860px);
+  }
+  .glow dialog:not(.leave-prompt, #_) {
+    width: min(480px, 94vw);
+    max-height: min(88dvh, 860px);
+  }
+  .glow dialog:not(#_):has(.theme-studio, .studio) {
+    width: min(780px, 95vw);
+  }
+  .glow dialog:not(#_):has(.plan-gallery) {
+    width: min(680px, 95vw);
+  }
+}
+@media (max-width: 700px) {
+  .glow.mobile-sheets dialog:not(.leave-prompt, #_) {
+    --sheet-x: 18px;
+    width: 100%;
+    max-width: 540px;
+    border-radius: var(--round-l) var(--round-l) 0 0;
+  }
+  .glow.mobile-sheets dialog.typing:not(.leave-prompt, #_) {
+    bottom: var(--keyboard, 0px);
+    max-height: min(93dvh, var(--usable, 100dvh));
+  }
+  .glow.mobile-sheets
+    dialog:not(:has(.daily-wins, .post-content), .leave-prompt, #_)
+    > .dialog-box
+    > .dialog-head {
+    padding-top: 16px;
+    touch-action: none;
+  }
+  .glow.mobile-sheets dialog:not(.leave-prompt, #_) > .dialog-box > .dialog-head::before {
+    content: '';
+    position: absolute;
+    inset: 7px 0 auto;
+    margin: auto;
+    width: 40px;
+    height: 4px;
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--tone-sub) 42%, transparent);
+  }
+  .glow dialog[data-pulled]:not(#_) {
+    animation: none;
+    transition: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .glow:not(.motion-reduce) dialog:not(#_)[open] {
+    animation: window-in 0.22s var(--glide) both;
+    transition: translate 0.2s var(--glide);
+  }
+  .glow:not(.motion-reduce) dialog:not(#_)[open]::backdrop {
+    animation: shade-in 0.22s ease-out both;
+  }
+  @media (max-width: 700px) {
+    .glow.mobile-sheets:not(.motion-reduce) dialog:not(#_)[open] {
+      animation-name: sheet-in;
+      animation-duration: 0.26s;
+    }
+  }
+}
+@keyframes window-in {
+  from {
+    opacity: 0;
+    scale: 0.98;
+  }
+}
+@keyframes sheet-in {
+  from {
+    opacity: 0.4;
+    transform: translateY(28px);
+  }
+}
+@keyframes shade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The question before leaving */
+.leave-prompt .form {
+  gap: 10px;
+}
+.leave-prompt h2 {
+  font-size: calc(20px * var(--scale, 1));
+  margin-bottom: 8px;
+  text-align: center;
+}
+.leave-prompt button {
+  min-height: 50px;
+  width: 100%;
+}
+.glow .leave-prompt:not(#_) {
+  border-radius: var(--round-l);
+  width: min(380px, 92vw);
+  background: var(--sheet);
+}
+.glow .leave-prompt:not(#_) .dialog-box {
+  background: none;
+  padding: 24px 22px calc(16px + env(safe-area-inset-bottom));
+}
+@media (max-width: 700px) {
+  .mobile-sheets .leave-prompt:not(#_) {
+    position: fixed;
+    inset: auto 0 0;
+    margin: 0 auto;
+    width: 100%;
+    max-width: 540px;
+    border-radius: 24px 24px 0 0;
+  }
+}
+
+/* 2. Controls ------------------------------------------------------------------------------ */
+.glow dialog:not(#_) :is(input:not([type='checkbox'], [type='radio'], [type='range']), select, textarea),
+.nw-door-sheet :is(input:not([type='checkbox']), select) {
+  min-height: 48px;
+  border-radius: var(--round-s, 12px);
+  border: 1px solid var(--field-line, #56647c42);
+  background-color: var(--field, #fff);
+  color: var(--tone-title);
+  font-size: max(16px, calc(16px * var(--scale, 1)));
+  font-weight: 460;
+}
+.glow dialog:not(#_) :is(input:not([type='checkbox']), select, textarea):focus,
+.nw-door-sheet :is(input, select):focus {
+  outline: 2px solid var(--tone-action);
+  outline-offset: 0;
+  border-color: transparent;
+  box-shadow: none;
+}
+.glow dialog:not(#_) [aria-invalid='true'],
+.nw-door-sheet [aria-invalid='true'] {
+  border-color: var(--danger);
+}
+.glow :is(input, textarea)::placeholder {
+  color: var(--quiet-text);
+  opacity: 1;
+}
+.glow dialog:not(#_) select {
+  appearance: none;
+  padding-inline-end: 34px;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--tone-sub) 50%),
+    linear-gradient(135deg, var(--tone-sub) 50%, transparent 50%);
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+  background-position:
+    left 14px center,
+    left 19px center;
+}
+.glow dialog:not(#_) label.tick {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 50px;
+  color: var(--tone-title);
+  font-size: calc(16px * var(--scale, 1));
+  font-weight: 500;
+  line-height: 1.3;
+}
+.glow dialog:not(#_) label.tick > input[type='checkbox'] {
+  order: 9;
+  margin-inline-start: auto;
+}
+.glow dialog:not(#_) .tick > input[type='checkbox'] {
+  appearance: none;
+  flex: none;
+  display: block;
+  width: 46px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 28px;
+  background: color-mix(in srgb, var(--tone-sub) 58%, var(--sheet));
+  position: relative;
+}
+.glow dialog:not(#_) .tick > input[type='checkbox']::before {
+  content: '';
+  position: absolute;
+  inset-block-start: 4px;
+  inset-inline-start: 4px;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px #0003;
+}
+.glow dialog:not(#_) .tick > input[type='checkbox']::after {
+  content: none;
+}
+.glow dialog:not(#_) .tick > input[type='checkbox']:checked {
+  background: var(--tone-button);
+}
+.glow dialog:not(#_) .tick > input[type='checkbox']:checked::before {
+  translate: -18px;
+  background: var(--tone-on);
+}
+.glow dialog:not(#_) .tick > input[type='checkbox']:disabled {
+  opacity: 0.55;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .glow:not(.motion-reduce) dialog .tick > input[type='checkbox']:not(#_),
+  .glow:not(.motion-reduce) dialog .tick > input[type='checkbox']:not(#_)::before {
+    transition:
+      background-color 0.18s,
+      translate 0.24s var(--spring);
+  }
+}
+.glow dialog:not(#_) .segments,
+.glow dialog:not(#_) .look-sizes,
+.glow dialog:not(#_) .tone-tabs {
+  display: flex;
+  gap: 3px;
+  padding: 4px;
+  min-height: 52px;
+  border: 0;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--tone-button) 7%, var(--sheet));
+}
+.night .glow dialog:not(#_) :is(.segments, .look-sizes, .tone-tabs) {
+  background: color-mix(in srgb, #fff 7%, var(--sheet));
+}
+.glow dialog:not(#_) :is(.segments, .look-sizes, .tone-tabs) button {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 44px;
+  padding: 4px 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border: 0;
+  border-radius: 11px;
+  background: none;
+  box-shadow: none;
+  color: var(--quiet-text);
+  font-size: calc(15px * var(--scale, 1));
+  font-weight: 560;
+  line-height: 1.15;
+}
+.glow dialog:not(#_) .tone-tabs button::after {
+  content: none;
+}
+.glow dialog:not(#_) :is(.segments, .look-sizes, .tone-tabs) button[aria-pressed='true'] {
+  background: #fff;
+  color: var(--tone-button);
+  font-weight: 660;
+  box-shadow:
+    0 1px 2px #12294a1a,
+    0 3px 10px #12294a14;
+}
+.night .glow dialog:not(#_) :is(.segments, .look-sizes, .tone-tabs) button[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--tone-action) 24%, var(--sheet));
+  color: var(--tone-title);
+}
+.glow dialog:not(#_) .form > :is(label:not(.tick), .method > span) {
+  color: var(--tone-title);
+}
+.glow dialog:not(#_) .form label:not(.tick),
+.nw-group > :is(label, span:first-child),
+.glow dialog:not(#_) .method > span {
+  font-size: calc(15.5px * var(--scale, 1));
+  font-weight: 620;
+  color: var(--tone-title);
+}
+.glow dialog:not(#_) :is(small, .form > p) {
+  color: var(--quiet-text);
+}
+.glow dialog:not(#_) .form small {
+  font-size: calc(14px * var(--scale, 1));
+  line-height: 1.45;
+  font-weight: 450;
+}
+.glow dialog:not(#_) :is(.primary, .secondary):not(.icon) {
+  min-height: 50px;
+  border-radius: 14px;
+  font-size: calc(17px * var(--scale, 1));
+  font-weight: 640;
+}
+.glow dialog:not(#_) .secondary:not(.icon) {
+  background: color-mix(in srgb, var(--tone-button) 9%, var(--sheet));
+  color: var(--tone-title);
+  border: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.glow dialog:not(#_) .text-btn {
+  min-height: 44px;
+  border-radius: 10px;
+}
+.nw-danger:not(#_),
+.glow dialog:not(#_) .nw-danger {
+  color: var(--danger);
+}
+:root {
+  --danger: #b3324f;
+}
+:root.night {
+  --danger: #ff9db1;
+}
+/* An error is a full row, always in view. */
+.nw-error:not(#_),
+.glow dialog:not(#_) > .dialog-box > .error {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 48px;
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--danger) 11%, var(--tone-paper, var(--paper, #fff)));
+  color: var(--danger);
+  font-size: calc(15px * var(--scale, 1));
+  font-weight: 560;
+  line-height: 1.35;
+  text-align: start;
+}
+.nw-error svg {
+  flex: none;
+}
+.glow dialog:not(#_) > .dialog-box > .error {
+  position: sticky;
+  bottom: 10px;
+  z-index: 5;
+  margin-top: 14px;
+}
+.glow dialog:not(#_) .dialog-box:has(.in-place > .error) > .error {
+  display: none;
+}
+/* The button stays above the keyboard. */
+.nw-save {
+  display: grid;
+  gap: 8px;
+}
+.glow dialog:not(#_) .nw-save,
+.glow dialog:not(#_) .form > .primary:not([type='button'], :has(~ .primary)):last-of-type {
+  position: sticky;
+  bottom: 0;
+  z-index: 4;
+}
+.glow dialog:not(#_) .nw-save {
+  margin: 0 calc(-1 * var(--sheet-x)) calc(-20px - env(safe-area-inset-bottom));
+  padding: 10px var(--sheet-x) calc(14px + env(safe-area-inset-bottom));
+  background: linear-gradient(transparent, var(--sheet) 12px);
+}
+.glow dialog:not(#_) .nw-save .save {
+  width: 100%;
+  margin: 0;
+}
+/* One kind of disclosure */
+.glow dialog:not(#_) details > summary::before {
+  content: none;
+}
+.glow
+  dialog:not(#_)
+  :is(
+    details.adv,
+    details.reset-menu,
+    .clock-controls,
+    details.kc-more,
+    details.kc-fast,
+    .flow-trial details,
+    .moment-options details
+  ) {
+  border: 0;
+  background: none;
+  padding: 0;
+  margin: 0;
+}
+.glow dialog:not(#_) details > summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 50px;
+  padding: 0;
+  color: var(--tone-title);
+  font-size: calc(16px * var(--scale, 1));
+  font-weight: 560;
+  cursor: pointer;
+}
+.glow dialog:not(#_) details > summary::-webkit-details-marker {
+  display: none;
+}
+.glow dialog:not(#_) details > summary > svg {
+  display: none;
+}
+.glow dialog:not(#_) details > summary::after {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin: 0 5px 4px 6px;
+  border: solid var(--tone-sub);
+  border-width: 0 2px 2px 0;
+  background: none;
+  transform: rotate(45deg);
+}
+.glow dialog:not(#_) details[open] > summary::after {
+  transform: rotate(225deg);
+  margin-bottom: -4px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .glow:not(.motion-reduce) dialog details > summary:not(#_)::after {
+    transition: transform 0.18s;
+  }
+  .glow:not(.motion-reduce) .nw-map svg:last-child {
+    transition: rotate 0.18s;
+  }
+}
+.glow dialog:not(#_) .dialog-box .choice-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 54px;
+  font-size: calc(16px * var(--scale, 1));
+  font-weight: 500;
+  color: var(--tone-title);
+}
+.glow dialog:not(#_) .dialog-box .choice-line select {
+  width: auto;
+  max-width: 58%;
+  min-height: 44px;
+}
+/* Rows that lead somewhere */
+.glow dialog:not(#_) .setting-line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 54px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--tone-title);
+  font-size: calc(16px * var(--scale, 1));
+  font-weight: 540;
+  text-align: start;
+}
+.glow dialog:not(#_) .setting-line > span {
+  flex: 1;
+  min-width: 0;
+}
+.glow dialog:not(#_) .setting-line > small {
+  max-width: 45%;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: calc(14px * var(--scale, 1));
+}
+.glow dialog:not(#_) .setting-line > svg {
+  flex: none;
+  color: var(--tone-sub);
+}
+.glow dialog:not(#_) .ve-symbol {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--tone-button) 9%, var(--sheet));
+  color: var(--tone-button);
+}
+
+/* 3. Add and edit an activity -------------------------------------------------------------- */
+.glow dialog:not(#_) .nw-activity {
+  gap: 20px;
+}
+.appearance .nw-preview:not(#_) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 66px;
+  padding: 10px 14px;
+  border-radius: var(--round-m, 18px);
+  text-align: start;
+  color: var(--tone-title);
+  background: color-mix(in srgb, var(--tone-sub) 6%, var(--sheet));
+}
+.appearance .nw-preview[data-done]:not(#_) {
+  background: linear-gradient(to left, var(--c-wash), color-mix(in srgb, var(--c-wash) 45%, var(--sheet)));
+}
+.nw-preview > span {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 1px;
+}
+.nw-preview b {
+  font-size: calc(17px * var(--scale, 1));
+  font-weight: 660;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.glow dialog:not(#_) .nw-preview small {
+  color: var(--c-ink);
+  font-weight: 560;
+}
+.nw-preview > i:last-child:not(.disc) {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  color: var(--c);
+  background: color-mix(in srgb, var(--c) 13%, var(--sheet));
+}
+.nw-preview .disc[data-part] {
+  border: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .glow:not(.motion-reduce) .nw-preview[data-done] .disc {
+    animation: nw-pop 0.32s var(--spring);
+  }
+  .glow:not(.motion-reduce) .nw-days button,
+  .glow:not(.motion-reduce) .nw-colors i {
+    transition:
+      background-color 0.16s,
+      scale 0.24s var(--spring);
+  }
+}
+@keyframes nw-pop {
+  from {
+    scale: 0.7;
+  }
+}
+.nw-group {
+  display: grid;
+  gap: 9px;
+  min-width: 0;
+}
+.nw-name {
+  position: relative;
+  display: block;
+}
+.nw-name > button {
+  position: absolute;
+  inset-block: 4px;
+  inset-inline-start: 4px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding-inline: 2px 6px;
+  border-radius: 10px;
+  color: var(--tone-sub);
+}
+.nw-name .badge {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+}
+.glow dialog:not(#_) .nw-name input {
+  min-height: 54px;
+  padding-inline-start: 72px;
+  font-size: max(17px, calc(17px * var(--scale, 1)));
+  font-weight: 560;
+}
+.nw-name > button[aria-expanded='true'] > svg {
+  rotate: 180deg;
+}
+.nw-icons {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+  gap: 6px;
+  padding: 10px;
+  border-radius: var(--round-m, 18px);
+  background: var(--field);
+}
+.nw-icons button {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  min-height: 44px;
+  border-radius: 13px;
+  color: var(--tone-sub);
+}
+.nw-icons button[aria-pressed='true'] {
+  background: var(--c);
+  color: var(--on-tint);
+}
+.nw-colors {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  margin-inline: -6px;
+}
+.nw-colors button {
+  display: grid;
+  place-items: center;
+  height: 46px;
+  border-radius: 14px;
+}
+.nw-colors i {
+  display: grid;
+  place-items: center;
+  width: min(32px, 80%);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--c);
+  color: var(--on-tint);
+}
+.nw-colors button[aria-pressed='true'] i {
+  box-shadow:
+    0 0 0 3px var(--sheet),
+    0 0 0 5px var(--c);
+}
+.nw-colors .nw-more-colors i {
+  background: color-mix(in srgb, var(--tone-sub) 12%, var(--sheet));
+  color: var(--tone-sub);
+}
+.nw-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  justify-items: center;
+  gap: 4px;
+}
+.nw-days button {
+  width: 100%;
+  max-width: 46px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--tone-sub) 13%, var(--sheet));
+  color: var(--quiet-text);
+  font-size: calc(16px * var(--scale, 1));
+  font-weight: 600;
+}
+.nw-days button[aria-pressed='true'] {
+  background: var(--c);
+  color: var(--on-tint);
+}
+.glow dialog:not(#_) .nw-line {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+.glow dialog:not(#_) .nw-line select {
+  width: 88px;
+}
+.nw-activity .method {
+  display: grid;
+  gap: 9px;
+  margin: 0;
+  padding: 0;
+}
+.nw-activity .session-hint:not(#_) {
+  margin: 0;
+  color: var(--c-ink);
+}
+.nw-quiet {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  border-top: 1px solid var(--line);
+  padding-top: 6px;
+}
+.nw-quiet .text-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: calc(15px * var(--scale, 1));
+}
+.glow dialog:not(#_) .plan-link {
+  margin: 0;
+  min-height: 50px;
+}
+@media (max-width: 359px) {
+  .glow dialog:not(#_) .nw-plan {
+    flex-wrap: wrap;
+  }
+  .glow dialog:not(#_) .nw-plan button {
+    flex-basis: 40%;
+  }
+}
+
+/* 4. Account: sign in, register and the pages before it ------------------------------------ */
+.nw-auth .password .icon:not(#_) {
+  width: 44px;
+  height: 44px;
+  inset-block: 0;
+  margin-block: auto;
+}
+.nw-auth .text-btn:not(#_) {
+  min-height: 44px;
+}
+.nw-auth .primary:not(#_) {
+  min-height: 52px;
+  font-size: calc(17.5px * var(--scale, 1));
+  border-radius: 14px;
+}
+.nw-auth label small {
+  font-weight: 450;
+  color: var(--quiet-text, #56647c);
+}
+.nw-aside {
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+.nw-aside > button {
+  width: 100%;
+  justify-content: center;
+}
+.nw-templates {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.nw-templates legend {
+  padding: 0 0 8px;
+  font-size: calc(15.5px * var(--scale, 1));
+  font-weight: 620;
+}
+.nw-templates > div:first-of-type {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+}
+.nw-template {
+  display: grid;
+  gap: 7px;
+  align-content: start;
+  padding: 4px 4px 9px;
+  border-radius: 16px;
+  font-size: calc(14px * var(--scale, 1));
+  font-weight: 600;
+  line-height: 1.2;
+  box-shadow: 0 0 0 1px var(--field-line, #56647c42);
+}
+.nw-template[aria-pressed='true'] {
+  color: var(--tone-button, var(--brand));
+  box-shadow: 0 0 0 2.5px var(--tone-button, var(--brand));
+}
+.nw-template > span {
+  position: relative;
+  display: block;
+  height: 62px;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.nw-template > span > i {
+  position: absolute;
+  top: 6px;
+  inset-inline-start: 6px;
+  display: grid;
+  place-items: center;
+  width: 23px;
+  height: 23px;
+  border-radius: 50%;
+  background: #fff;
+  color: #075a9d;
+}
+.nw-template-lines {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.nw-template-lines button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 4px 13px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--tone-button, var(--brand)) 8%, var(--tone-paper, #fff));
+  font-size: calc(14.5px * var(--scale, 1));
+  font-weight: 560;
+}
+.nw-template-lines button[aria-pressed='true'] {
+  background: var(--tone-button, var(--brand));
+  color: var(--tone-on, #fff);
+}
+.nw-template-lines [data-more] {
+  background: none;
+  margin-inline-start: auto;
+  padding-inline: 4px;
+  color: var(--tone-button, var(--brand));
+}
+.nw-template-lines [aria-expanded='true'] svg {
+  rotate: 180deg;
+}
+
+.nw-door {
+  --paper: var(--tone-paper);
+  --ink: var(--tone-title);
+  --muted: var(--tone-sub);
+  --brand: var(--tone-button);
+  --deep: var(--tone-emphasis);
+  --wash: var(--tone-wash);
+  --line: color-mix(in srgb, var(--tone-sub) 18%, transparent);
+  --field: color-mix(in srgb, var(--tone-button) 5%, var(--tone-paper));
+  --field-line: color-mix(in srgb, var(--tone-sub) 28%, transparent);
+  --quiet-text: var(--tone-sub);
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: var(--tone-paper);
+  color: var(--tone-title);
+}
+.nw-door-scene {
+  position: relative;
+  width: 100%;
+  height: 224px;
+  flex: none;
+  overflow: hidden;
+}
+.nw-door[data-kind='signin'] .nw-door-scene {
+  height: clamp(210px, 34dvh, 330px);
+}
+.nw-door-scene[data-paper] {
+  background: var(--tone-wash);
+}
+.nw-door-scene .hz-scene {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+}
+.nw-door-scene::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent 62%, var(--tone-paper));
+}
+.nw-door-scene .brand {
+  position: absolute;
+  z-index: 2;
+  inset: 22px 0 auto;
+  margin: auto;
+  width: max-content;
+  height: max-content;
+  padding: 9px 18px 9px 14px;
+  border-radius: 24px;
+  background: color-mix(in srgb, var(--tone-paper) 88%, transparent);
+  color: var(--tone-title);
+  font-size: 25px;
+}
+.nw-door-rows {
+  width: min(560px, 100% - 36px);
+  padding-top: 22px;
+  display: grid;
+  gap: 12px;
+}
+.nw-door-rows i {
+  height: 60px;
+  border-radius: 18px;
+  background:
+    radial-gradient(
+      circle at calc(100% - 32px) 50%,
+      color-mix(in srgb, var(--tone-button) 22%, var(--tone-paper)) 13px,
+      transparent 14px
+    ),
+    linear-gradient(color-mix(in srgb, var(--tone-sub) 20%, var(--tone-paper)) 0 0) calc(100% - 62px) 50% /
+      calc(var(--w) - 40px) 11px no-repeat,
+    color-mix(in srgb, var(--tone-button) 5%, var(--tone-paper));
+}
+.nw-door-rows p {
+  text-align: center;
+  color: var(--tone-sub);
+  font-size: 16px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .nw-door-rows i {
+    animation: nw-breathe 1.5s calc(var(--i) * 0.11s) ease-in-out infinite alternate;
+  }
+}
+@keyframes nw-breathe {
+  to {
+    opacity: 0.5;
+  }
+}
+.nw-door-card {
+  width: min(420px, 100% - 44px);
+  padding-top: 30px;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  text-align: center;
+}
+.nw-door-card h2 {
+  font-size: 23px;
+  font-weight: 680;
+}
+.nw-door-card p {
+  color: var(--tone-sub);
+  line-height: 1.5;
+}
+.nw-door-card > svg {
+  color: var(--tone-button);
+}
+.nw-door-card .primary {
+  min-height: 50px;
+  margin-top: 12px;
+  padding-inline: 26px;
+  border-radius: 14px;
+}
+.nw-door-sheet {
+  position: relative;
+  z-index: 3;
+  width: min(460px, 100%);
+  margin-top: -46px;
+  padding: 24px 22px 40px;
+  border-radius: 26px 26px 0 0;
+  background: var(--tone-paper);
+}
+.nw-door-line {
+  margin-bottom: 14px;
+  color: var(--tone-sub);
+  font-size: 16.5px;
+}
+.nw-door-sheet .signin:not(#_) {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+}
+.nw-door-sheet .signin h2 {
+  font-size: 25px;
+  font-weight: 700;
+  margin-bottom: 16px;
+}
+.nw-door .primary {
+  background: var(--tone-button);
+  color: var(--tone-on);
+}
+.nw-door .secondary {
+  background: color-mix(in srgb, var(--tone-button) 9%, var(--tone-paper));
+  color: var(--tone-title);
+  border: 0;
+  min-height: 50px;
+  border-radius: 14px;
+}
+
+/* 5. Welcome, looks and the first activities ----------------------------------------------- */
+.nw-looks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.appearance .nw-looks:not(#_) > button {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  padding: 3px 3px 8px;
+  border-radius: 16px;
+  background: var(--tone-paper);
+  color: var(--tone-title);
+  font-size: calc(14.5px * var(--scale, 1));
+  font-weight: 600;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--tone-sub) 24%, transparent);
+}
+.appearance .nw-looks:not(#_) > button[aria-pressed='true'] {
+  box-shadow: 0 0 0 2.5px var(--tone-button);
+}
+.nw-looks > button > span {
+  display: block;
+  position: relative;
+  height: 66px;
+  overflow: hidden;
+  border-radius: 13px;
+}
+.nw-looks .hz-scene:not(#_) {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+}
+.nw-looks .hz-scene:not(#_)::after {
+  background: none;
+}
+.nw-looks > button > span > b {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  background: var(--tone-wash);
+  font:
+    600 22px/1.1 'Frank Ruhl Libre Variable',
+    serif;
+}
+.nw-looks > button > span > b .hz-ink {
+  position: static;
+  width: 44px;
+}
+.nw-looks > button > i {
+  position: absolute;
+  top: 9px;
+  inset-inline-start: 9px;
+  display: grid;
+  place-items: center;
+  width: 23px;
+  height: 23px;
+  border-radius: 50%;
+  background: var(--tone-button);
+  color: var(--tone-on);
+}
+.nw-welcome {
+  display: grid;
+  gap: 14px;
+}
+.nw-welcome-scene {
+  position: relative;
+  height: 168px;
+  margin: -14px calc(-1 * var(--sheet-x)) 0;
+  overflow: hidden;
+}
+.nw-welcome-scene[data-paper] {
+  display: grid;
+  place-items: center;
+  background: var(--tone-wash);
+}
+.nw-welcome-scene .hz-scene:not(#_) {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+}
+:is(.nw-welcome-scene, .nw-scene, .nw-map-scene, .nw-door-scene) .hz-scene:not(#_)::after {
+  background: none;
+}
+.nw-welcome-scene::after {
+  content: '';
+  position: absolute;
+  inset: 70% 0 0;
+  background: linear-gradient(transparent, var(--sheet));
+}
+.nw-welcome > p {
+  font-size: calc(18px * var(--scale, 1));
+  font-weight: 560;
+  line-height: 1.4;
+}
+.nw-welcome h3 {
+  font-size: calc(16px * var(--scale, 1));
+  font-weight: 640;
+  margin-bottom: -4px;
+}
+.nw-welcome .primary {
+  position: sticky;
+  bottom: calc(14px + env(safe-area-inset-bottom));
+  z-index: 2;
+  box-shadow: 0 0 0 10px var(--sheet);
+}
+/* An empty account has nothing to count yet. */
+.glow .kc-main:has(.nw-first) .kc-panels > :not(:has(.nw-first)),
+.glow .kc-main:has(.nw-first[data-empty]) .kc-strip,
+.glow .kc-board:has(.nw-first[data-empty]) .kc-section {
+  display: none;
+}
+.nw-first {
+  display: grid;
+  gap: 14px;
+  padding: 10px 0 22px;
+}
+.nw-first h2 {
+  font-size: calc(22px * var(--scale, 1));
+  font-weight: 690;
+}
+.nw-starters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(148px, 1fr));
+  gap: 10px;
+}
+.appearance .nw-starters:not(#_) button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 58px;
+  padding: 6px 11px;
+  border-radius: 18px;
+  background: var(--c-wash);
+  color: var(--tone-title);
+  text-align: start;
+}
+.nw-starters i {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--c);
+  color: var(--on-tint);
+}
+.nw-starters b {
+  flex: 1;
+  min-width: 0;
+  font-size: calc(16px * var(--scale, 1));
+  font-weight: 620;
+}
+.nw-starters button > svg {
+  color: var(--c-ink);
+}
+.nw-first :is(.primary, .secondary):not(#_) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 52px;
+  border-radius: 15px;
+  font-size: calc(17px * var(--scale, 1));
+  font-weight: 640;
+}
+.nw-first .secondary:not(#_) {
+  border: 0;
+  background: color-mix(in srgb, var(--tone-button) 9%, var(--tone-paper));
+  color: var(--tone-title);
+}
+.nw-first .text-btn {
+  min-height: 44px;
+  margin-top: -6px;
+}
+.nw-first-light {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 4px;
+  color: var(--tone-sub);
+  font-size: calc(15px * var(--scale, 1));
+}
+.nw-first-light svg {
+  color: var(--gold);
+}
+
+/* 6. Settings ------------------------------------------------------------------------------ */
+.glow .nw-hub:not([hidden], #_) {
+  display: grid;
+  gap: 12px;
+}
+.nw-hub .pref-search:not(#_) {
+  position: static;
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding: 0 14px;
+  height: 52px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--field);
+  color: var(--tone-sub);
+}
+.nw-hub .pref-search svg:not(#_) {
+  position: static;
+  flex: none;
+  margin: 0;
+  transform: none;
+}
+.glow dialog:not(#_) .nw-hub .pref-search input {
+  padding-inline: 10px;
+  flex: 1;
+  border: 0;
+  background: none;
+  outline: 0;
+}
+.glow dialog:not(#_) .nw-hub .pref-search:focus-within {
+  outline: 2px solid var(--tone-action);
+}
+.nw-hub .pref-search .icon:not(#_) {
+  width: 44px;
+  height: 44px;
+  margin-inline-end: -10px;
+  border-radius: 12px;
+}
+.nw-hub .pref-search .icon[aria-expanded='true'] {
+  color: var(--tone-button);
+  background: color-mix(in srgb, var(--tone-button) 12%, transparent);
+}
+.nw-map {
+  display: grid;
+  gap: 10px;
+}
+.appearance .nw-map-scene:not(#_) {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 112px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--round-m, 18px);
+  text-align: start;
+}
+/* The artwork sits behind its frame, so every frame is a layer of its own. */
+:is(.nw-map-scene, .nw-scene, .nw-welcome-scene, .nw-door-scene, .nw-looks > button > span) {
+  isolation: isolate;
+}
+.nw-map-scene .hz-scene:not(#_) {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+}
+.nw-map-scene[data-paper]:not(#_) {
+  background: var(--tone-wash);
+}
+.appearance .nw-map-scene > span:not(#_) {
+  position: absolute;
+  inset-block-end: 10px;
+  inset-inline-start: 10px;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 6px 13px;
+  border-radius: 15px;
+  background: color-mix(in srgb, var(--sheet) 90%, transparent);
+  color: var(--tone-title);
+  text-shadow: none;
+}
+.appearance .nw-map-scene:not(#_) strong {
+  position: static;
+  font-size: calc(16px * var(--scale, 1));
+  font-weight: 680;
+  color: inherit;
+  text-shadow: none;
+}
+.appearance .nw-map-scene:not(#_) small {
+  position: static;
+  font-size: calc(14px * var(--scale, 1));
+  color: var(--tone-button);
+  text-shadow: none;
+}
+.nw-group-row {
+  border-radius: var(--round-m, 18px);
+  background: color-mix(in srgb, var(--tone-button) 4%, var(--sheet));
+}
+.night .nw-group-row {
+  background: color-mix(in srgb, #fff 6%, var(--sheet));
+}
+.glow dialog:not(#_) .nw-group-row > .area-row {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  width: 100%;
+  min-height: 68px;
+  margin: 0;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  text-align: start;
+}
+.nw-group-row > .area-row > span {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 1px;
+}
+.glow dialog:not(#_) .nw-group-row strong {
+  font-size: calc(17px * var(--scale, 1));
+  font-weight: 650;
+}
+.glow dialog:not(#_) .nw-group-row > .area-row small {
+  font-size: calc(14px * var(--scale, 1));
+  font-weight: 480;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nw-group-icon {
+  --c: var(--flow-blue, var(--blue));
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  color: var(--on-tint);
+  background: var(--c);
+}
+[data-group='activities'] .nw-group-icon {
+  --c: #0a8a83;
+}
+[data-group='look'] .nw-group-icon {
+  --c: #7a5bd0;
+}
+[data-group='clock'] .nw-group-icon {
+  --c: #c26a12;
+}
+[data-group='feel'] .nw-group-icon {
+  --c: #c4466d;
+}
+[data-group='account'] .nw-group-icon {
+  --c: #2f6fc4;
+}
+.night [data-group='activities'] .nw-group-icon {
+  --c: #5fd0c5;
+}
+.night [data-group='look'] .nw-group-icon {
+  --c: #c2adff;
+}
+.night [data-group='clock'] .nw-group-icon {
+  --c: #ffc07a;
+}
+.night [data-group='feel'] .nw-group-icon {
+  --c: #ffa6be;
+}
+.night [data-group='account'] .nw-group-icon {
+  --c: #93c3ff;
+}
+.nw-map [aria-expanded='true'] > svg:last-child {
+  rotate: 180deg;
+}
+.nw-map .area-row > svg:last-child {
+  color: var(--tone-sub);
+}
+.nw-group-body {
+  display: grid;
+  gap: 2px;
+  padding: 2px 14px 10px;
+}
+.nw-group-body > .nw-looks {
+  margin: 4px 0 12px;
+}
+.nw-group-body > .segments {
+  margin-bottom: 6px;
+}
+.glow
+  dialog:not(#_)
+  .nw-group-body
+  > :is(.setting-line, .nw-fold, .tick, .adv, .sign-out)
+  + :is(.setting-line, .nw-fold, .tick, .adv, .sign-out) {
+  border-top: 1px solid var(--line);
+}
+.nw-group-body > .sign-out:not(#_) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  margin: 0;
+  padding: 0;
+  color: var(--tone-title);
+  font-size: calc(16px * var(--scale, 1));
+}
+.nw-fold-body {
+  padding: 4px 0 14px;
+}
+.glow .nw-fold-body > .in-place {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  border-radius: 0;
+}
+.nw-fold-body > .in-place > .in-place-head {
+  display: none;
+}
+.glow dialog:not(#_) .nw-fold-body .form > .primary:not(#_) {
+  position: static;
+}
+.glow dialog:not(#_) .nw-fold-body .customize > section,
+.glow dialog:not(#_) .nw-fold-body .form > section {
+  padding: 10px 0;
+  border-color: var(--line);
+}
+.nw-touch {
+  display: grid;
+  padding: 0 0 8px;
+}
+.glow dialog:not(#_) .nw-touch h3 {
+  font-size: calc(15px * var(--scale, 1));
+  font-weight: 620;
+  color: var(--quiet-text);
+  margin: 4px 0 0;
+}
+.nw-touch > .tick + .tick {
+  border-top: 1px solid var(--line);
+}
+.nw-sounds {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+  margin: 6px 0 10px;
+}
+.glow dialog:not(#_) .nw-sounds button {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 12px 4px 10px;
+  border-radius: 16px;
+  background: var(--sheet);
+  color: var(--tone-title);
+  font-size: calc(15px * var(--scale, 1));
+  font-weight: 600;
+  box-shadow: 0 0 0 1px var(--field-line);
+}
+.glow dialog:not(#_) .nw-sounds button[aria-pressed='true'] {
+  box-shadow: 0 0 0 2.5px var(--tone-button);
+}
+.nw-sounds span {
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+}
+.nw-sounds i {
+  display: block;
+  background: var(--tone-action);
+}
+.nw-sounds [data-sound='drops'] i {
+  width: 13px;
+  height: 13px;
+  border-radius: 0 50% 50%;
+  rotate: 45deg;
+}
+.nw-sounds [data-sound='drops'] i:nth-child(2) {
+  translate: 0 -12px;
+}
+.nw-sounds [data-sound='drops'] i:nth-child(3) {
+  translate: 0 -4px;
+}
+.nw-sounds [data-sound='bells'] i {
+  width: 15px;
+  height: 17px;
+  border-radius: 50% 50% 4px 4px;
+}
+.nw-sounds [data-sound='bells'] i:nth-child(2) {
+  width: 19px;
+  height: 26px;
+}
+.nw-sounds [data-sound='wood'] i {
+  width: 11px;
+  height: 18px;
+  border-radius: 4px;
+}
+.nw-sounds [data-sound='wood'] i:nth-child(2) {
+  height: 26px;
+}
+.nw-sounds [data-sound='wood'] i:nth-child(3) {
+  height: 34px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .glow:not(.motion-reduce) .nw-sounds button:active i {
+    animation: nw-hop 0.28s var(--spring);
+  }
+  .glow:not(.motion-reduce) .nw-sounds button:active i:nth-child(2) {
+    animation-delay: 0.05s;
+  }
+}
+@keyframes nw-hop {
+  from {
+    transform: translateY(7px);
+  }
+}
+.nw-touch > small {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.nw-earlier small {
+  display: block;
+  margin-bottom: 4px;
+}
+.glow dialog:not(#_) .kc-fast {
+  padding: 0 14px;
+}
+
+/* 7. Lists inside windows, yesterday, and the small finish --------------------------------- */
+.glow dialog:not(#_) .menu {
+  gap: 2px;
+}
+.glow dialog:not(#_) .menu > button:not(.primary, .secondary) {
+  min-height: 56px;
+  padding: 6px 4px;
+  gap: 12px;
+  border-radius: 14px;
+  font-size: calc(16px * var(--scale, 1));
+  font-weight: 560;
+  color: var(--tone-title);
+}
+.menu button > svg:last-child:not(:first-child) {
+  margin-inline-start: auto;
+}
+.menu button > svg:only-of-type:first-child {
+  margin-inline-start: 0;
+}
+.glow dialog:not(#_) .menu > .nw-add-row {
+  justify-content: flex-start;
+  gap: 12px;
+  margin-top: 6px;
+  color: var(--tone-button);
+  border: 1.5px dashed color-mix(in srgb, var(--tone-button) 38%, transparent);
+  padding-inline: 10px;
+}
+.nw-add-row i {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--tone-button) 12%, var(--sheet));
+}
+.nw-yesterday {
+  display: grid;
+  gap: 18px;
+}
+.nw-yesterday h3 {
+  font-size: calc(16px * var(--scale, 1));
+  font-weight: 640;
+  margin-bottom: 8px;
+}
+.nw-scene {
+  position: relative;
+  height: 128px;
+  overflow: hidden;
+  border-radius: var(--round-m, 18px);
+}
+.nw-scene .hz-scene:not(#_) {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+}
+.nw-calm:not(#_) {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 14px 0 6px;
+  text-align: center;
+  font-size: calc(17px * var(--scale, 1));
+}
+.nw-calm i {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--tone-button, var(--brand)) 10%, var(--paper));
+  color: var(--tone-button, var(--brand));
+}
+.nw-calm b {
+  font-weight: 620;
+}
+.nw-calm .secondary {
+  padding-inline: 24px;
+}
+.nw-none {
+  color: var(--muted);
+  font-size: calc(15px * var(--scale, 1));
+}
+.nw-discard > p:not(#_) {
+  font-size: calc(17px * var(--scale, 1));
+  color: var(--ink);
+}
+/* The look window: the preview wears the same colors as the real list. */
+.glow .demo-task i:not(#_) {
+  width: 26px;
+  height: 26px;
+  border: 2px solid color-mix(in srgb, var(--c) 62%, var(--sheet));
+}
+.glow .demo-task i.marked:not(#_) {
+  background: var(--c);
+  color: var(--on-tint);
+  border: 0;
+}
+.glow .demo-task i.water:not(#_, .marked) {
+  border: 0;
+  background: conic-gradient(var(--c) 62.5%, color-mix(in srgb, var(--c) 22%, var(--sheet)) 0);
+}
+.glow .demo-task[aria-pressed='true']:not(#_) {
+  color: var(--tone-title);
+  font-weight: 600;
+}
+.glow .demo-task small:not(#_) {
+  font-size: 13.5px;
+  color: var(--c-ink);
+}
+.glow .demo-task .demo-cup:not(#_) {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--c) 15%, var(--sheet));
+  color: var(--c);
+}
+.glow .demo-task .demo-start:not(#_) {
+  background: color-mix(in srgb, var(--c) 15%, var(--sheet));
+  color: var(--c);
+}
+.glow .demo-page:has(.hz-scene[data-night]) .demo-heading :is(strong, span:not(.demo-initial)):not(#_) {
+  color: #fff;
+  text-shadow: 0 1px 4px #081c38;
+}
+.glow .demo-page > .hz-scene[data-night]:not(#_)::after {
+  background:
+    linear-gradient(0deg, var(--sheet), transparent 20%),
+    linear-gradient(220deg, #071731e8, #10244399 30%, transparent 61%);
+}
+.nw-look-options {
+  overflow-y: auto;
+  padding: 4px;
+}
+.nw-look-options .nw-looks > button > span {
+  height: 74px;
+}
+/* Plan cards */
+.glow .plan-card:not(#_) :is(small, .plan-sketch b) {
+  font-size: calc(13.5px * var(--scale, 1));
+}
+.glow .card-illustration > span:last-child:not(#_) {
+  font-size: 13px;
+}
+.glow .plan-sketch > span:not(#_) {
+  grid-template-columns: minmax(0, 1fr) repeat(7, 8px);
+  gap: 2px;
+}
+.glow .plan-sketch i:not(#_) {
+  width: 6px;
+  height: 6px;
+  margin: auto;
+  border-radius: 50%;
+}
+.glow .flow-days em:not(#_) {
+  font-size: 12px;
+  text-align: center;
+}
+/* The optional progress ring around today, also on the colored day of the current table. */
+.kc-week-label .ring-day:not(#_) {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin-inline: auto;
+  color: var(--tone-on);
+}
+.kc-week-label .ring-day:not(#_)::after {
+  inset: -3px;
+  background: conic-gradient(
+    var(--tone-on) var(--done),
+    color-mix(in srgb, var(--tone-on) 30%, transparent) 0
+  );
+}
+/* Paper has no landscape: a written mark instead of an empty frame. */
+.nw-welcome-scene[data-paper] {
+  height: 116px;
+}
+.nw-welcome-scene > b {
+  position: relative;
+  font:
+    600 46px/1.15 'Frank Ruhl Libre Variable',
+    serif;
+}
+.nw-welcome-scene > b .hz-ink:not(#_) {
+  position: static;
+  display: block;
+  width: 92px;
+}
+.appearance .nw-map-scene[data-paper]:not(#_) {
+  height: 58px;
+}
+.nw-map-scene[data-paper] .hz-ink:not(#_) {
+  display: none;
+}
+.appearance .nw-map-scene[data-paper] > span:not(#_) {
+  inset-block: 0;
+  background: none;
+  align-items: center;
+}
+.nw-door[data-kind]:has([data-paper]) .nw-door-scene {
+  height: 132px;
+}
+/* Installing the app: the same sheet, although it lives outside the account. */
+.nw-install:not(#_) {
+  width: min(430px, 94vw);
+  border-radius: 24px;
+  background: var(--tone-paper);
+  color: var(--tone-title);
+  --muted: var(--tone-sub);
+  --brand: var(--tone-button);
+  --deep: var(--tone-emphasis);
+}
+.nw-install .install-content:not(#_) {
+  background: none;
+  color: inherit;
+}
+.nw-install .primary:not(#_) {
+  min-height: 50px;
+  border-radius: 14px;
+  background: var(--tone-button);
+  color: var(--tone-on);
+}
+.nw-install .icon:not(#_) {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--tone-button) 9%, var(--tone-paper));
+  color: var(--tone-title);
+}
+.nw-install .text-btn:not(#_) {
+  min-height: 44px;
+  color: var(--tone-emphasis);
+}
+.nw-install :is(p, li, small):not(#_) {
+  color: var(--tone-sub);
+}
+@media (max-width: 700px) {
+  .nw-install:not(#_) {
+    position: fixed;
+    inset: auto 0 0;
+    margin: 0 auto;
+    width: 100%;
+    max-width: 540px;
+    border-radius: 24px 24px 0 0;
+  }
+}
+/* Order: arrows large enough for a thumb. */
+.glow dialog:not(#_) :is(.sort-list, .studio-part) button {
+  min-width: 44px;
+  min-height: 44px;
+}

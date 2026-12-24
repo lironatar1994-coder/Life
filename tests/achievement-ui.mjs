@@ -17,6 +17,7 @@ export async function exerciseAchievements(browser, url, saveImage) {
   const click = (name, root) => button(name, root).click()
   const visual = async () => {
     await click('הגדרות')
+    await modal.getByRole('searchbox').fill('תצוגה בנייד')
     await click('תצוגה בנייד', modal)
   }
   const close = async () => {

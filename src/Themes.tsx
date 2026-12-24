@@ -14,8 +14,23 @@ import {
 } from 'lucide-react'
 import { TextOptions } from './Personalize'
 import { sections, titleChoice, todayTitle } from './displayText'
-import { horizonOn, optionValues, shortDays, wallpapers } from '../model.ts'
-import { CheckStroke, Dialog, useLife } from './common'
+import {
+  counted,
+  dateOf,
+  glowOn,
+  horizonOn,
+  looks,
+  planned,
+  optionValues,
+  range,
+  repetitions,
+  shortDays,
+  wallpapers,
+  type Activity,
+} from '../model.ts'
+import { CheckStroke, Dialog, tinted, useLife } from './common'
+import { LookGrid, useLookName } from './Looks'
+import { didTitle, spoken } from './proud'
 import { HorizonScene, SceneControls, useScene, MotionChoice, MotionButton } from './HorizonScene'
 import { InkStroke } from './Living'
 import { PrefSwitch } from './Preferences'
@@ -34,14 +49,38 @@ import {
   type Wallpaper,
 } from './themeColors'
 
-const activities = [
-  { name: 'תכנון היום' },
-  { name: 'הליכה', minutes: 25 },
-  { name: 'שתיית מים' },
-  { name: 'קריאה', detail: 'הרגלים אטומיים · עמ׳ ⁦42–55⁩', minutes: 35 },
-  { name: 'אימון', detail: 'ריצה קלה ומתיחות', minutes: 45 },
-  { name: 'תרגול שפה' },
+type Sampled = {
+  name: string
+  color: Activity['color']
+  detail?: string
+  ms?: number
+  cups?: { now: number; goal: number; unit: string }
+  done: boolean
+}
+const examples: Sampled[] = [
+  { name: 'תכנון היום', color: 'amber', done: true },
+  { name: 'הליכה', color: 'lagoon', ms: 1500000, done: true },
+  { name: 'שתיית מים', color: 'sky', cups: { now: 5, goal: 8, unit: 'כוסות' }, done: false },
+  { name: 'קריאה', color: 'blue', ms: 2100000, done: true },
+  { name: 'אימון', color: 'rose', detail: 'ריצה קלה ומתיחות', ms: 2700000, done: true },
+  { name: 'תרגול שפה', color: 'purple', done: false },
 ]
+// The preview is the person's own day. An account with nothing in it gets a small example.
+function sampleDay({ user, stats, today }: ReturnType<typeof useLife>) {
+  const own = user.activities.filter((a) => !a.archived && planned(user, a, today)).slice(0, 6)
+  const rows = own.map((a): Sampled => {
+    const e = stats.entry(a.id, today)
+    return {
+      name: a.name,
+      color: a.color,
+      done: e.done,
+      ms: stats.time(a.id, today),
+      detail: [e.book, e.page && 'עמ׳ ' + e.page].filter(Boolean).join(' · ') || e.note.split('\n')[0],
+      cups: counted(a) ? { now: repetitions(e), goal: a.goal || 1, unit: a.unit || 'פעמים' } : undefined,
+    }
+  })
+  return { rows: rows.length ? rows : examples, own: rows.length > 0 }
+}
 const mainChoices: Palette[] = [
   'marine',
   'lavender',
@@ -64,13 +103,17 @@ function Sample({
   expand: () => void
   cycle: (step: number) => void
 }) {
-  const { user } = useLife()
+  const life = useLife()
+  const { user, stats, today } = life
   const { wallpaper, intensity, liveWaves } = useTheme()
   const scene = useScene()
-  const [done, mark] = useState([true, true, false, true, true, false])
+  const [{ rows: activities, own }] = useState(() => sampleDay(life))
+  const [done, mark] = useState(() => activities.map((a) => a.done))
   const [marks, drawCheck] = useCheckMotion(user.prefs?.motion)
   const left = done.filter((v) => !v).length
-  const exampleDate = new Date(2026, 11, 19)
+  const total = activities.length
+  const spent = activities.reduce((sum, a) => sum + (a.ms ?? 0), 0)
+  const exampleDate = dateOf(today)
   const example = todayTitle(user, exampleDate, left === 0)
   const point = useRef<{ x: number; y: number } | null>(null)
   const swiped = useRef(false)
@@ -83,10 +126,16 @@ function Sample({
     swiped.current = true
     cycle(delta > 0 ? 1 : -1)
   }
-  const rates = [4 / 6, 5 / 6, 4 / 6, 5 / 6, 1, 4 / 6, 1 - left / 6]
+  const week = range(today, 'week')
+  const rates = week.map((k, i) => {
+    if (k === today) return 1 - left / total
+    if (k > today) return 0
+    const { done, count } = stats.progress(k)
+    return own ? (count ? done / count : 0) : [4, 5, 4, 5, 6, 4, 5][i] / 6
+  })
   return (
     <section
-      aria-label="תצוגה מקדימה של יום לדוגמה"
+      aria-label={own ? 'תצוגה מקדימה של היום שלי' : 'תצוגה מקדימה של יום לדוגמה'}
       className={'tone-demo' + (!left ? ' demo-finished' : '')}
       onPointerDown={(e) => {
         swiped.current = false
@@ -105,7 +154,7 @@ function Sample({
       }}
     >
       <div className="demo-page">
-        {scene && <HorizonScene rate={1 - left / 6} mark={marks.at(-1)} studio />}
+        {scene && <HorizonScene rate={1 - left / total} lights={total - left} mark={marks.at(-1)} studio />}
         {!scene && wallpaper !== 'none' && (
           <div className="demo-wall">
             <WallpaperArt key={wallpaper} name={wallpaper} intensity={intensity} live={liveWaves} centered />
@@ -117,7 +166,7 @@ function Sample({
               {horizonOn(user.prefs) ? (
                 <>
                   {example}
-                  <InkStroke rate={1 - left / 6} mark={marks.at(-1)} />
+                  <InkStroke rate={1 - left / total} mark={marks.at(-1)} />
                 </>
               ) : (
                 <>
@@ -142,9 +191,9 @@ function Sample({
         <div className="demo-week" aria-hidden="true">
           {!scene && <WeekLine rates={rates} />}
           {shortDays.map((v, i) => (
-            <div key={v}>
+            <div key={v} data-now={week[i] === today || undefined}>
               {v}
-              <b>{13 + i}</b>
+              <b>{dateOf(week[i]).getDate()}</b>
               {scene ? (
                 <span className="hz-sample-track">
                   <i style={{ width: rates[i] * 100 + '%' }} />
@@ -162,24 +211,28 @@ function Sample({
             שגרה יומית <ChevronDown size={14} />
           </strong>
           <span aria-live="polite">
-            {left === done.length ? (
-              '6 פעילויות'
-            ) : (
-              <>
-                השלמת {done.length - left} מתוך {done.length}
-              </>
-            )}
+            {left === total
+              ? total === 1
+                ? 'פעילות אחת'
+                : total + ' פעילויות'
+              : glowOn(user.prefs)
+                ? didTitle(total - left)
+                : 'השלמת ' + (total - left) + ' מתוך ' + total}
           </span>
         </div>
-        {activities.map(({ name, minutes, detail }, i) => {
+        {activities.map(({ name, color, cups, ms = 0, detail }, i) => {
           const finished = done[i]
           return (
             <button
               type="button"
               key={name}
               className={
-                'demo-task' + (i === 2 || i === (horizonOn(user.prefs) ? 1 : 5) ? ' demo-featured' : '')
+                'demo-task' +
+                (i === Math.min(2, total - 1) || i === (horizonOn(user.prefs) ? 1 : 5)
+                  ? ' demo-featured'
+                  : '')
               }
+              {...tinted({ color })}
               aria-label={'דוגמה · ' + name}
               aria-pressed={finished}
               data-ink={(finished && marks.some((m) => m.key === name)) || undefined}
@@ -188,23 +241,27 @@ function Sample({
                 mark((d) => d.map((v, n) => (i === n ? !v : v)))
               }}
             >
-              <i className={finished ? 'marked' : i === 2 ? 'water' : ''}>
+              <i className={finished ? 'marked' : cups ? 'water' : ''}>
                 {finished && <CheckStroke size={15} />}
               </i>
               <span>
                 {name}
-                {i === 2 ? <small>{finished ? 8 : 5} מתוך 8 כוסות</small> : detail && <small>{detail}</small>}
+                {cups ? (
+                  <small>
+                    {finished ? Math.max(cups.goal, cups.now) : Math.min(cups.now, cups.goal - 1)} מתוך{' '}
+                    {cups.goal} {cups.unit}
+                  </small>
+                ) : (
+                  detail && <small>{detail}</small>
+                )}
               </span>
-              {i === 2 && !finished ? (
+              {cups && !finished ? (
                 <b className="demo-cup">
-                  <Plus size={13} />
-                  כוס
+                  <Plus size={15} />
                 </b>
-              ) : minutes && finished ? (
-                <small>
-                  {minutes} דק׳ <Play size={12} fill="currentColor" />
-                </small>
-              ) : !finished && (minutes || i === 5) ? (
+              ) : ms >= 60000 && finished ? (
+                <small>{spoken(ms)}</small>
+              ) : !finished ? (
                 <b className="demo-start">
                   <Play size={13} fill="currentColor" />
                 </b>
@@ -213,7 +270,7 @@ function Sample({
           )
         })}
         <div className="demo-time">
-          <Timer size={16} /> שעה ו־45 דק׳ היום
+          <Timer size={16} /> {spent >= 60000 ? spoken(spent) + ' היום' : 'היום שלי'}
         </div>
       </div>
       <div className="demo-bottom" aria-hidden="true">
@@ -275,6 +332,13 @@ function WallCard({ id, select }: { id: Wallpaper; select: (id: Wallpaper) => vo
     </button>
   )
 }
+const parts = [
+  ['looks', 'מראות'],
+  ['colors', 'צבעים'],
+  ['walls', 'טפטים'],
+  ['light', 'תאורה'],
+  ['text', 'טקסט'],
+] as const
 export function Themes({
   startOnWalls = false,
   startOnText = false,
@@ -282,19 +346,16 @@ export function Themes({
   startOnWalls?: boolean
   startOnText?: boolean
 }) {
-  const [textTab, setTextTab] = useState(startOnText)
-  const { open, user } = useLife()
+  const { open, user, act, busy } = useLife()
+  const horizon = horizonOn(user.prefs)
+  const [tab, turn] = useState<(typeof parts)[number][0]>(
+    startOnText ? 'text' : startOnWalls ? 'walls' : horizon ? 'looks' : 'colors',
+  )
+  const look = useLookName()
   const { palette, wallpaper, intensity, liveWaves, wallBottom, choose, saving } = useTheme()
   const header = horizonOn(user.prefs) && !user.prefs?.showLandscape && !wallBottom
   const waves = !header && wallpaper === 'sea'
   const showMotion = header && (wallpaper === 'none' ? palette === 'mono' : intensity > 0)
-  const [walls, showWalls] = useState(startOnWalls)
-  const [landscape, setLandscape] = useState(false)
-  function tab(wall: boolean, scene = false) {
-    setTextTab(false)
-    showWalls(wall)
-    setLandscape(scene)
-  }
   const [full, expand] = useState(false)
   const [more, showMore] = useState(palette !== 'classic' && moreChoices.includes(palette))
   const [prior, remember] = useState<Wallpaper>()
@@ -304,8 +365,12 @@ export function Themes({
     choose({ key: 'wallpaper', val: id })
   }
   function cycle(step: number) {
-    if (textTab) return
-    if (walls)
+    if (tab === 'text') return
+    if (tab === 'looks') {
+      const keys = Object.keys(looks) as (keyof typeof looks)[]
+      const at = keys.findIndex((k) => looks[k].wallpaper === wallpaper && looks[k].palette === palette)
+      if (!busy) void act({ op: 'look', key: keys[(at + keys.length + step) % keys.length] })
+    } else if (tab === 'walls' || tab === 'light')
       select(wallpapers[(wallpapers.indexOf(wallpaper) + wallpapers.length + step) % wallpapers.length])
     else {
       const ids: readonly Palette[] = more ? moreChoices : mainChoices
@@ -326,26 +391,27 @@ export function Themes({
         <div className="tone-settings">
           <ModePicker />
           <div className="tone-tabs" role="group" aria-label="עיצוב">
-            <button aria-pressed={!textTab && !walls} onClick={() => tab(false)}>
-              ערכות נושא
-            </button>
-            <button aria-pressed={!textTab && walls && !landscape} onClick={() => tab(true)}>
-              טפטים
-            </button>
-            {!user.prefs?.classicView && !user.prefs?.previousLook && (
-              <button aria-pressed={!textTab && landscape} onClick={() => tab(true, true)}>
-                אופק
-              </button>
-            )}
-            <button aria-pressed={textTab} onClick={() => setTextTab(true)}>
-              טקסט
-            </button>
+            {parts
+              .filter(
+                ([key]) =>
+                  (key !== 'looks' || horizon || key === tab) &&
+                  (key !== 'light' || (!user.prefs?.classicView && !user.prefs?.previousLook)),
+              )
+              .map(([key, label]) => (
+                <button key={key} aria-pressed={tab === key} onClick={() => turn(key)}>
+                  {label}
+                </button>
+              ))}
           </div>
-          {textTab ? (
+          {tab === 'looks' ? (
+            <div className="tone-options nw-look-options">
+              <LookGrid />
+            </div>
+          ) : tab === 'text' ? (
             <div className="tone-options font-options">
               <TextOptions />
             </div>
-          ) : landscape ? (
+          ) : tab === 'light' ? (
             <div className="tone-options hz-land-options">
               <PrefSwitch name="horizon" />
               {!user.prefs?.horizon ? (
@@ -354,7 +420,7 @@ export function Themes({
                 <p>כדי לראות את הנוף בראש המסך, אפשר לכבות את נוף המסע בהגדרות.</p>
               ) : wallpaper === 'none' ? (
                 <>
-                  <button className="text-btn" onClick={() => tab(true)}>
+                  <button className="text-btn" onClick={() => turn('walls')}>
                     בחירת טפט לנוף היומי
                   </button>
                   {palette === 'mono' && <MotionChoice />}
@@ -363,7 +429,7 @@ export function Themes({
                 <SceneControls />
               )}
             </div>
-          ) : !walls ? (
+          ) : tab === 'colors' ? (
             <div className="tone-options">
               <div className={'tone-grid' + (more ? ' extra-tones' : '')}>
                 {(more ? moreChoices : mainChoices).map((id) => (
@@ -440,8 +506,10 @@ export function Themes({
                 </span>
                 <span className="waves-reduced">התנועה מושהית בגלל הגדרת הפחתת תנועה</span>
               </>
+            ) : look.whole ? (
+              'המראה שלי · ' + look.name
             ) : (
-              paletteNames[palette] + ' · ' + paperNames[wallpaper]
+              'שילוב אישי · ' + look.detail
             )}
           </div>
         </div>

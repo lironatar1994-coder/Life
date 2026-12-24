@@ -105,7 +105,7 @@ export function PlanGallery() {
                         <span className="flow-days">
                           <b>השבוע שלי</b>
                           {shortDays.map((label) => (
-                            <em key={label}>{label}</em>
+                            <em key={label}>{label[0]}</em>
                           ))}
                         </span>
                       )}

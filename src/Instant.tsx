@@ -28,6 +28,10 @@ import {
 import { Badge, Dialog, useLife, type Modal } from './common'
 import { runTap } from './Shortcuts'
 import { incrementCommand } from './achievementData'
+import { useTheme } from './Appearance'
+import { WinRow } from './Glow'
+import { HorizonScene } from './HorizonScene'
+import { dayWins } from './proud'
 
 export const addLabels = {
   check: 'סימון ביצוע',
@@ -464,34 +468,61 @@ export function Instant({ modal }: { modal: Extract<Modal, { kind: 'instant' }> 
 export const yesterdayKey = (user: Account, today: string) => 'life-yesterday-' + user.uid + '-' + today
 export function Yesterday() {
   const ctx = useLife(),
-    { user, today, open } = ctx
+    { user, today, open, stats } = ctx
+  const { wallpaper } = useTheme()
   const day = addDays(today, -1)
   const items = remaining(user, day)
+  const wins = dayWins(user, stats, day)
+  const list = [...wins.done, ...wins.started]
+  const all = !items.length && wins.count > 0
   return (
-    <Dialog title="השלמות מאתמול" close={() => open(null)}>
-      <div className="menu">
-        {items.map((a) => (
-          <button
-            key={a.id}
-            onClick={() => {
-              open(null)
-              quickAction(ctx, a, day, counted(a) ? 'amount' : 'check')
-            }}
-          >
-            <Badge item={a} />
-            {a.name}
-            {counted(a) ? <Plus /> : <Check />}
-          </button>
-        ))}
-        {!items.length && <p>הכול הושלם</p>}
+    <Dialog title={all ? 'אתמול עשיתי את הכול' : 'השלמות מאתמול'} close={() => open(null)}>
+      <div className="nw-yesterday">
+        {all && wallpaper !== 'none' && (
+          <div className="nw-scene">
+            <HorizonScene rate={1} lights={wins.count} studio />
+          </div>
+        )}
+        {!!list.length && (
+          <section>
+            {!all && <h3>מה שכבר נרשם</h3>}
+            <div>
+              {list.map((win) => (
+                <WinRow key={win.a.id} win={win} day={day} />
+              ))}
+            </div>
+          </section>
+        )}
+        {!!items.length && (
+          <section>
+            <h3>{list.length ? 'אפשר להוסיף גם' : 'עשיתי אתמול משהו? אפשר להוסיף'}</h3>
+            <div className="menu">
+              {items.map((a) => (
+                <button
+                  key={a.id}
+                  onClick={() => {
+                    // The window stays open, so a few activities can be added one after the other.
+                    if (counted(a)) open(null)
+                    quickAction(ctx, a, day, counted(a) ? 'amount' : 'check')
+                  }}
+                >
+                  <Badge item={a} />
+                  <span>{a.name}</span>
+                  <Plus aria-label="הוספה" />
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
+        {!items.length && !list.length && <p className="nw-none">לא תוכננו פעילויות לאתמול</p>}
         <button
-          className="text-btn"
+          className="text-btn center"
           onClick={() => {
             ctx.go('track', 'day', day)
             open(null)
           }}
         >
-          מעבר לאתמול <ChevronLeft />
+          מעבר לאתמול <ChevronLeft size={16} />
         </button>
       </div>
     </Dialog>
@@ -520,7 +551,7 @@ export function YesterdayHint() {
           open({ kind: 'yesterday' })
         }}
       >
-        נשארו פעילויות מאתמול · להשלמה
+        עשיתי אתמול עוד משהו? אפשר להוסיף
       </button>
       <button aria-label="הסתרת השלמות" onClick={dismiss}>
         ×

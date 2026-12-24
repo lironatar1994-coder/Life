@@ -30,10 +30,13 @@ export const paperNames: Record<Wallpaper, string> = {
   bloom: 'פריחה',
   orbit: 'מסלולים',
 }
-export const themeTitle = 'מראה וערכות נושא'
+export const themeTitle = 'צבעים, טפטים ותאורה'
 export const waterSearch = ['גלים חיים', 'טפט חי', 'טפט מונפש', 'ים בתנועה']
 export const themeSearch = [
   ...waterSearch,
+  'מראה וערכות נושא',
+  'מראות',
+  'חוף רכס שחר גן ורדים גלקסיה נייר',
   'צבע מוביל',
   'טפט',
   'טפטים',

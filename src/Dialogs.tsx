@@ -10,7 +10,7 @@ import { TapSettings, TaskEdit } from './Shortcuts'
 import { DeviceSettings } from './Device'
 import { Stopwatch } from './Tracker'
 import { SettingsHub, SettingsCategory } from './SettingsHub'
-import { Styles, Studio, WatchInfo } from './Studio'
+import { Styles, Studio, WatchInfo, Welcome } from './Studio'
 import { EditNote } from './EditNote'
 import { PreferencesDialog, SettingsHome, InterfaceOptions } from './Preferences'
 import { FinishTimer, TimeSettings, TimeGoals, GoalProgress } from './Time'
@@ -20,7 +20,7 @@ import { Reminders } from './Reminders'
 import { Review } from './Review'
 import { Mood } from './Mood'
 import { Extras, Order, WeeklyGoals } from './Extras'
-import { useContext, useState, type FormEvent, type ReactNode } from 'react'
+import { useContext, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import {
   Archive,
   Check,
@@ -38,10 +38,11 @@ import {
   Settings2,
 } from 'lucide-react'
 import { Customize } from './Tools'
+import { SafeView } from './Door'
+import { ActivityPreview, FormError, TemplateCards } from './Forms'
 import {
   weeklyTarget,
   activeTimer,
-  templates,
   tableName,
   timed,
   counted,
@@ -53,7 +54,11 @@ import {
   range,
   sum,
   shortDays,
+  weekdays,
   hasNote,
+  dateOf,
+  freshColor,
+  glowOn,
   type Activity,
 } from '../model.ts'
 import {
@@ -62,7 +67,9 @@ import {
   LeaveButton,
   DraftContext,
   pictures,
+  readableTime,
   shortDate,
+  tinted,
   useLife,
   type Modal,
   type Request,
@@ -77,20 +84,37 @@ function Save({ children }: { children: ReactNode }) {
     </button>
   )
 }
-function Password({ current = false, label = 'סיסמה' }: { current?: boolean; label?: string }) {
+function Password({
+  current = false,
+  label = 'סיסמה',
+  placeholder,
+  invalid = false,
+}: {
+  current?: boolean
+  label?: string
+  placeholder?: string
+  invalid?: boolean
+}) {
   const [show, setShow] = useState(false)
+  const field = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (invalid) field.current?.select()
+  }, [invalid])
   return (
     <label>
       {label}
       <span className="password">
         <input
+          ref={field}
           type={show ? 'text' : 'password'}
           name={current ? 'current' : 'password'}
-          minLength={8}
+          // The length is a rule for a new password. A current one is only checked by the server.
+          minLength={current ? undefined : 8}
           maxLength={128}
           required
+          aria-invalid={invalid || undefined}
           autoComplete={current ? 'current-password' : 'new-password'}
-          placeholder="לפחות 8 תווים"
+          placeholder={placeholder ?? (current ? 'הסיסמה שלי' : undefined)}
         />
         <button
           type="button"
@@ -101,6 +125,7 @@ function Password({ current = false, label = 'סיסמה' }: { current?: boolean
           {show ? <EyeOff /> : <Eye />}
         </button>
       </span>
+      {!current && <small>לפחות 8 תווים</small>}
     </label>
   )
 }
@@ -111,38 +136,44 @@ export function Auth({
   close,
   busy,
   guest,
+  error,
 }: {
   mode: 'register' | 'login'
   act: Request
   close?: Close
   busy: boolean
   guest: boolean
+  error?: string
 }) {
   const [reg, register] = useState(mode === 'register')
   const [template, setTemplate] = useState('general')
   const [chosen, setChosen] = useState(false)
   const [name, setName] = useState('')
+  // An error stays until the form is sent again or switched, and moves the focus back to the password.
+  const [tried, attempt] = useState(0)
+  const [waiting, wait] = useState(false)
+  const problem = tried && !waiting ? error : undefined
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     const form = new FormData(e.currentTarget)
-    if (
-      await act(
-        {
-          name,
-          password: form.get(reg ? 'password' : 'current'),
-          copy: template === 'copy' && reg,
-          template,
-          chosen,
-        },
-        reg ? 'החשבון נוצר בהצלחה' : 'טוב שחזרת',
-        reg ? 'register' : 'login',
-      )
-    ) {
-      if (!reg) close?.()
-    }
+    wait(true)
+    const ok = await act(
+      {
+        name,
+        password: form.get(reg ? 'password' : 'current'),
+        copy: template === 'copy' && reg,
+        template,
+        chosen,
+      },
+      reg ? 'החשבון נוצר בהצלחה' : 'טוב שחזרת',
+      reg ? 'register' : 'login',
+    )
+    wait(false)
+    if (!ok) attempt((n) => n + 1)
+    else if (!reg) close?.()
   }
   const form = (
-    <form className="form" onSubmit={submit}>
+    <form className="form nw-auth" data-ask onSubmit={submit}>
       <label>
         שם משתמש
         <input
@@ -152,48 +183,49 @@ export function Auth({
           required
           maxLength={40}
           minLength={2}
+          aria-invalid={!!problem || undefined}
           value={name}
           onChange={(e) => setName(e.target.value)}
         />
       </label>
-      <Password key={String(reg)} current={!reg} />
+      <Password key={String(reg)} current={!reg} invalid={!!problem} />
       {reg && (
-        <label>
-          איך להתחיל?
-          <select
-            aria-label="תבנית התחלה"
-            value={template}
-            onChange={(e) => {
-              setTemplate(e.target.value)
-              setChosen(true)
-            }}
-          >
-            {Object.entries(templates).map(([id, label]) => (
-              <option value={id} key={id}>
-                {label}
-              </option>
-            ))}
-            {guest && <option value="copy">העתקה של כל נתוני ההדגמה</option>}
-          </select>
-        </label>
+        <TemplateCards
+          value={template}
+          guest={guest}
+          pick={(key) => {
+            setTemplate(key)
+            setChosen(true)
+          }}
+        />
       )}
-      <button type="submit" disabled={busy} className="primary">
-        {reg ? 'יצירת חשבון' : 'כניסה לחשבון'}
+      <FormError>{problem}</FormError>
+      <button type="submit" disabled={busy || waiting} className="primary">
+        {waiting ? (reg ? 'רגע, פותחים חשבון' : 'רגע, נכנסים') : reg ? 'יצירת חשבון' : 'כניסה לחשבון'}
       </button>
-      <button type="button" className="text-btn center" onClick={() => register(!reg)}>
+      <button
+        type="button"
+        className="text-btn center"
+        onClick={() => {
+          attempt(0)
+          register(!reg)
+        }}
+      >
         {reg ? 'כבר יש לך חשבון? כניסה' : 'עוד אין לך חשבון? הרשמה'}
       </button>
-      <InstallButton />
       {!guest && (
-        <button type="button" className="secondary" onClick={() => act({}, '', 'demo')}>
+        <button type="button" className="secondary" disabled={busy} onClick={() => act({}, '', 'demo')}>
           התנסות במצב הדגמה
         </button>
       )}
+      <div className="nw-aside">
+        <InstallButton />
+      </div>
     </form>
   )
   const title = reg ? 'הרשמה לקצב' : 'כניסה לקצב'
   return close ? (
-    <Dialog close={close} title={title}>
+    <Dialog close={close} title={title} ownErrors>
       {form}
     </Dialog>
   ) : (
@@ -738,10 +770,11 @@ function EditActivity({
   close: Close
   initial?: Activity['tracking']
 }) {
-  const { user, act, open, today, plan } = useLife()
+  const { user, act, open, today, plan, formError } = useLife()
   const a = user.activities.find((x) => x.id === (id || copyFrom))
+  const glow = glowOn(user.prefs)
   const compact = !a && !user.prefs?.classicView && !user.prefs?.fullAdd
-  const [tracking, setTracking] = useState(a?.tracking ?? initial ?? (compact ? 'check' : 'timer'))
+  const [tracking, setTracking] = useState(a?.tracking ?? initial ?? (compact || glow ? 'check' : 'timer'))
   const [frequency, setFrequency] = useState<1 | 2 | 3 | 'required'>(
     a?.repeatLimit ?? (a && timed(a) && (a.goal || 1) > 1 ? 'required' : 1),
   )
@@ -749,9 +782,16 @@ function EditActivity({
   const repeatLimit = tracking !== 'count' && (frequency === 2 || frequency === 3) ? frequency : null
   const [picked, pick] = useState(false)
   const [icon, setIcon] = useState<Activity['icon']>(a?.icon || 'target')
-  const [color, setColor] = useState<Activity['color']>(a?.color || 'blue')
+  const [color, setColor] = useState<Activity['color']>(
+    () => a?.color || (user.prefs?.classicView ? 'blue' : freshColor(user.activities)),
+  )
+  const [name, rename] = useState((copyFrom ? a?.name.slice(0, 40) + ' · עותק' : a?.name) ?? '')
+  const [target, aim] = useState(a?.goal || 1)
+  const [unit, measure] = useState(a?.unit ?? '')
+  const [iconsOpen, unfoldIcons] = useState(false)
+  const [allColors, unfoldColors] = useState(!!user.prefs?.moreIcons || colors.indexOf(color) > 6)
   const [days, setDays] = useState(a?.days || allDays)
-  const [monthly, setMonthly] = useState(a?.monthly || 1)
+  const [monthly, setMonthly] = useState(a?.monthly || (glow && !a ? dateOf(today).getDate() : 1))
   const [schedule, setSchedule] = useState(
     a?.once ? 'once' : a?.monthly ? 'month' : days.length === 7 ? 'daily' : 'week',
   )
@@ -924,7 +964,7 @@ function EditActivity({
         <div className="segments" role="group" aria-label="אופן המעקב">
           {(['check', 'timer', 'count'] as const).map((v, i) => (
             <button type="button" key={v} aria-pressed={v === tracking} onClick={() => setTracking(v)}>
-              {compact ? (
+              {compact || glow ? (
                 <>
                   {[<Check size={16} />, <Clock3 size={16} />, <Plus size={16} />][i]}
                   {['סימון', 'זמן', 'כמות'][i]}
@@ -936,7 +976,7 @@ function EditActivity({
           ))}
         </div>
       </div>
-      {compact && !user.prefs?.plainChoices && !repeatLimit && (
+      {compact && !glow && !user.prefs?.plainChoices && !repeatLimit && (
         <TrackingTrial key={tracking} kind={tracking} />
       )}
       {tracking !== 'count' && (
@@ -978,6 +1018,7 @@ function EditActivity({
               max={999999}
               required
               defaultValue={requiredGoal ? Math.max(2, a?.goal || 1) : a?.goal || 1}
+              onChange={(e) => aim(Number(e.target.value) || 1)}
             />
           </label>
           {tracking === 'count' && (
@@ -987,8 +1028,9 @@ function EditActivity({
                 name="unit"
                 maxLength={16}
                 defaultValue={a?.unit}
-                required={!compact}
-                placeholder={compact ? 'פעמים' : 'כוסות, עמודים…'}
+                required={!compact && !glow}
+                placeholder={compact || glow ? 'פעמים' : 'כוסות, עמודים…'}
+                onChange={(e) => measure(e.target.value)}
               />
             </label>
           )}
@@ -996,6 +1038,206 @@ function EditActivity({
       )}
     </>
   )
+  if (glow) {
+    const plans: [typeof schedule, string][] = [
+      ['daily', 'כל יום'],
+      ['week', 'ימים קבועים'],
+      ...(!id || a?.once ? [['once', 'רק היום'] as [typeof schedule, string]] : []),
+      ['month', 'פעם בחודש'],
+    ]
+    const extras = user.prefs?.pinRows || user.prefs?.groups || user.prefs?.dayParts
+    const count = tracking === 'count' || requiredGoal
+    return (
+      <Dialog title={copyFrom ? 'שכפול פעילות' : a ? 'עריכת פעילות' : 'פעילות חדשה'} close={close} ownErrors>
+        <form className="form nw-activity" onSubmit={submit} {...tinted({ color })}>
+          <ActivityPreview
+            key={tracking + repeatLimit + (count ? target : '')}
+            item={{ icon, color, tracking }}
+            name={name}
+            goal={count ? (requiredGoal ? Math.max(2, target) : target) : 1}
+            unit={unit}
+            repeat={repeatLimit}
+          />
+          {!id && plan && <small>הפעילות תתווסף גם לטבלה ״{tableName(user, plan)}״</small>}
+          <div className="nw-group">
+            <label htmlFor="activity-name">שם הפעילות</label>
+            <span className="nw-name">
+              <button
+                type="button"
+                aria-label="בחירת סמל"
+                aria-expanded={iconsOpen}
+                onClick={() => unfoldIcons(!iconsOpen)}
+              >
+                <Badge item={{ icon, color }} />
+                <ChevronDown size={14} />
+              </button>
+              <input
+                id="activity-name"
+                name="name"
+                data-initial={!a && !user.prefs?.manualFocus ? 'name' : undefined}
+                autoComplete="off"
+                enterKeyHint="done"
+                required
+                maxLength={48}
+                value={name}
+                placeholder="למשל, מתיחות בבוקר"
+                onChange={(event) => {
+                  rename(event.target.value)
+                  if (!a && !picked && !user.prefs?.manualIcons)
+                    setIcon(iconRules.find(([re]) => re.test(event.target.value))?.[1] || 'target')
+                }}
+              />
+            </span>
+            {iconsOpen && (
+              <div className="nw-icons" role="group" aria-label="סמל">
+                {icons.map((i, n) => {
+                  const Icon = pictures[i]
+                  return (
+                    <button
+                      type="button"
+                      key={i}
+                      aria-label={iconNames[n]}
+                      aria-pressed={icon === i}
+                      onClick={() => {
+                        pick(true)
+                        setIcon(i)
+                      }}
+                    >
+                      <Icon size={21} />
+                    </button>
+                  )
+                })}
+              </div>
+            )}
+            <div className="nw-colors" role="group" aria-label="צבע">
+              {colors.slice(0, allColors ? undefined : 7).map((c, n) => (
+                <button
+                  type="button"
+                  key={c}
+                  {...tinted({ color: c })}
+                  aria-label={colorNames[n]}
+                  aria-pressed={color === c}
+                  onClick={() => setColor(c)}
+                >
+                  <i>{color === c && <Check size={17} strokeWidth={3} />}</i>
+                </button>
+              ))}
+              {!allColors && (
+                <button
+                  type="button"
+                  className="nw-more-colors"
+                  aria-label="עוד צבעים"
+                  onClick={() => unfoldColors(true)}
+                >
+                  <i>
+                    <Plus size={16} />
+                  </i>
+                </button>
+              )}
+            </div>
+          </div>
+          <div className="nw-group">
+            <span id="activity-days">
+              {a && weeklyTarget(user, a, today) ? 'תכנון רגיל כשהיעד הגמיש כבוי' : 'באילו ימים?'}
+            </span>
+            <div className="segments nw-plan" role="group" aria-labelledby="activity-days">
+              {plans.map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={schedule === key}
+                  onClick={() => {
+                    // Start from today, so choosing days is adding and not removing.
+                    if (key === 'week' && schedule !== 'week' && days.length === 7)
+                      setDays([dateOf(today).getDay()])
+                    setSchedule(key)
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            {schedule === 'week' && (
+              <div className="nw-days" role="group" aria-label="ימים בשבוע">
+                {allDays.map((n) => (
+                  <button
+                    type="button"
+                    key={n}
+                    aria-label={'יום ' + weekdays[n]}
+                    aria-pressed={days.includes(n)}
+                    onClick={() =>
+                      setDays(
+                        days.includes(n)
+                          ? days.length > 1
+                            ? days.filter((x) => x !== n)
+                            : days
+                          : [...days, n],
+                      )
+                    }
+                  >
+                    {shortDays[n]}
+                  </button>
+                ))}
+              </div>
+            )}
+            {schedule === 'once' && a?.once && a.once !== today && <small>ליום {shortDate(a.once)}</small>}
+            {schedule === 'month' && (
+              <label className="nw-line">
+                באיזה יום בחודש?
+                <select value={monthly} onChange={(e) => setMonthly(+e.target.value)}>
+                  {Array.from({ length: 31 }, (_, i) => (
+                    <option key={i}>{i + 1}</option>
+                  ))}
+                </select>
+              </label>
+            )}
+            {schedule === 'month' && monthly > 28 && <small>בחודש קצר הפעילות תופיע ביום האחרון.</small>}
+          </div>
+          {method}
+          {(extras || !a) && (
+            <details
+              className="kc-more"
+              open={user.prefs?.fullAdd || undefined}
+              onInvalidCapture={(ev) => (ev.currentTarget.open = true)}
+            >
+              <summary>
+                אפשרויות נוספות
+                <ChevronDown size={18} />
+              </summary>
+              <div className="form">
+                {advanced}
+                {!a && <PlanLink />}
+              </div>
+            </details>
+          )}
+          {copyFrom && <small>יועתקו גם יעדים ושעות תזכורת. היומן החדש יתחיל ריק.</small>}
+          {id && (
+            <div className="nw-quiet">
+              {user.features?.duplicate && (
+                <LeaveButton className="text-btn" onClick={() => open({ kind: 'activity', copyFrom: id })}>
+                  <Copy size={17} />
+                  שכפול פעילות
+                </LeaveButton>
+              )}
+              <LeaveButton
+                className="text-btn"
+                onClick={async () => {
+                  if (await act({ op: 'archive', id }, 'הפעילות עברה לארכיון')) open({ kind: 'manage' })
+                }}
+              >
+                <Archive size={17} />
+                העברה לארכיון
+              </LeaveButton>
+            </div>
+          )}
+          <div className="nw-save">
+            <FormError>{formError}</FormError>
+            <Save>{id ? 'שמירת שינויים' : a ? 'הוספת פעילות' : 'הוספה'}</Save>
+          </div>
+        </form>
+      </Dialog>
+    )
+  }
   return (
     <Dialog
       title={copyFrom ? 'שכפול פעילות' : a ? 'עריכת פעילות' : compact ? 'פעילות חדשה' : 'הוספת פעילות'}
@@ -1075,8 +1317,10 @@ function EditActivity({
   )
 }
 
-function Settings({ kind, close }: { kind: string; close: Close }) {
+export function Settings({ kind, close: shut }: { kind: string; close?: Close }) {
   const { user, act, open } = useLife()
+  // Inside a settings row, closing means folding that row.
+  const close = shut ?? (() => open(null))
   const back = () => open({ kind: 'settings' })
   if (kind === 'profile')
     return (
@@ -1138,8 +1382,10 @@ function Settings({ kind, close }: { kind: string; close: Close }) {
                 <Pencil />
               </button>
             ))}
-          <button className="text-btn" onClick={() => open({ kind: 'activity' })}>
-            <Plus />
+          <button className="text-btn nw-add-row" onClick={() => open({ kind: 'activity' })}>
+            <i>
+              <Plus size={18} />
+            </i>
             הוספת פעילות
           </button>
           {user.activities.some((a) => a.archived) && <h3>ארכיון</h3>}
@@ -1220,8 +1466,71 @@ import { FeedbackPreview } from './FlowSettings'
 import { MomentOptions } from './MomentSettings'
 import { DailyWins, WeekMoments } from './Achievements'
 
-export function Dialogs({ modal: m }: { modal: Modal }) {
-  const { user, act, open, busy } = useLife()
+// Deleting measured time is the last answer here, and never the filled button.
+function Discard({ close }: { close: Close }) {
+  const { user, act, open, busy, elapsed } = useLife()
+  const timer = user.timer
+  const item = user.activities.find((a) => a.id === timer?.id)
+  if (!timer)
+    return (
+      <Dialog title="המדידה הסתיימה" close={close}>
+        <p>הזמן שנמדד שמור ביומן.</p>
+      </Dialog>
+    )
+  const spent = elapsed >= 60000 ? readableTime(elapsed) : 'פחות מדקה'
+  return (
+    <Dialog title="מה לעשות עם הזמן שנמדד?" close={close}>
+      <div className="form nw-discard">
+        <p>
+          {timer.rest
+            ? 'ההפסקה עדיין פועלת. זמן ההפסקה לא נספר ביומן.'
+            : 'נמדדו ' + spent + (item ? ' של ' + item.name : '') + '.'}
+        </p>
+        {!timer.rest && (
+          <button className="primary" disabled={busy} onClick={() => open({ kind: 'finishTimer' })}>
+            <Check size={18} />
+            שמירת הזמן
+          </button>
+        )}
+        <button className={timer.rest ? 'primary' : 'secondary'} onClick={close}>
+          המשך מדידה
+        </button>
+        <button
+          className="text-btn center nw-danger"
+          disabled={busy}
+          onClick={async () => {
+            if (await act({ op: 'discard' }, 'המדידה נמחקה')) close()
+          }}
+        >
+          מחיקת המדידה
+        </button>
+      </div>
+    </Dialog>
+  )
+}
+
+// A window that fails to draw closes on its own terms. The page behind it stays as it was.
+export function Dialogs({ modal }: { modal: Modal }) {
+  const { open } = useLife()
+  return (
+    <SafeView
+      fallback={
+        <Dialog title="החלון לא נפתח" close={() => open(null)}>
+          <div className="form">
+            <p>משהו השתבש בתצוגה. הנתונים שמורים.</p>
+            <button className="primary" onClick={() => open(null)}>
+              חזרה
+            </button>
+          </div>
+        </Dialog>
+      }
+    >
+      <OpenWindow modal={modal} />
+    </SafeView>
+  )
+}
+function OpenWindow({ modal: m }: { modal: Modal }) {
+  const { user, act, open, busy, formError } = useLife()
   const close = () => open(null)
   if (m.kind === 'visual') return <VisualSettings initial={m.tab} />
   if (m.kind === 'feedbackPreview') return <FeedbackPreview />
@@ -1246,7 +1555,8 @@ export function Dialogs({ modal: m }: { modal: Modal }) {
     return <JourneyDialog screen={m.kind} />
   if (m.kind === 'plans') return <PlanGallery />
   if (m.kind === 'studio') return <Studio />
-  if (m.kind === 'styles' || m.kind === 'welcome') return <Styles first={m.kind === 'welcome'} />
+  if (m.kind === 'welcome') return <Welcome />
+  if (m.kind === 'styles') return <Styles />
   if (m.kind === 'interface') return <InterfaceOptions />
   if (m.kind === 'fullWatch')
     return (
@@ -1287,18 +1597,16 @@ export function Dialogs({ modal: m }: { modal: Modal }) {
   if (m.kind === 'activity')
     return <EditActivity id={m.id} copyFrom={m.copyFrom} initial={m.tracking} close={close} />
   if (m.kind === 'auth')
-    return <Auth mode={m.mode} act={act} close={close} busy={busy} guest={!user.username} />
-  if (m.kind === 'switch' || m.kind === 'discard') {
-    const discard = m.kind === 'discard'
+    return <Auth mode={m.mode} act={act} close={close} busy={busy} guest={!user.username} error={formError} />
+  if (m.kind === 'discard') return <Discard close={close} />
+  if (m.kind === 'switch')
     return (
-      <Dialog title={discard ? 'ביטול המדידה' : 'מעבר לפעילות אחרת'} close={close}>
+      <Dialog title="מעבר לפעילות אחרת" close={close}>
         <div className="form">
           <p>
-            {discard
-              ? 'הזמן של המדידה הנוכחית לא יישמר. לבטל את המדידה?'
-              : 'לשמור את הזמן שנמדד ולהתחיל למדוד את הפעילות ' +
-                user.activities.find((a) => a.id === m.id)?.name +
-                '?'}
+            {'לשמור את הזמן שנמדד ולהתחיל למדוד את הפעילות ' +
+              user.activities.find((a) => a.id === m.id)?.name +
+              '?'}
           </p>
           <button
             className="primary"
@@ -1306,16 +1614,14 @@ export function Dialogs({ modal: m }: { modal: Modal }) {
             onClick={async () => {
               if (
                 await act(
-                  discard
-                    ? { op: 'discard' }
-                    : { op: 'start', id: m.id, replace: true, countdown: m.countdown },
-                  discard ? 'המדידה בוטלה' : 'הזמן נשמר והמדידה החדשה התחילה',
+                  { op: 'start', id: m.id, replace: true, countdown: m.countdown },
+                  'הזמן נשמר והמדידה החדשה התחילה',
                 )
               )
                 close()
             }}
           >
-            {discard ? 'ביטול המדידה' : 'שמירה והתחלה'}
+            שמירה והתחלה
           </button>
           <button className="text-btn center" onClick={close}>
             <ChevronRight size={16} />
@@ -1324,7 +1630,6 @@ export function Dialogs({ modal: m }: { modal: Modal }) {
         </div>
       </Dialog>
     )
-  }
   if (m.kind === 'category') return <SettingsCategory id={m.id} />
   if (m.kind === 'settings')
     return user.prefs?.legacyMenu ? (

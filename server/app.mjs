@@ -114,6 +114,7 @@ export function createApp(file = process.env.KETZEV_DB || dbPath) {
       if (path === '/app-shell.json' && req.method === 'GET')
         return send([
           './',
+          'boot.js',
           'mark.svg',
           'life.webmanifest',
           'quick.webmanifest',

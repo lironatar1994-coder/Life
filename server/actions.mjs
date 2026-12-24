@@ -606,7 +606,12 @@ function perform(data, body, now, operationId) {
     case 'style': {
       const restore = op === 'style' && body.key === 'original'
       if (op === 'style') check(restore ? data.originalDesign : homeStyles.includes(body.key))
-      const view = op === 'design' ? body.view : restore ? data.originalDesign : styledDesign(body.key)
+      const view =
+        op === 'design'
+          ? body.view
+          : restore
+            ? data.originalDesign
+            : styledDesign(body.key, data.prefs?.classicView)
       check(view?.layout && view.prefs && typeof view.prefs === 'object' && !Array.isArray(view.prefs))
       const draft = { ...data, prefs: { ...data.prefs } }
       for (const key of designKeys) delete draft.prefs[key]

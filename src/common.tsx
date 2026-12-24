@@ -8,6 +8,7 @@ import {
   type ComponentProps,
   type CSSProperties,
   type ReactNode,
+  type RefObject,
 } from 'react'
 import {
   Bike,
@@ -40,6 +41,7 @@ import {
 } from 'lucide-react'
 import {
   dateOf,
+  glowOn,
   clock,
   range,
   shift,
@@ -311,7 +313,18 @@ export function LeaveButton({
   return <button type="button" {...props} onClick={() => leave(onClick)} />
 }
 
-function LeavePrompt({ stay, leave }: { stay: () => void; leave: () => void }) {
+// Asked only when something was typed or changed. Saving is the first answer.
+function LeavePrompt({
+  text,
+  save,
+  stay,
+  leave,
+}: {
+  text: boolean
+  save?: () => void
+  stay: () => void
+  leave: () => void
+}) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const prompt = ref.current!
@@ -327,102 +340,199 @@ function LeavePrompt({ stay, leave }: { stay: () => void; leave: () => void }) {
         e.preventDefault()
         stay()
       }}
+      onClose={stay}
       onClick={(e) => {
         if (e.target === ref.current) stay()
       }}
     >
       <div className="dialog-box form">
-        <h2 id="leave-title">יש שינויים שלא נשמרו</h2>
-        <button className="primary" onClick={stay}>
+        <h2 id="leave-title">
+          {!save ? 'לצאת בלי לסיים?' : text ? 'לשמור את מה שנכתב?' : 'לשמור את השינויים?'}
+        </h2>
+        {save && (
+          <button className="primary" onClick={save}>
+            שמירה
+          </button>
+        )}
+        <button className={save ? 'secondary' : 'primary'} onClick={stay}>
           המשך עריכה
         </button>
         <button className="text-btn center" onClick={leave}>
-          יציאה ללא שמירה
+          {save ? 'יציאה בלי לשמור' : 'יציאה'}
         </button>
       </div>
     </dialog>
   )
 }
 
+const typed = 'input:not([type=checkbox],[type=radio],[type=range]),textarea'
+// Shared by a window and a panel in the page: what was typed never disappears without a question.
+function useGuard(root: RefObject<HTMLElement | null>, changed: boolean, on: boolean) {
+  const { user } = useLife()
+  const edited = useRef<Element | null>(null)
+  const text = useRef(false)
+  const sent = useRef(false)
+  const after = useRef<(() => void) | null>(null)
+  const [pending, ask] = useState<{ go: () => void; follow: boolean } | null>(null)
+  // A form that stays open after it was saved starts clean again.
+  useEffect(() => {
+    if (sent.current) edited.current = null
+    sent.current = false
+  }, [user.revision])
+  useEffect(
+    () => () => {
+      if (after.current) setTimeout(after.current)
+    },
+    [],
+  )
+  const mark = (target: EventTarget) => {
+    if (!(target instanceof Element) || target.closest('[data-instant],[type=search]')) return
+    // Fields come and go while a form is filled in, so the form is what gets remembered.
+    edited.current = target.closest('form') ?? target
+    text.current = target.matches(typed)
+    sent.current = false
+  }
+  const leave = (go: () => void, follow = false, always = false) => {
+    after.current = null
+    if ((changed || edited.current?.isConnected) && (always || on)) ask({ go, follow })
+    else go()
+  }
+  function saver() {
+    const scope = root.current
+    const form =
+      edited.current?.closest('form') ??
+      (edited.current?.closest('.timer-save') ? null : scope?.querySelector<HTMLFormElement>('form.form'))
+    if (form && !form.hasAttribute('data-ask') && form.querySelector('button:not([type=button])'))
+      return () => form.requestSubmit()
+    const button = scope?.querySelector<HTMLButtonElement>('[data-save]')
+    return button && !button.disabled ? () => button.click() : undefined
+  }
+  const save = pending && saver()
+  const prompt = pending && (
+    <LeavePrompt
+      text={text.current && !!edited.current}
+      save={
+        save
+          ? () => {
+              if (pending.follow) after.current = pending.go
+              ask(null)
+              setTimeout(save)
+            }
+          : undefined
+      }
+      stay={() => ask(null)}
+      leave={() => {
+        const draft = root.current?.querySelector('form[data-draft]')?.getAttribute('data-draft')
+        if (draft) localStorage.removeItem(draft)
+        ask(null)
+        pending.go()
+      }}
+    />
+  )
+  const submitted = () => {
+    sent.current = true
+  }
+  return { mark, leave, prompt, submitted }
+}
+
 // Inside this provider a dialog opens in the page, right where it was called from.
 // The same form serves both, so nothing is lost by not opening a window.
 export const InPlace = createContext(false)
+const FoldBack = createContext<(() => void) | undefined>(undefined)
+// The back gesture closes the panel that was opened last, and only then its window.
+const Layers = createContext<{ current: (() => void)[] } | null>(null)
 type DialogProps = {
   changed?: boolean
   actions?: ReactNode
   title: ReactNode
   close: () => void
   children: ReactNode
+  // The form shows its own errors, next to the button.
+  ownErrors?: boolean
 }
 export function Dialog(props: DialogProps) {
   return useContext(InPlace) ? <PlacePanel {...props} /> : <Window {...props} />
 }
-function PlacePanel({ actions, title, close, children, changed = false }: DialogProps) {
+function PlacePanel({ actions, title, close: shut, children, changed = false, ownErrors }: DialogProps) {
   const { formError, user } = useLife()
+  const fold = useContext(FoldBack)
+  // Closing always folds the row that called it, also for a window that has a parent window.
+  const close = fold ?? shut
   const id = useId()
-  const dirty = useRef(false)
-  const [pending, ask] = useState<(() => void) | null>(null)
-  const requestLeave = (go: () => void) => {
-    if ((changed || dirty.current) && user.prefs?.guardEdits) ask(() => go)
-    else go()
-  }
+  const ref = useRef<HTMLElement>(null)
+  const { mark, leave, prompt, submitted } = useGuard(ref, changed, user.prefs?.guardEdits !== false)
+  const follow = (go: () => void) => leave(go, true)
+  const layers = useContext(Layers)
+  const back = useRef(() => {})
+  back.current = () => leave(close)
+  useEffect(() => {
+    const list = layers?.current
+    if (!list) return
+    const go = () => back.current()
+    list.push(go)
+    return () => {
+      list.splice(list.indexOf(go), 1)
+    }
+  }, [layers])
   return (
     <section
+      ref={ref}
       className="in-place"
       aria-labelledby={id}
+      onSubmitCapture={submitted}
       onChangeCapture={(e) => {
-        if (e.target instanceof HTMLElement && !e.target.hasAttribute('data-instant')) dirty.current = true
+        if (e.target instanceof Element && e.target.closest('form,.timer-save')) mark(e.target)
       }}
       onClickCapture={(e) => {
         if (e.target instanceof Element && e.target.closest('form button[aria-pressed],button[data-edit]'))
-          dirty.current = true
+          mark(e.target)
       }}
       onKeyDown={(e) => {
-        if (e.key !== 'Escape') return
+        if (e.key !== 'Escape' || e.defaultPrevented) return
+        e.preventDefault()
         e.stopPropagation()
-        requestLeave(close)
+        leave(close)
       }}
     >
-      <DraftContext.Provider value={requestLeave}>
+      {/* A dialog opened from here is a window again. */}
+      <DraftContext.Provider value={follow}>
         <div className="in-place-head">
           <h2 id={id}>{title}</h2>
           {actions}
-          <button className="icon" onClick={() => requestLeave(close)} aria-label="סגירה">
+          <button type="button" className="icon" onClick={() => leave(close)} aria-label="סגירה">
             <X size={18} />
           </button>
         </div>
         {children}
       </DraftContext.Provider>
-      {formError && (
+      {formError && !ownErrors && (
         <p className="error" role="alert">
           {formError}
         </p>
       )}
-      {pending && (
-        <LeavePrompt
-          stay={() => ask(null)}
-          leave={() => {
-            ask(null)
-            pending()
-          }}
-        />
-      )}
+      {prompt}
     </section>
   )
 }
-function Window({ actions, title, close, children, changed = false }: DialogProps) {
+function Window({ actions, title, close, children, changed = false, ownErrors }: DialogProps) {
   const { formError, user, goBack, inSettings } = useLife()
   const p = user.prefs
   const ref = useRef<HTMLDialogElement>(null)
   const start = useRef<{ x: number; y: number; id: number } | null>(null)
-  const dirty = useRef(false)
-  const [pending, ask] = useState<(() => void) | null>(null)
-  const requestLeave = (go: () => void, swipe = false) => {
-    if ((changed || dirty.current) && (swipe || p?.guardEdits)) ask(() => go)
-    else go()
-  }
-  const dismiss = () => requestLeave(close)
+  const { mark, leave, prompt, submitted } = useGuard(ref, changed, p?.guardEdits !== false)
+  const follow = (go: () => void) => leave(go, true)
+  const layers = useRef<(() => void)[]>([])
+  const pull = p?.pullClose ?? glowOn(p)
+  const usable = p?.stickySave || glowOn(p)
+  const dismiss = () => leave(close)
+  // Escape and the back gesture go one step back. The background and the X close everything.
+  const stepBack = () => (layers.current.length ? layers.current.at(-1)!() : leave(goBack ?? close))
   const restore = useRef(p?.keepScroll)
+  const settle = () => {
+    if (start.current) ref.current?.style.removeProperty('translate')
+    start.current = null
+    ref.current?.removeAttribute('data-pulled')
+  }
   useEffect(() => {
     const d = ref.current!
     const y = window.scrollY
@@ -442,7 +552,7 @@ function Window({ actions, title, close, children, changed = false }: DialogProp
   }, [])
   useEffect(() => {
     const d = ref.current!
-    if (!p?.stickySave && !d.querySelector('.kc-create,.kc-brief')) return
+    if (!usable && !d.querySelector('.kc-create,.kc-brief')) return
     const viewport = window.visualViewport
     if (!viewport) return
     const update = () => {
@@ -469,26 +579,33 @@ function Window({ actions, title, close, children, changed = false }: DialogProp
       viewport.removeEventListener('scroll', update)
       d.classList.remove('typing')
     }
-  }, [p?.stickySave])
+  }, [usable])
   return (
     <>
       <dialog
         className={inSettings ? 'settings-sheet' : undefined}
         ref={ref}
         aria-labelledby="dialog-heading"
+        onSubmitCapture={submitted}
         onChangeCapture={(e) => {
-          const t = e.target
-          if (t instanceof HTMLElement && t.closest('form,.timer-save') && !t.hasAttribute('data-instant'))
-            dirty.current = true
+          if (e.target instanceof Element && e.target.closest('form,.timer-save')) mark(e.target)
         }}
         onClickCapture={(e) => {
           if (!(e.target instanceof Element)) return
           if (e.target.closest('form button[aria-pressed],.ratings section button,button[data-edit]'))
-            dirty.current = true
+            mark(e.target)
         }}
         onCancel={(e) => {
+          if (e.target !== ref.current) return
           e.preventDefault()
-          dismiss()
+          stepBack()
+        }}
+        onClose={(e) => {
+          // A second back gesture without a tap in between closes the element itself.
+          const d = ref.current
+          if (e.target !== d || !d || d.open) return
+          d.showModal()
+          stepBack()
         }}
         onClick={(e) => {
           if (e.target === ref.current) dismiss()
@@ -499,7 +616,7 @@ function Window({ actions, title, close, children, changed = false }: DialogProp
             className="dialog-head"
             onPointerDown={(e) => {
               if (
-                !p?.pullClose ||
+                !pull ||
                 !e.isPrimary ||
                 e.button !== 0 ||
                 (e.target as Element).closest('button') ||
@@ -509,48 +626,58 @@ function Window({ actions, title, close, children, changed = false }: DialogProp
               start.current = { x: e.clientX, y: e.clientY, id: e.pointerId }
               e.currentTarget.setPointerCapture(e.pointerId)
             }}
+            onPointerMove={(e) => {
+              const point = start.current,
+                d = ref.current
+              if (!point || !d || point.id !== e.pointerId) return
+              d.setAttribute('data-pulled', '')
+              d.style.translate = '0 ' + Math.max(0, e.clientY - point.y) + 'px'
+            }}
             onPointerUp={(e) => {
               const point = start.current
               if (!point || point.id !== e.pointerId) return
-              start.current = null
+              settle()
               const dy = e.clientY - point.y
-              if (dy > 64 && dy > 1.4 * Math.abs(e.clientX - point.x)) requestLeave(close, true)
+              if (dy > 64 && dy > 1.4 * Math.abs(e.clientX - point.x)) leave(close, false, true)
             }}
-            onPointerCancel={() => {
-              start.current = null
-            }}
+            onPointerCancel={settle}
           >
             {goBack && (
-              <button className="icon return-btn" aria-label="חזרה" onClick={() => requestLeave(goBack)}>
+              <button className="icon return-btn" aria-label="חזרה" onClick={() => leave(goBack)}>
                 <ChevronRight />
               </button>
             )}
             <h2 id="dialog-heading">{title}</h2>
-            <DraftContext.Provider value={requestLeave}>{actions}</DraftContext.Provider>
+            <DraftContext.Provider value={follow}>{actions}</DraftContext.Provider>
             <button className="icon" onClick={dismiss} aria-label="סגירה">
               <X />
             </button>
           </div>
-          <DraftContext.Provider value={requestLeave}>{children}</DraftContext.Provider>
-          {formError && (
+          <DraftContext.Provider value={follow}>
+            <Layers.Provider value={layers}>{children}</Layers.Provider>
+          </DraftContext.Provider>
+          {formError && !ownErrors && (
             <p className="error" role="alert">
               {formError}
             </p>
           )}
         </div>
       </dialog>
-      {pending && (
-        <LeavePrompt
-          stay={() => ask(null)}
-          leave={() => {
-            const draft = ref.current?.querySelector('form[data-draft]')?.getAttribute('data-draft')
-            if (draft) localStorage.removeItem(draft)
-            ask(null)
-            pending()
-          }}
-        />
-      )}
+      {prompt}
     </>
+  )
+}
+// Opens the content of a small window inside the row that called it. Closing or saving folds it back.
+export function Unfolded({ close, children }: { close: () => void; children: ReactNode }) {
+  const life = useLife()
+  return (
+    <Context.Provider
+      value={{ ...life, goBack: undefined, open: (next) => (next ? life.open(next) : close()) }}
+    >
+      <FoldBack.Provider value={close}>
+        <InPlace.Provider value={true}>{children}</InPlace.Provider>
+      </FoldBack.Provider>
+    </Context.Provider>
   )
 }
 export const brand = (
