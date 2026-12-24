@@ -188,6 +188,21 @@ function perform(data, body, now, operationId) {
       }
       return
     }
+    case 'focus': {
+      check(
+        typeof day === 'string' &&
+          /^\d{4}-\d\d-\d\d$/.test(day) &&
+          keyOf(dateOf(day)) === day &&
+          day >= today &&
+          day <= addDays(today, 7),
+      )
+      check(id === '' || (a && !a.archived))
+      data.focus = Object.fromEntries(
+        Object.entries(data.focus ?? {}).filter(([k]) => k !== day && k >= addDays(today, -30)),
+      )
+      if (id) data.focus[day] = id
+      return
+    }
     case 'keep': {
       check(
         typeof day === 'string' &&

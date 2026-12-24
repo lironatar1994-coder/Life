@@ -123,6 +123,12 @@ export const momentLinks = ['land', 'reward', 'time', 'activities', 'rows', 'nav
 export type MomentLink = (typeof momentLinks)[number]
 export const switches = [
   ...momentViews,
+  'hideEvening',
+  'hideMemories',
+  'fewNumbers',
+  'monthAlbum',
+  'smartReminders',
+  'eveningNote',
   'plainGlow',
   'plainFlow',
   'plainColors',
@@ -490,10 +496,16 @@ export type Settings = {
   pins?: string[]
   silence?: string[]
   later?: number
+  // When the kind evening note arrives, if it was asked for.
+  evening?: string
 }
 export const prefGroups = {
   home: [
     ...momentViews,
+    'hideEvening',
+    'hideMemories',
+    'fewNumbers',
+    'monthAlbum',
     'plainGlow',
     'plainFlow',
     'plainColors',
@@ -628,7 +640,7 @@ export const prefGroups = {
   ],
   quickAdd: ['fullAdd', 'fullEntry', 'manualIcons', 'fastAdd', 'typical', 'increments'],
   personal: ['autofill', 'yesterday', 'dayParts', 'drafts', 'pinRows', 'groups', 'sortDone', 'delayDone'],
-  notifications: ['notifyActions', 'bundle', 'quietHours', 'snoozeCustom'],
+  notifications: ['notifyActions', 'bundle', 'quietHours', 'snoozeCustom', 'smartReminders', 'eveningNote'],
   reports: [
     'coaching',
     'suggestRoutine',
@@ -739,6 +751,8 @@ export function applyProfile<T extends Life>(data: T, profile?: DisplayProfile):
 export type Life = {
   // One personal sentence a day, written in the day summary.
   keeps?: Record<string, string>
+  // One small thing chosen the evening before: the day it is for, and its activity.
+  focus?: Record<string, string>
   appearanceVersion?: number
   journey?: import('./src/quests.ts').Journey
   books?: Record<string, Recipe>

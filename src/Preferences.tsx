@@ -51,6 +51,12 @@ const titles = {
   mobile: 'נייד ונגישות',
 }
 export const names: Record<SwitchKey, string> = {
+  hideEvening: 'בלי הערב שלי',
+  hideMemories: 'בלי רגעים שחוזרים',
+  fewNumbers: 'פחות מספרים',
+  monthAlbum: 'החודש כאלבום',
+  smartReminders: 'הצעת שעות לפי ההרגל שלי',
+  eveningNote: 'סיכום הערב בהתראה',
   plainGlow: 'העיצוב שלפני ״השלמתי״',
   plainFlow: 'תצוגת אופק קודמת',
   momentLight: 'נוף מואר ומשוב עדין',
@@ -265,6 +271,8 @@ export function visualClasses(p?: Preferences) {
     .join(' ')
 }
 const positive: Partial<Record<SwitchKey, string>> = {
+  hideEvening: 'הערב שלי',
+  hideMemories: 'רגעים שחוזרים',
   plainGlow: 'מה שהשלמתי במרכז',
   plainFlow: 'עיצוב הישגים חדש',
   plainColors: 'צבע לכל פעילות',

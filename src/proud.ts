@@ -91,7 +91,8 @@ export function dayWins(user: Life, stats: Stats, day: string) {
   const all = user.activities.flatMap((a): Win[] => {
     const e = stats.entry(a.id, day),
       ms = stats.time(a.id, day),
-      facts = factsOf(a, e, ms, user.prefs?.hideDailyTotal)
+      // With "fewer numbers", names and colors tell the day on their own.
+      facts = user.prefs?.fewNumbers ? [] : factsOf(a, e, ms, user.prefs?.hideDailyTotal)
     if (!e.done && ms < 60000 && !repetitions(e) && !e.km && !e.page && !e.note) return []
     const part = e.done ? 1 : counted(a) ? Math.min(1, repetitions(e) / (a.goal || 1)) : 0
     return [{ a, e, ms, done: e.done, at: e.at, part, facts }]

@@ -107,6 +107,7 @@ function safeRetry(old: Account, current: Account, ops: Operation[]) {
       id = String(body.id)
     if (body.op === 'rating') return same(old.ratings?.[day], current.ratings?.[day])
     if (body.op === 'keep') return same(old.keeps?.[day], current.keeps?.[day])
+    if (body.op === 'focus') return same(old.focus?.[day], current.focus?.[day])
     if (body.op === 'tick' || body.op === 'entry')
       return (
         same(old.log[day]?.[id], current.log[day]?.[id]) &&

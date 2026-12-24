@@ -292,6 +292,9 @@ export function GroupBody({ id, live }: { id: GroupId; live?: number }) {
     return (
       <>
         <TouchAndSound />
+        <PrefSwitch name="hideEvening" />
+        <PrefSwitch name="hideMemories" />
+        <PrefSwitch name="fewNumbers" />
         <Fold
           name="אור בסימון"
           icon={Sparkles}
