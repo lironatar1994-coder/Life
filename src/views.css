@@ -1556,7 +1556,13 @@
   .glow.kc-shell .kc-main .diary .views-side .filters {
     margin: 0;
     display: flex;
+    flex-direction: column;
+    align-items: stretch;
     gap: 8px;
+  }
+  .glow.kc-shell .kc-main .journal.diary .views-side .filters > * {
+    width: 100%;
+    max-width: none;
   }
   .diary-day:first-child {
     padding-top: 0;
@@ -1594,7 +1600,7 @@
 .diary-month button[data-level='2'] {
   background: color-mix(in srgb, var(--day-tone, var(--tone-button)) 36%, var(--tone-paper));
 }
-.diary-month button[data-level='3'] {
+.glow .diary-month > div:last-child button[data-level='3'] {
   background: var(--tone-button);
   color: var(--tone-on);
 }
