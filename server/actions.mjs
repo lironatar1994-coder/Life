@@ -66,7 +66,18 @@ export function value(input, max, required = false) {
   check(typeof input === 'string' && input.length <= max && (!required || input.trim().length > 0))
   return input.trim()
 }
+// Remember when something was completed, whichever control completed it. Earlier entries have
+// no time and stay that way: a guess would put a false hour in the diary.
 export function mutate(data, body, now, operationId) {
+  const today = dayAt(now, data.boundary)
+  const finished = new Set(Object.entries(data.log[today] ?? {}).flatMap(([id, e]) => (e.done ? [id] : [])))
+  perform(data, body, now, operationId)
+  for (const [id, entry] of Object.entries(data.log[today] ?? {}))
+    if (entry.done && !finished.has(id)) entry.at = now
+  for (const day of new Set([today, body.day]))
+    for (const entry of Object.values(data.log[day] ?? {})) if (!entry.done) delete entry.at
+}
+function perform(data, body, now, operationId) {
   // Stable IDs let later edits reference a task or activity created while disconnected.
   const randomUUID = () => operationId || globalThis.crypto.randomUUID()
   const { op, id, day } = body
@@ -175,6 +186,19 @@ export function mutate(data, body, now, operationId) {
         check(!body.remove)
         data.notes.unshift({ id: randomUUID(), day: today, text: value(body.text, 4000, true) })
       }
+      return
+    }
+    case 'keep': {
+      check(
+        typeof day === 'string' &&
+          /^\d{4}-\d\d-\d\d$/.test(day) &&
+          keyOf(dateOf(day)) === day &&
+          day <= today,
+      )
+      const text = value(body.text, 280)
+      data.keeps ??= {}
+      if (text) data.keeps[day] = text
+      else delete data.keeps[day]
       return
     }
     case 'jot': {

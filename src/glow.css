@@ -1,0 +1,195 @@
+/* The proud layer. Completed work is the warmest thing on every screen: full color, full
+   strength, never dimmed. One tint per activity, taken only from [data-tint]. */
+.glow {
+  --gold: #f0b03f;
+  --gold-soft: #ffe2a6;
+  --gold-ink: #7a4a00;
+  --on-tint: #fff;
+  --wash-power: 11%;
+  --round-s: 12px;
+  --round-m: 18px;
+  --round-l: 24px;
+  --shadow-soft: 0 1px 2px #12294a0a, 0 6px 22px #12294a12;
+  /* A quick spring that overshoots once, and a calm one that settles. */
+  --spring: linear(
+    0,
+    0.03 2.4%,
+    0.125 5.2%,
+    0.248 7.8%,
+    0.53 13.1%,
+    0.762 17.9%,
+    0.929 22.7%,
+    1.034 27.4%,
+    1.087 32.3%,
+    1.094 36.6%,
+    1.064 45.6%,
+    1.012 58%,
+    0.993 70%,
+    1
+  );
+  --glide: cubic-bezier(0.22, 0.71, 0.25, 1);
+}
+.night .glow {
+  --gold: #ffcf7a;
+  --gold-soft: #5a451d;
+  --gold-ink: #ffdf9d;
+  --on-tint: #10192b;
+  --wash-power: 17%;
+  --shadow-soft: 0 1px 2px #0003, 0 8px 26px #0004;
+}
+.glow [data-tint] {
+  --c: var(--tint);
+  --c-wash: color-mix(in srgb, var(--c) var(--wash-power), var(--tone-paper));
+  --c-ink: color-mix(in srgb, var(--c) 58%, var(--tone-title));
+}
+@supports (color: oklch(from red l c h)) {
+  .glow [data-tint] {
+    --c: oklch(from var(--tint) min(l, 0.6) c h);
+  }
+  .night .glow [data-tint] {
+    --c: oklch(from var(--tint) max(l, 0.76) min(c, 0.13) h);
+  }
+}
+.glow .badge[data-tint] {
+  --accent: var(--c);
+  background: var(--c-wash);
+  color: var(--c);
+}
+.disc {
+  --size: 26px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  background: var(--c, var(--tone-button));
+  color: var(--on-tint, #fff);
+}
+.disc[data-part] {
+  background:
+    radial-gradient(closest-side, var(--tone-paper) 79%, transparent 80%),
+    conic-gradient(var(--c) var(--part), color-mix(in srgb, var(--c) 24%, var(--tone-paper)) 0);
+  color: var(--c);
+}
+.appearance .win-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  max-width: 100%;
+  padding: 0 7px 0 12px;
+  border-radius: 18px;
+  background: var(--c-wash);
+  color: var(--tone-title);
+  font-size: calc(14.5px * var(--scale, 1));
+}
+.win-chip b {
+  font-weight: 640;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.win-chip small {
+  color: var(--c-ink);
+  font-size: 0.92em;
+  font-weight: 560;
+  white-space: nowrap;
+}
+.win-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.appearance .win-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 58px;
+  padding: 8px 10px;
+  border-radius: var(--round-m, 18px);
+  text-align: start;
+  color: var(--tone-title);
+  background: linear-gradient(
+    to left,
+    var(--c-wash),
+    color-mix(in srgb, var(--c-wash) 30%, var(--tone-paper))
+  );
+}
+.win-row + .win-row {
+  margin-top: 6px;
+}
+.win-row > span {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+  flex: 1;
+}
+.win-row b {
+  font-size: calc(16.5px * var(--scale, 1));
+  font-weight: 660;
+  overflow-wrap: anywhere;
+}
+.win-row small {
+  font-size: calc(14px * var(--scale, 1));
+  font-weight: 560;
+  color: var(--c-ink);
+}
+.win-row em {
+  font-style: normal;
+  font-size: calc(14px * var(--scale, 1));
+  color: var(--tone-sub);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.win-row > svg {
+  flex: none;
+  color: var(--c);
+}
+/* A dialog's content opened in the page, right under what was tapped. */
+.in-place {
+  background: var(--tone-paper);
+  color: var(--tone-title);
+  border-radius: var(--round-l, 24px);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--tone-sub) 15%, transparent),
+    var(--shadow-soft, 0 6px 22px #12294a12);
+  padding: 6px 16px 16px;
+  text-align: start;
+}
+.in-place-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 50px;
+}
+.in-place-head h2 {
+  flex: 1;
+  min-width: 0;
+  font-size: calc(18px * var(--scale, 1));
+  font-weight: 690;
+  overflow-wrap: anywhere;
+}
+.in-place-head > button {
+  min-width: 44px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border-radius: 50%;
+  color: var(--tone-sub);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .glow:not(.motion-reduce) .in-place {
+    animation: place-open 0.26s var(--glide) both;
+  }
+}
+@keyframes place-open {
+  from {
+    opacity: 0;
+    translate: 0 -8px;
+  }
+}

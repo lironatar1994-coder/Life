@@ -7,37 +7,46 @@ import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import { createApp } from '../server/app.mjs'
-const server = createApp(':memory:')
-server.listen(0, '127.0.0.1')
-await once(server, 'listening')
+
 const browser = await chromium.launch({ channel: 'chromium' })
-const page = await browser.newPage({ viewport: { width: 1366, height: 768 }, locale: 'he-IL' })
-const errors = []
-page.on('pageerror', (e) => errors.push(String(e)))
-page.setDefaultTimeout(4500)
-const button = (name, root = page) => root.getByRole('button', { name, exact: true })
-const click = (name, root = page) => button(name, root).click()
-const modal = page.locator('dialog')
-const picker = page.locator('.activity-popup:visible')
-const pickerClosed = () => picker.waitFor({ state: 'hidden' })
-const dropdown = page.locator('.smart-popup:visible')
-const dropdownClosed = () => dropdown.waitFor({ state: 'hidden' })
-const wait = async (selector) => page.locator(selector).first().waitFor()
-const field = (name) => modal.locator('[name=' + name + ']')
-const waitClose = () => modal.waitFor({ state: 'detached' })
-const dimensions = async (width, height) => {
-  await page.setViewportSize({ width, height })
-  await page.evaluate(() => document.fonts.ready)
-  assert.equal(await page.evaluate(() => document.body.scrollWidth), width, 'overflow ' + width)
+// Every part owns a server, a database and a page, so the parts run side by side and never share state.
+async function serve(run) {
+  const server = createApp(':memory:')
+  server.listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  try {
+    await run('http://127.0.0.1:' + server.address().port)
+  } finally {
+    server.close()
+  }
 }
-try {
-  await exerciseRepeats(browser, 'http://127.0.0.1:' + server.address().port)
-  await exerciseHorizon(browser, 'http://127.0.0.1:' + server.address().port)
-  await exerciseAchievements(browser, 'http://127.0.0.1:' + server.address().port)
-  await exerciseFlow(browser, 'http://127.0.0.1:' + server.address().port)
-  await exerciseMoments(browser, 'http://127.0.0.1:' + server.address().port)
-  await page.goto('http://127.0.0.1:' + server.address().port)
-  const cleanTab = (name) => click(name, page.locator('.kc-tabs'))
+const part = (run) =>
+  serve(async (url) => {
+    const page = await browser.newPage({ viewport: { width: 1366, height: 768 }, locale: 'he-IL' })
+    const errors = []
+    page.on('pageerror', (e) => errors.push(String(e)))
+    page.setDefaultTimeout(8000)
+    await page.goto(url)
+    await run(tools(page))
+    assert.deepEqual(errors, [])
+    await page.context().close()
+  })
+function tools(page) {
+  const button = (name, root = page) => root.getByRole('button', { name, exact: true })
+  const click = (name, root = page) => button(name, root).click()
+  const modal = page.locator('dialog')
+  const picker = page.locator('.activity-popup:visible')
+  const pickerClosed = () => picker.waitFor({ state: 'hidden' })
+  const dropdown = page.locator('.smart-popup:visible')
+  const dropdownClosed = () => dropdown.waitFor({ state: 'hidden' })
+  const wait = async (selector) => page.locator(selector).first().waitFor()
+  const field = (name) => modal.locator('[name=' + name + ']')
+  const waitClose = () => modal.waitFor({ state: 'detached' })
+  const dimensions = async (width, height) => {
+    await page.setViewportSize({ width, height })
+    await page.evaluate(() => document.fonts.ready)
+    assert.equal(await page.evaluate(() => document.body.scrollWidth), width, 'overflow ' + width)
+  }
   const toClassic = async () => {
     await click('הגדרות')
     await modal.getByRole('searchbox').fill('ממשק קלאסי')
@@ -46,6 +55,61 @@ try {
     await click('סגירה', modal)
     await waitClose()
   }
+  const extras = async () => {
+    await click('הגדרות')
+    await click('תוספות אישיות')
+  }
+  const toggle = async (name) => {
+    const box = modal.getByRole('checkbox', { name, exact: true })
+    const checked = !(await box.isChecked())
+    await box.click()
+    await modal.getByRole('checkbox', { name, exact: true, checked, disabled: false }).waitFor()
+  }
+  return {
+    page,
+    button,
+    click,
+    modal,
+    picker,
+    pickerClosed,
+    dropdown,
+    dropdownClosed,
+    wait,
+    field,
+    waitClose,
+    dimensions,
+    toClassic,
+    extras,
+    toggle,
+  }
+}
+async function signUp({ page, click, field, modal, waitClose, wait }) {
+  await click('כניסה / הרשמה')
+  await field('username').fill('לירון')
+  await field('password').fill('ui-test-only')
+  await click('יצירת חשבון')
+  await click('דילוג בינתיים', modal)
+  await waitClose()
+  await wait('.kc-list')
+  assert.equal(await page.locator('.kc-check.done').count(), 0)
+}
+async function cleanHome(t) {
+  const {
+    page,
+    button,
+    click,
+    modal,
+    picker,
+    pickerClosed,
+    dropdown,
+    dropdownClosed,
+    wait,
+    field,
+    waitClose,
+    dimensions,
+    toClassic,
+  } = t
+  const cleanTab = (name) => click(name, page.locator('.kc-tabs'))
   await wait('.kc-list')
   assert.equal(await page.locator('.kc-nav .kc-tabs button').count(), 4)
   assert.equal(await page.locator('.kc-strip button').count(), 7)
@@ -382,7 +446,23 @@ try {
   console.log(
     'New mobile and desktop layout, stable rows, linked counts and ticks, calendar, timer, settings and fallback OK',
   )
-
+}
+async function classicHome(t) {
+  const {
+    page,
+    button,
+    click,
+    modal,
+    picker,
+    pickerClosed,
+    dropdown,
+    dropdownClosed,
+    wait,
+    waitClose,
+    dimensions,
+    toClassic,
+  } = t
+  await toClassic()
   assert.equal(await page.locator('tbody tr').count(), 6)
   assert.equal(await page.getByText('לימוד תורה').count(), 0)
   await click('התקנת קצב')
@@ -560,14 +640,27 @@ try {
   await click('כל הפעילויות')
   await dimensions(1366, 768)
   console.log('Optional journey, weekly PNG, busy day, challenge map, private template sharing and import OK')
-  await click('כניסה / הרשמה')
-  await field('username').fill('לירון')
-  await field('password').fill('ui-test-only')
-  await click('יצירת חשבון')
-  await click('דילוג בינתיים', modal)
-  await waitClose()
-  await wait('.kc-list')
-  assert.equal(await page.locator('.kc-check.done').count(), 0)
+}
+async function account(t) {
+  const {
+    page,
+    button,
+    click,
+    modal,
+    picker,
+    pickerClosed,
+    dropdown,
+    dropdownClosed,
+    wait,
+    field,
+    waitClose,
+    dimensions,
+    toClassic,
+    extras,
+    toggle,
+  } = t
+  await toClassic()
+  await signUp(t)
   assert.equal(await page.locator('.kc-strip').count(), 1)
   await toClassic()
   await click('הגדרות')
@@ -747,17 +840,7 @@ try {
   await page.locator('.counter-value').getByText('1 / 20').waitFor()
   await click('הפחתה מהמונה')
   await page.locator('.counter-value').getByText('0 / 20').waitFor()
-  const extras = async () => {
-    await click('הגדרות')
-    await click('תוספות אישיות')
-  }
   await extras()
-  const toggle = async (name) => {
-    const box = modal.getByRole('checkbox', { name, exact: true })
-    const checked = !(await box.isChecked())
-    await box.click()
-    await modal.getByRole('checkbox', { name, exact: true, checked, disabled: false }).waitFor()
-  }
   await toggle('סידור פעילויות')
   await click('שינוי הסדר')
   const handles = modal.locator('.handle')
@@ -827,6 +910,34 @@ try {
   })
   assert.equal(scope, new URL('/', page.url()).href)
   console.log('in-app reminders, worker registration and dismissal OK')
+}
+async function classicMenu({ click, modal, waitClose }) {
+  const name = 'תפריט הגדרות קלאסי'
+  await click('הגדרות')
+  await click('חשבון ונתונים')
+  await modal.getByRole('checkbox', { name }).click()
+  await modal.getByRole('checkbox', { name, checked: true, disabled: false }).waitFor()
+  await click('סגירה', modal)
+  await waitClose()
+}
+async function routine(t) {
+  const {
+    page,
+    button,
+    click,
+    modal,
+    dropdown,
+    dropdownClosed,
+    wait,
+    field,
+    waitClose,
+    dimensions,
+    toClassic,
+    toggle,
+  } = t
+  await signUp(t)
+  await toClassic()
+  await classicMenu(t)
   const daily = async () => {
     await click('הגדרות')
     await click('שגרת היום')
@@ -841,6 +952,9 @@ try {
     .filter({ hasText: 'שתיית מים' })
     .first()
     .locator('td.current-day button')
+  // A recorded glass must survive a long press and a skipped day.
+  await water.click()
+  await water.getByText('1/8').waitFor()
   const before = await water.textContent()
   await water.hover()
   await page.mouse.down()
@@ -1051,9 +1165,25 @@ try {
   await click('יומן')
   await page.locator('.journal-entry').filter({ hasText: 'הערה ללא פעילות' }).waitFor()
   console.log('Quick menu and searchable general notes OK')
-  assert.deepEqual(errors, [])
-  console.log('16 widths and browser error checks OK')
+}
+// node tests/ui.mjs            everything, side by side
+// node tests/ui.mjs routine    only the parts whose name contains the word
+const only = process.argv[2]
+const suite = [
+  ...[cleanHome, classicHome, account, routine].map((run) => ({ name: run.name, start: () => part(run) })),
+  ...[exerciseRepeats, exerciseHorizon, exerciseAchievements, exerciseFlow, exerciseMoments].map((run) => ({
+    name: run.name,
+    start: () => serve((url) => run(browser, url)),
+  })),
+].filter(({ name }) => !only || name.toLowerCase().includes(only.toLowerCase()))
+try {
+  assert.ok(suite.length, 'No such part: ' + only)
+  const results = await Promise.allSettled(suite.map(({ start }) => start()))
+  results.forEach(({ status, reason }, i) => {
+    if (status === 'rejected') console.error('FAILED ' + suite[i].name, reason)
+  })
+  if (results.some((r) => r.status === 'rejected')) process.exitCode = 1
+  else console.log(suite.length + ' independent browser flows OK')
 } finally {
   await browser.close()
-  server.close()
 }

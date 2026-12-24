@@ -1,6 +1,7 @@
 import { paletteNames, themeTitle, themeSearch } from './themeColors'
 import { displayLabels, displayOptions } from './displayText'
 import { WeekLine } from './WeekLine'
+import { soundNames } from './feedback'
 import { useState } from 'react'
 import {
   UserRound,
@@ -31,6 +32,7 @@ import {
   type switches,
   type Period,
   type Account,
+  glowOn,
 } from '../model.ts'
 import { Dialog, useLife, type Modal } from './common'
 import { addLabels } from './Instant'
@@ -48,6 +50,7 @@ const titles = {
   mobile: 'נייד ונגישות',
 }
 export const names: Record<SwitchKey, string> = {
+  plainGlow: 'העיצוב שלפני ״השלמתי״',
   plainFlow: 'תצוגת אופק קודמת',
   momentLight: 'נוף מואר ומשוב עדין',
   dayCards: 'גלויות יומיות ושבועיות',
@@ -170,7 +173,7 @@ export const names: Record<SwitchKey, string> = {
   hideActions: 'הסתרת כפתורי הפעולה בשורות',
   taskEditing: 'עריכה ודחייה של משימות',
   vibrate: 'רטט עדין בסימון',
-  tones: 'צליל קצר בביצוע',
+  tones: 'צליל בסימון',
   floatTimer: 'סטופר מוקטן בגלילה',
   timerEdit: 'תיקון בלחיצה על הזמן',
   extendTimer: 'כפתור להוספת חמש דקות',
@@ -200,6 +203,7 @@ export const values = {
   density: ['רגילה', 'קומפקטית', 'מרווחת'],
   motion: ['לפי המכשיר', 'אנימציות עדינות', 'הפחתת תנועה'],
   messages: ['כל ההודעות', 'רק שמירה ושינויים חשובים', 'רק שגיאות וביטול'],
+  soundSet: soundNames,
   palette: optionValues.palette.map((id) => paletteNames[id]),
 }
 export const selectTitles = {
@@ -214,6 +218,7 @@ export const selectTitles = {
   font: displayLabels.font,
   motion: 'תנועה',
   messages: 'הודעות הצלחה',
+  soundSet: 'גוון הצליל',
   palette: 'צבע מוביל',
 }
 export function initialPeriod(user: Account | null | undefined): Period {
@@ -226,6 +231,7 @@ export function initialPeriod(user: Account | null | undefined): Period {
 export function visualClasses(p?: Preferences) {
   return [
     horizonOn(p) && !p?.plainFlow && 'flow',
+    glowOn(p) && 'glow',
     p?.momentLight && 'moment-light',
     p?.compactBoard && 'moment-board',
     !p?.plainColors && 'activity-colors',
@@ -258,6 +264,7 @@ export function visualClasses(p?: Preferences) {
     .join(' ')
 }
 const positive: Partial<Record<SwitchKey, string>> = {
+  plainGlow: 'מה שהשלמתי במרכז',
   plainFlow: 'עיצוב הישגים חדש',
   plainColors: 'צבע לכל פעילות',
   plainHub: 'עריכה מתוך התצוגה',
@@ -733,6 +740,7 @@ export function PreferencesDialog({ kind }: { kind: Page }) {
             <section>
               <PrefSwitch name="vibrate" />
               <PrefSwitch name="tones" />
+              {prefs?.tones && <Picker name="soundSet" />}
               <small>צליל ורטט יופעלו במכשירים תומכים. הגדרת הפחתת תנועה במכשיר קודמת לבחירה כאן.</small>
             </section>
           </>

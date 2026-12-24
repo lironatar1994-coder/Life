@@ -102,6 +102,7 @@ export const optionValues = {
   font: ['normal', 'large', 'larger'],
   motion: ['system', 'soft', 'reduce'],
   messages: ['all', 'useful', 'quiet'],
+  soundSet: ['drops', 'bells', 'wood'],
 } as const
 export const momentViews = [
   'momentLight',
@@ -115,6 +116,7 @@ export const momentLinks = ['land', 'reward', 'time', 'activities', 'rows', 'nav
 export type MomentLink = (typeof momentLinks)[number]
 export const switches = [
   ...momentViews,
+  'plainGlow',
   'plainFlow',
   'plainColors',
   'plainHub',
@@ -324,6 +326,8 @@ export function adoptHorizon(data: Life) {
 }
 export const horizonOn = (p?: Preferences) => !!p?.horizon && !p.classicView && !p.previousLook
 export const flowOn = (p?: Preferences) => horizonOn(p) && !p?.plainFlow
+// The proud layer: completed work leads every screen. plainGlow returns the previous design.
+export const glowOn = (p?: Preferences) => flowOn(p) && !p?.plainGlow
 // Motion is part of Horizon artwork. Never override a saved pause or enable legacy wallpapers.
 export type SceneMode = (typeof optionValues.sceneMode)[number]
 export function sceneModeFor(p?: Preferences): SceneMode {
@@ -407,6 +411,8 @@ export type Activity = {
 }
 export type Measurement = { key: string; ms: number; note: string; start?: number; end?: number }
 export type Entry = {
+  // When it was completed, for entries marked on the day itself.
+  at?: number
   runs?: Measurement[]
   km?: number
   reps?: number
@@ -481,6 +487,7 @@ export type Settings = {
 export const prefGroups = {
   home: [
     ...momentViews,
+    'plainGlow',
     'plainFlow',
     'plainColors',
     'plainHub',
@@ -590,7 +597,17 @@ export const prefGroups = {
     'swipeRows',
     'launch',
   ],
-  feedback: ['dayCheers', 'fullToasts', 'skipBuild', 'quietUI', 'messages', 'motion', 'vibrate', 'tones'],
+  feedback: [
+    'dayCheers',
+    'fullToasts',
+    'skipBuild',
+    'quietUI',
+    'messages',
+    'motion',
+    'vibrate',
+    'tones',
+    'soundSet',
+  ],
   watches: [
     'floatTimer',
     'timerEdit',
@@ -712,6 +729,8 @@ export function applyProfile<T extends Life>(data: T, profile?: DisplayProfile):
   }
 }
 export type Life = {
+  // One personal sentence a day, written in the day summary.
+  keeps?: Record<string, string>
   appearanceVersion?: number
   journey?: import('./src/quests.ts').Journey
   books?: Record<string, Recipe>

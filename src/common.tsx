@@ -2,9 +2,11 @@ import {
   createContext,
   useContext,
   useEffect,
+  useId,
   useRef,
   useState,
   type ComponentProps,
+  type CSSProperties,
   type ReactNode,
 } from 'react'
 import {
@@ -48,6 +50,8 @@ import {
   type Stats,
 } from '../model.ts'
 
+import { tint } from './achievementData'
+
 export const pictures = {
   dawn: Sunrise,
   sun: Sun,
@@ -74,10 +78,15 @@ export const pictures = {
   dog: Dog,
   car: Car,
 }
+// Every mark of one activity, on every screen, takes its color from here.
+export const tinted = (item: Pick<Activity, 'color'>) => ({
+  'data-tint': true,
+  style: { '--tint': tint(item) } as CSSProperties,
+})
 export function Badge({ item }: { item: Pick<Activity, 'icon' | 'color'> }) {
   const Icon = pictures[item.icon]
   return (
-    <span aria-hidden="true" className={'badge ' + item.color}>
+    <span aria-hidden="true" className={'badge ' + item.color} {...tinted(item)}>
       <Icon size={21} />
     </span>
   )
@@ -335,19 +344,73 @@ function LeavePrompt({ stay, leave }: { stay: () => void; leave: () => void }) {
   )
 }
 
-export function Dialog({
-  actions,
-  title,
-  close,
-  children,
-  changed = false,
-}: {
+// Inside this provider a dialog opens in the page, right where it was called from.
+// The same form serves both, so nothing is lost by not opening a window.
+export const InPlace = createContext(false)
+type DialogProps = {
   changed?: boolean
   actions?: ReactNode
   title: ReactNode
   close: () => void
   children: ReactNode
-}) {
+}
+export function Dialog(props: DialogProps) {
+  return useContext(InPlace) ? <PlacePanel {...props} /> : <Window {...props} />
+}
+function PlacePanel({ actions, title, close, children, changed = false }: DialogProps) {
+  const { formError, user } = useLife()
+  const id = useId()
+  const dirty = useRef(false)
+  const [pending, ask] = useState<(() => void) | null>(null)
+  const requestLeave = (go: () => void) => {
+    if ((changed || dirty.current) && user.prefs?.guardEdits) ask(() => go)
+    else go()
+  }
+  return (
+    <section
+      className="in-place"
+      aria-labelledby={id}
+      onChangeCapture={(e) => {
+        if (e.target instanceof HTMLElement && !e.target.hasAttribute('data-instant')) dirty.current = true
+      }}
+      onClickCapture={(e) => {
+        if (e.target instanceof Element && e.target.closest('form button[aria-pressed],button[data-edit]'))
+          dirty.current = true
+      }}
+      onKeyDown={(e) => {
+        if (e.key !== 'Escape') return
+        e.stopPropagation()
+        requestLeave(close)
+      }}
+    >
+      <DraftContext.Provider value={requestLeave}>
+        <div className="in-place-head">
+          <h2 id={id}>{title}</h2>
+          {actions}
+          <button className="icon" onClick={() => requestLeave(close)} aria-label="סגירה">
+            <X size={18} />
+          </button>
+        </div>
+        {children}
+      </DraftContext.Provider>
+      {formError && (
+        <p className="error" role="alert">
+          {formError}
+        </p>
+      )}
+      {pending && (
+        <LeavePrompt
+          stay={() => ask(null)}
+          leave={() => {
+            ask(null)
+            pending()
+          }}
+        />
+      )}
+    </section>
+  )
+}
+function Window({ actions, title, close, children, changed = false }: DialogProps) {
   const { formError, user, goBack, inSettings } = useLife()
   const p = user.prefs
   const ref = useRef<HTMLDialogElement>(null)
