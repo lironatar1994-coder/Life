@@ -1,1 +1,1302 @@
-/* The proud layer: today. Tokens and shared pieces are in glow.css. */
+/* Today. What was completed comes first, in full color, and everything opens where it is tapped. */
+@property --fill {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 0%;
+}
+
+/* The header: greeting, the day's count, and one token for each thing done. */
+.glow .kc-main[data-proud] {
+  padding-top: env(safe-area-inset-top);
+}
+.glow .hero {
+  --hero-ink: var(--tone-title);
+  --hero-number: var(--tone-button);
+  position: relative;
+  isolation: isolate;
+  margin: 0 calc(-1 * var(--kc-edge)) 10px;
+  padding: 14px var(--kc-edge) 12px;
+  color: var(--hero-ink);
+}
+.glow .hero[data-scene] {
+  min-height: clamp(212px, 57vw, 244px);
+  display: flex;
+  flex-direction: column;
+}
+.glow .hero[data-scene] .hero-main {
+  flex: 1;
+}
+.glow .hero:has(.hz-scene[data-night]) {
+  --hero-ink: #fff;
+  --hero-number: #ffdc96;
+}
+.glow .hero .hz-scene {
+  border-radius: 0 0 28px 28px;
+}
+.glow .hero .flow-buoys {
+  display: none;
+}
+.glow .hero .hz-moon {
+  translate: -31px -15px;
+}
+.glow .hero .hz-scene::after {
+  background: linear-gradient(
+    222deg,
+    color-mix(in srgb, var(--tone-paper) 94%, transparent),
+    color-mix(in srgb, var(--tone-paper) 60%, transparent) 36%,
+    transparent 64%
+  );
+}
+.glow .hero .hz-scene[data-night] {
+  --paper: var(--near);
+}
+.glow .hero .hz-scene[data-night]::after {
+  background: linear-gradient(
+    228deg,
+    #061732f2 6%,
+    #081b3691 42%,
+    transparent 68%
+  );
+}
+.glow .hero:has(.hz-scene[data-night]) :is(.hero-kicker, .hero-main) {
+  text-shadow: 0 1px 5px #071a36;
+}
+.glow .hero:has(.hz-scene:not([data-night])) :is(.hero-kicker, .hero-main) {
+  text-shadow:
+    0 0 6px var(--tone-paper),
+    0 0 16px var(--tone-paper);
+}
+.hero-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.hero-kicker {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  justify-items: start;
+}
+.hero-kicker h1 {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  font-size: calc(16.5px * var(--scale, 1));
+  font-weight: 640;
+  line-height: 1.2;
+}
+.hero-kicker h1 button:first-child {
+  min-height: 26px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  position: relative;
+  color: inherit;
+  text-shadow: inherit;
+}
+.hero-kicker h1 button:has(> .hz-ink) {
+  overflow: visible;
+  padding-bottom: 5px;
+}
+.appearance .hero-date {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 26px;
+  font-size: calc(14px * var(--scale, 1));
+  font-weight: 520;
+  color: inherit;
+  opacity: 0.92;
+  text-shadow: inherit;
+  text-align: start;
+}
+.glow .hero .kc-actions {
+  position: static;
+  display: flex;
+  gap: 6px;
+  flex: none;
+}
+.glow .hero .kc-profile strong {
+  display: none;
+}
+.glow .hero :is(.kc-letter, .kc-guest button) {
+  width: 42px;
+  height: 42px;
+  min-width: 42px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--tone-title);
+  background: color-mix(in srgb, var(--tone-paper) 86%, transparent);
+  text-shadow: none;
+  font-size: 17px;
+  font-weight: 680;
+}
+.glow .hero:has(.hz-scene[data-night]) :is(.kc-letter, .kc-guest button) {
+  color: #fff;
+  background: #16305a94;
+  box-shadow: inset 0 0 0 1px #ffffff3b;
+}
+.glow .hero .kc-guest {
+  display: flex;
+  gap: 6px;
+}
+.glow .hero .kc-guest button span {
+  display: none;
+}
+.glow .hero .kc-guest button svg {
+  display: block;
+  width: 19px;
+  height: 19px;
+}
+.appearance .hero-main {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 3px;
+  width: 100%;
+  margin-top: 8px;
+  text-align: start;
+  color: inherit;
+}
+.glow .hero .win-title {
+  font-size: calc(clamp(25px, 7.4vw, 32px) * var(--scale, 1));
+  font-weight: 740;
+  line-height: 1.16;
+  letter-spacing: -0.7px;
+}
+.glow .hero .win-title b {
+  font-size: 1.3em;
+  font-weight: 760;
+  color: var(--hero-number);
+}
+.hero-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-height: 24px;
+  font-size: calc(15px * var(--scale, 1));
+  font-weight: 540;
+}
+.hero[data-scene] .hero-line {
+  max-width: 80%;
+}
+.hero-line > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hero-line [role="status"] {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.hero-chevron {
+  flex: none;
+  transition: transform 0.2s var(--glide);
+}
+.hero-main[aria-expanded="true"] .hero-chevron {
+  transform: rotate(180deg);
+}
+
+/* Tokens: the day's work, strung like lanterns over the water. */
+.tokens {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  margin-top: auto;
+  padding: 8px 0 4px;
+}
+.token {
+  position: relative;
+}
+.token > span {
+  display: block;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--tone-paper) 88%, transparent),
+    0 3px 12px color-mix(in srgb, var(--c) 42%, transparent);
+}
+.hero:has(.hz-scene[data-night]) .token > span {
+  box-shadow:
+    0 0 0 2px #ffffffd9,
+    0 0 18px 2px color-mix(in srgb, var(--c) 72%, transparent);
+}
+.hero:has(.hz-scene[data-night]) .token .disc:not([data-part]) {
+  --on-tint: #fff;
+  background: oklch(from var(--tint) clamp(0.56, l, 0.64) c h);
+}
+/* A soft reflection on the water, only where there is water. */
+.hero:has([data-land="sea"]) .token::after {
+  content: "";
+  position: absolute;
+  inset: calc(100% + 5px) 5px auto;
+  height: 7px;
+  border-radius: 50%;
+  background: linear-gradient(
+    color-mix(in srgb, var(--c) 55%, transparent),
+    transparent
+  );
+  filter: blur(1.5px);
+}
+.token[data-arriving] > span {
+  opacity: 0;
+}
+.token-more {
+  font-size: 14px;
+  font-weight: 700;
+  min-width: 26px;
+}
+.spark {
+  position: fixed;
+  z-index: 60;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(
+    circle,
+    #fff 18%,
+    var(--c, var(--tint)) 48%,
+    transparent 74%
+  );
+  box-shadow: 0 0 18px 5px
+    color-mix(in srgb, var(--c, var(--tint)) 58%, transparent);
+}
+/* A full day: one gold thread through all of its tokens. It stays until midnight. */
+.hero[data-state="full"] .tokens::before {
+  content: "";
+  position: absolute;
+  inset-inline: 14px auto;
+  width: calc(var(--count, 100%) - 28px);
+  top: 50%;
+  height: 0;
+}
+.hero[data-state="full"] .token + .token::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset-inline-start: -9px;
+  top: calc(50% - 1.5px);
+  width: 10px;
+  height: 3px;
+  background: var(--gold);
+}
+.hero[data-state="full"] .token > span {
+  box-shadow:
+    0 0 0 2.5px var(--gold),
+    0 0 16px 1px color-mix(in srgb, var(--gold) 62%, transparent);
+}
+.glow .hero .look-trigger {
+  position: absolute;
+  inset-inline-end: calc(var(--kc-edge) - 4px);
+  bottom: 14px;
+  z-index: 1;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+}
+.glow .hero .look-trigger b {
+  display: none;
+}
+.glow .hero .look-trigger span {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--tone-title);
+  background: color-mix(in srgb, var(--tone-paper) 86%, transparent);
+  box-shadow: 0 2px 9px #0d223a1f;
+}
+.glow .hero:has(.hz-scene[data-night]) .look-trigger span {
+  color: #fff;
+  background: #16305aa8;
+  box-shadow: inset 0 0 0 1px #ffffff3b;
+}
+.glow .hero .look-trigger[aria-expanded="true"] span {
+  color: var(--tone-on);
+  background: var(--tone-button);
+}
+/* The headline of a full day is gold, by day and by night. */
+.glow .hero[data-state="full"] .win-title {
+  color: var(--gold-ink);
+}
+.glow .hero[data-state="full"]:has(.hz-scene[data-night]) .win-title {
+  color: var(--hero-number);
+}
+/* Without a landscape the tokens are the picture. */
+.glow .hero:not([data-scene]) {
+  padding-bottom: 6px;
+}
+.glow .hero:not([data-scene]) .token > span {
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--c) 34%, transparent);
+}
+
+/* The day's story opens under the header. */
+.glow .hero-story {
+  margin: 0 0 14px;
+}
+.story {
+  display: grid;
+  gap: 10px;
+}
+.story > * {
+  min-width: 0;
+}
+.story h3 {
+  margin: 8px 0 0;
+  font-size: calc(16px * var(--scale, 1));
+  font-weight: 680;
+}
+.story-list {
+  display: grid;
+  gap: 6px;
+}
+.story-list .win-row {
+  margin: 0;
+}
+.story-item {
+  display: grid;
+  gap: 6px;
+}
+.story-item .in-place {
+  box-shadow: inset 0 0 0 1.5px
+    color-mix(in srgb, var(--tone-sub) 18%, transparent);
+}
+.story-fact {
+  font-size: calc(14.5px * var(--scale, 1));
+  font-weight: 560;
+  color: var(--c-ink);
+  padding-inline: 4px;
+}
+.story-empty {
+  padding: 10px 2px 14px;
+  color: var(--tone-sub);
+  font-size: calc(15px * var(--scale, 1));
+}
+.keep label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: calc(14.5px * var(--scale, 1));
+  font-weight: 620;
+  color: var(--tone-title);
+}
+.keep label svg,
+.keep-saved svg:first-child {
+  color: #dd6b84;
+  flex: none;
+}
+.appearance .keep input {
+  flex: 1 0 100%;
+  width: 100%;
+  min-height: 46px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--tone-button) 6%, var(--tone-paper));
+  color: var(--tone-title);
+  font-size: 16px;
+}
+.keep {
+  display: grid;
+  gap: 8px;
+  padding-top: 6px;
+}
+.keep > button {
+  justify-self: end;
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 22px;
+  color: var(--tone-on);
+  background: var(--tone-button);
+  font-weight: 650;
+}
+.appearance .keep-saved {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 10px 14px;
+  border-radius: 18px;
+  text-align: start;
+  color: var(--tone-title);
+  background: color-mix(in srgb, #dd6b84 9%, var(--tone-paper));
+}
+.keep-saved q {
+  flex: 1;
+  quotes: "״" "״";
+  font-size: calc(16px * var(--scale, 1));
+  font-weight: 560;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.keep-saved svg:last-child {
+  color: var(--tone-sub);
+}
+.story-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-top: 4px;
+}
+.story-line span {
+  color: var(--tone-sub);
+  font-size: calc(14px * var(--scale, 1));
+  font-weight: 560;
+}
+.story-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.appearance .story-week button {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 5px;
+  min-height: 108px;
+  padding: 6px 0;
+  border-radius: 14px;
+  font-size: calc(13.5px * var(--scale, 1));
+  color: var(--tone-sub);
+}
+.story-week b {
+  font-size: calc(14.5px * var(--scale, 1));
+  color: var(--tone-title);
+}
+.story-week span {
+  display: flex;
+  flex-direction: column-reverse;
+  width: 22px;
+  border-radius: 8px;
+  overflow: hidden;
+  gap: 1.5px;
+}
+.story-week span i {
+  flex: 1;
+  background: var(--c);
+}
+.appearance .story-week button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--tone-button) 9%, var(--tone-paper));
+  color: var(--tone-title);
+  font-weight: 700;
+}
+.appearance .story-week button:disabled {
+  opacity: 0.55;
+}
+.story-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 12px;
+}
+.appearance .story-links button,
+.appearance .story-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  color: var(--tone-button);
+  font-size: calc(14.5px * var(--scale, 1));
+  font-weight: 620;
+}
+.appearance .in-place-head .story-back {
+  border-radius: 12px;
+  padding-inline: 8px;
+}
+/* The same story as a window: the number is the headline. */
+.glow .story-scene.flow-recap {
+  min-height: 206px;
+  padding: 18px 20px;
+  border-radius: 24px;
+  margin: 0;
+  gap: 0;
+}
+.glow .story-scene .story-count {
+  font:
+    750 calc(60px * var(--scale, 1))/1.05 "DM Sans Variable",
+    sans-serif;
+  letter-spacing: -2px;
+  color: var(--tone-button);
+}
+.glow .story-scene:has(.hz-scene[data-night]) .story-count {
+  color: #ffdc96;
+}
+.glow .story-scene strong {
+  font-size: calc(19px * var(--scale, 1));
+}
+.glow .story-scene small {
+  font-size: calc(14.5px * var(--scale, 1));
+  font-weight: 540;
+  margin-top: 3px;
+}
+
+/* A thin bar keeps the wins in sight while the list scrolls. */
+.appearance .win-bar-top {
+  position: fixed;
+  z-index: 24;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: calc(50px + env(safe-area-inset-top));
+  padding: env(safe-area-inset-top) var(--kc-edge) 0;
+  color: var(--tone-title);
+  background: color-mix(in srgb, var(--tone-paper) 88%, transparent);
+  backdrop-filter: blur(14px) saturate(1.3);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--tone-sub) 16%, transparent);
+  transform: translateY(-110%);
+  visibility: hidden;
+}
+.appearance .win-bar-top[data-shown] {
+  transform: none;
+  visibility: visible;
+}
+.win-bar-top b {
+  font-size: calc(15.5px * var(--scale, 1));
+  font-weight: 700;
+  white-space: nowrap;
+}
+.win-bar-top span {
+  display: flex;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+.win-bar-top small {
+  font-size: calc(13.5px * var(--scale, 1));
+  font-weight: 560;
+  color: var(--tone-sub);
+  white-space: nowrap;
+}
+
+/* Sound is offered once, where the checks happen. */
+
+.sense-offer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 16px 0 4px;
+  padding: 8px 10px;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--tone-button) 7%, var(--tone-paper));
+}
+.sense-offer > span {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.sense-offer b {
+  font-size: calc(14.5px * var(--scale, 1));
+  font-weight: 640;
+}
+.sense-offer small {
+  font-size: calc(13.5px * var(--scale, 1));
+  color: var(--tone-sub);
+}
+.appearance .sense-offer button {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 22px;
+  flex: none;
+}
+.appearance .sense-offer :is(.sense-play, .sense-yes) {
+  background: var(--tone-button);
+  color: var(--tone-on);
+  font-weight: 680;
+}
+.appearance .sense-offer .icon {
+  min-width: 34px;
+  color: var(--tone-sub);
+}
+
+/* Week strip: a day is as colorful as what was done in it. */
+.glow.hz.kc-shell .kc-main .kc-path[data-proud] {
+  gap: 5px;
+  margin: 0 0 6px;
+}
+.glow.hz.kc-shell .kc-main .kc-path[data-proud] .kc-date-point {
+  position: relative;
+  min-height: 60px;
+  padding: 5px 0 9px;
+  gap: 1px;
+  font-size: calc(13.5px * var(--scale, 1));
+  color: var(--tone-title);
+  background: color-mix(
+    in srgb,
+    var(--tone-button) var(--did, 0%),
+    var(--tone-paper)
+  );
+  transition: background-color 0.25s;
+}
+.glow .kc-path[data-proud] .kc-solo {
+  display: none;
+}
+.glow.hz.kc-shell .kc-main .kc-path[data-proud] .kc-date-point:disabled {
+  color: var(--tone-sub);
+}
+.glow.hz.kc-shell
+  .kc-main
+  .kc-path[data-proud]
+  .kc-date-point[data-today]:not([aria-current]) {
+  box-shadow: inset 0 0 0 2px var(--tone-button);
+}
+.glow.hz.kc-shell .kc-main .kc-path[data-proud] .kc-date-point[aria-current] {
+  background: var(--tone-button);
+  color: var(--tone-on);
+}
+.glow .kc-path[data-proud] .kc-date-point[data-full]::after {
+  content: "";
+  position: absolute;
+  bottom: 5px;
+  left: calc(50% - 9px);
+  width: 18px;
+  height: 4px;
+  border-radius: 4px;
+  background: var(--gold);
+}
+.glow .kc-path[data-proud] .kc-date-point[data-full][aria-current]::after {
+  box-shadow: 0 0 9px var(--gold);
+}
+
+/* The list's line: its name, and what is still open as an action. */
+.glow .kc-main .day-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 50px;
+}
+.appearance .day-line .day-filter,
+.day-full {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin-inline-start: auto;
+  font-size: calc(14px * var(--scale, 1));
+  font-weight: 620;
+}
+.appearance.hz .kc-main .kc-section .day-filter {
+  position: relative;
+  z-index: 0;
+  color: var(--tone-button);
+  padding-inline: 13px;
+  font-size: calc(14px * var(--scale, 1));
+}
+.day-filter::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 4px 0;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--tone-button) 9%, var(--tone-paper));
+}
+.appearance.hz .kc-main .kc-section .day-filter[aria-pressed="true"] {
+  color: var(--tone-on);
+}
+.day-filter[aria-pressed="true"]::before {
+  background: var(--tone-button);
+}
+.day-full {
+  color: var(--gold-ink);
+  padding-inline: 13px;
+  min-height: 36px;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--gold) 24%, var(--tone-paper));
+}
+
+/* Rows. Done is the warmest row in the list. */
+.glow.hz.kc-shell
+  .kc-main[data-proud]
+  .kc-list
+  .kc-rows
+  tr:not(.group-row, .place-row) {
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  gap: 10px;
+  min-height: max(var(--kc-rows), 62px);
+  margin-inline: -10px;
+  padding-inline: 10px 6px;
+  border-radius: 20px;
+}
+.glow.hz.kc-shell.density-compact
+  .kc-main[data-proud]
+  .kc-list
+  .kc-rows
+  tr:not(.group-row, .place-row) {
+  min-height: 54px;
+}
+.glow.hz.kc-shell .kc-main[data-proud] .kc-list .kc-rows tbody tr + tr:before {
+  inset-inline: 54px 10px;
+}
+.glow .kc-main[data-proud] .kc-list .kc-rows tr.completed-row {
+  background: linear-gradient(
+    to left,
+    var(--c-wash),
+    color-mix(in srgb, var(--c-wash) 26%, transparent) 78%
+  );
+}
+.glow.dim-done .kc-main[data-proud] .kc-list .kc-rows tr.completed-row {
+  background: none;
+}
+.glow .kc-main[data-proud] .kc-list .kc-rows tbody tr.completed-row:before,
+.glow .kc-main[data-proud] .kc-list .kc-rows tbody tr.completed-row + tr:before,
+.glow .kc-main[data-proud] .kc-list .kc-rows tbody tr.place-row:before,
+.glow .kc-main[data-proud] .kc-list .kc-rows tbody tr.place-row + tr:before {
+  display: none;
+}
+.glow
+  .kc-main[data-proud]
+  .kc-list
+  .kc-rows
+  tr.completed-row
+  + tr.completed-row {
+  margin-top: 4px;
+}
+.glow.flow.hz.kc-shell
+  .kc-main[data-proud]
+  .kc-grid
+  .kc-rows
+  .kc-check
+  .kc-disk {
+  width: 28px;
+  height: 28px;
+}
+.glow.flow.hz.kc-shell
+  .kc-main[data-proud]
+  .kc-grid
+  .kc-rows
+  .kc-check
+  .kc-disk:not(.full, .partial) {
+  box-shadow: inset 0 0 0 1.8px
+    color-mix(in srgb, var(--c) 62%, var(--tone-paper));
+}
+.glow.flow.hz.kc-shell.activity-colors:not(.dim-done)
+  .kc-main
+  .kc-grid
+  .kc-rows
+  .kc-check
+  .kc-disk.full {
+  --check-color: var(--c);
+  background: var(--c, var(--tone-button));
+  color: var(--on-tint);
+}
+.glow.flow.hz.kc-shell
+  .kc-main[data-proud]
+  .kc-grid
+  .kc-rows
+  .kc-check
+  .kc-disk.full {
+  width: 32px;
+  height: 32px;
+}
+.glow .kc-main[data-proud] .kc-list .kc-disk.full .check-stroke {
+  width: 20px;
+  height: 20px;
+}
+.glow.flow .kc-main[data-proud] .kc-list .kc-check .kc-disk.partial {
+  width: 32px;
+  height: 32px;
+  background: conic-gradient(
+    var(--c) var(--fill),
+    color-mix(in srgb, var(--c) 20%, var(--tone-paper)) 0
+  ) !important;
+}
+.glow .kc-main[data-proud] .kc-list .kc-disk.partial i {
+  width: 22px;
+  height: 22px;
+  background: var(--tone-paper);
+}
+.glow.hz .kc-main[data-proud] .kc-list .kc-label strong {
+  font-size: calc(17.5px * var(--scale, 1));
+}
+.glow.hz.kc-shell:not(.dim-done)
+  .kc-main[data-proud]
+  .kc-list
+  tr:not(.completed-row)
+  .kc-label
+  strong {
+  font-weight: 540;
+}
+.glow.hz.kc-shell:not(.dim-done)
+  .kc-main[data-proud]
+  .kc-list
+  .completed-row
+  .kc-label
+  strong {
+  font-weight: 700;
+}
+.glow.hz
+  .kc-main[data-proud]
+  .kc-list
+  .kc-label
+  small:not(.streak, .flex-goal, .hz-time) {
+  font-size: calc(14px * var(--scale, 1));
+}
+.glow.hz
+  .kc-main[data-proud]
+  .kc-list
+  .completed-row
+  .kc-label
+  small:not(.streak, .flex-goal, .hz-time) {
+  color: var(--c-ink);
+  font-weight: 520;
+}
+.glow .kc-main[data-proud] .kc-list .completed-row .kc-minutes {
+  position: relative;
+  z-index: 0;
+  gap: 7px;
+  padding-inline: 13px;
+  color: var(--c-ink);
+  font-size: calc(14px * var(--scale, 1));
+  font-weight: 660;
+}
+.glow .kc-main[data-proud] .kc-list .completed-row .kc-minutes::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 6px 0;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--c) 15%, var(--tone-paper));
+}
+.glow .kc-main[data-proud] .kc-list .completed-row .kc-again svg {
+  width: 13px;
+  height: 13px;
+  opacity: 1;
+  color: var(--c);
+}
+.glow .kc-main[data-proud] .kc-list .completed-row .kc-again:not(:has(bdi)) {
+  min-width: 48px;
+  justify-content: center;
+}
+.glow .kc-main[data-proud] .kc-list .session-counter {
+  color: var(--c-ink);
+}
+.glow.hz
+  .kc-main[data-proud]
+  .kc-list
+  tr:not(.completed-row)
+  .kc-buttons
+  .kc-action
+  span {
+  background: color-mix(in srgb, var(--c) 13%, var(--tone-paper));
+  color: var(--c-ink);
+}
+/* A running measurement is alive, in the color of its activity. */
+.glow.hz.kc-shell .kc-main[data-proud] .kc-list .kc-rows tr:has(.hz-clock) {
+  min-height: 78px;
+  background: var(--c-wash);
+  box-shadow: inset -4px 0 0 var(--c);
+}
+.glow .kc-main[data-proud] .kc-list .kc-label .hz-time {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: calc(14px * var(--scale, 1));
+  color: var(--c-ink);
+}
+.glow .kc-main[data-proud] .kc-list .kc-label .hz-time bdi {
+  font-size: calc(25px * var(--scale, 1));
+  font-weight: 700;
+  line-height: 1.1;
+}
+.glow .kc-main[data-proud] .kc-list .hz-time::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--c);
+}
+.glow .kc-main[data-proud] .hz-clock button span {
+  width: 42px;
+  height: 42px;
+  background: color-mix(in srgb, var(--c) 16%, var(--tone-paper));
+  color: var(--c-ink);
+}
+.glow.hz.kc-shell .kc-main[data-proud] .hz-clock button.hz-stop span {
+  background: var(--c);
+  color: var(--on-tint);
+}
+
+/* Details open under their row, in its color. */
+.glow .kc-main[data-proud] .kc-list .kc-rows tbody tr.place-row {
+  display: block;
+  min-height: 0;
+  margin: 4px 0 10px;
+}
+.glow .kc-main[data-proud] .kc-rows .place-row > td {
+  width: 100%;
+  overflow: visible;
+}
+.kc-main .place-row .in-place,
+.story-item .in-place {
+  display: flex;
+  flex-direction: column;
+  padding: 14px 14px 4px;
+}
+/* The row above is the title, so the panel's own bar sits at its foot. */
+:is(.place-row, .story-item) .in-place-head {
+  order: 3;
+  min-height: 48px;
+  justify-content: space-between;
+}
+:is(.place-row, .story-item) .in-place-head h2 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+:is(.place-row, .story-item) .in-place-head .icon::after {
+  content: "סגירה";
+  font-size: calc(14.5px * var(--scale, 1));
+  font-weight: 600;
+}
+:is(.place-row, .story-item) .in-place-head .icon {
+  width: auto;
+  padding-inline: 8px;
+}
+.appearance .in-place .kc-detail {
+  gap: 12px;
+}
+.in-place .did-form > .save,
+.in-place .did-form > .primary {
+  position: static;
+}
+.appearance .did-band {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 14px;
+  border-radius: 20px;
+  text-align: start;
+  color: var(--tone-title);
+  box-shadow: inset 0 0 0 1.8px
+    color-mix(in srgb, var(--c) 45%, var(--tone-paper));
+}
+.appearance .did-band[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--c) 16%, var(--tone-paper));
+  box-shadow: none;
+}
+.did-band .disc {
+  --size: 42px;
+  background: transparent;
+  box-shadow: inset 0 0 0 2.2px var(--c);
+}
+.did-band[aria-pressed="true"] .disc {
+  background: var(--c);
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--c) 16%, transparent);
+}
+.did-band span {
+  display: grid;
+}
+.did-band b {
+  font-size: calc(17.5px * var(--scale, 1));
+  font-weight: 690;
+}
+.did-band small {
+  font-size: calc(14px * var(--scale, 1));
+  color: var(--c-ink);
+  font-weight: 560;
+}
+.time-line {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+.appearance .time-line label {
+  flex: 1;
+  min-width: 0;
+}
+.time-line label > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--tone-title);
+  font-size: 15px;
+}
+.appearance .time-line input {
+  min-width: 0;
+  width: 100%;
+  font-size: 18px !important;
+  font-weight: 650;
+}
+.appearance .time-line button {
+  min-width: 48px;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--c-wash);
+  color: var(--c-ink);
+  font-weight: 680;
+}
+
+/* Sound, in the look dropdown. */
+.sound-options {
+  display: grid;
+  gap: 10px;
+}
+.sound-sets {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+}
+.appearance .sound-sets button {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 6px;
+  min-height: 78px;
+  border-radius: 16px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--tone-title);
+  background: var(--tone-chart);
+}
+.appearance .sound-sets button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--tone-button) 13%, var(--tone-paper));
+  box-shadow: inset 0 0 0 2px var(--tone-button);
+}
+.sound-options small {
+  color: var(--tone-sub);
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+.appearance .sound-touch {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 48px;
+  font-size: 15px;
+  font-weight: 560;
+  color: var(--tone-title);
+}
+.sound-touch i {
+  position: relative;
+  margin-inline-start: auto;
+  width: 44px;
+  height: 26px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--tone-sub) 62%, var(--tone-paper));
+}
+.sound-touch i::after {
+  content: "";
+  position: absolute;
+  inset: 3px 3px auto auto;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+}
+.sound-touch[aria-checked="true"] i {
+  background: var(--tone-button);
+}
+.sound-touch[aria-checked="true"] i::after {
+  transform: translateX(-18px);
+}
+
+@media (max-width: 359px) {
+  .glow .hero .win-title {
+    font-size: calc(23px * var(--scale, 1));
+  }
+  .tokens {
+    gap: 6px;
+  }
+  .appearance .time-line button {
+    min-width: 42px;
+  }
+}
+
+/* The hint reads like the sentence it is. Typed page numbers stay left to right. */
+.appearance .kc-detail input[name="page"]:placeholder-shown {
+  direction: rtl;
+}
+.appearance:has(dialog[open]) .hero :is(.hz-ink, .hz-scene) * {
+  animation-play-state: paused !important;
+}
+
+/* Desktop: the landscape spans the page, the list and the day's story stand side by side. */
+@media (min-width: 800px) {
+  .glow .kc-main[data-proud] {
+    padding-top: 28px;
+  }
+  .glow .hero {
+    margin-inline: 0;
+    padding: 22px 28px 18px;
+  }
+  .glow .hero[data-scene] {
+    min-height: 250px;
+    border-radius: 28px;
+    overflow: hidden;
+    background: color-mix(in srgb, var(--tone-button) 7%, var(--tone-paper));
+  }
+  .glow .hero:has(.hz-scene[data-night]) {
+    background: #0c2244;
+  }
+  .glow .hero[data-scene] .hz-scene {
+    border-radius: 0;
+    inset: 0 auto 0 0;
+    width: min(100%, 640px);
+    mask-image: linear-gradient(to right, #000 62%, transparent);
+  }
+  .glow .hero .hz-scene::after,
+  .glow .hero .hz-scene[data-night]::after {
+    background: none;
+  }
+  .glow .hero .win-title {
+    font-size: calc(38px * var(--scale, 1));
+  }
+  .hero-kicker h1 {
+    font-size: calc(18px * var(--scale, 1));
+  }
+  .hero-line {
+    font-size: calc(16px * var(--scale, 1));
+    max-width: 62%;
+  }
+  .glow .hero .kc-actions {
+    display: none;
+  }
+  .glow .hero .look-trigger {
+    inset-inline-end: 22px;
+    bottom: 18px;
+  }
+  .appearance .win-bar-top {
+    display: none;
+  }
+}
+@media (min-width: 1180px) {
+  .glow.kc-shell .kc-main[data-proud] {
+    max-width: 1080px;
+  }
+  .day-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 372px;
+    gap: 36px;
+    align-items: start;
+  }
+  .day-side {
+    position: sticky;
+    top: 24px;
+    max-height: calc(100dvh - 48px);
+    overflow: auto;
+    margin-top: 4px;
+    padding: 10px 18px 18px;
+  }
+}
+
+/* Motion: press, fill in the activity's own color, one soft ring. */
+@media (prefers-reduced-motion: no-preference) {
+  .glow:not(.motion-reduce) .kc-list .kc-disk.partial {
+    transition: --fill 0.42s var(--glide);
+  }
+  .glow:not(.motion-reduce) .win-bar-top {
+    transition:
+      transform 0.24s var(--glide),
+      visibility 0.24s;
+  }
+  .glow:not(.motion-reduce) .token:not([data-arriving]) > span {
+    animation: token-land 0.42s var(--spring) both;
+  }
+  .glow.motion-system
+    .kc-main[data-proud]
+    .kc-list
+    [data-ink][aria-pressed="true"]
+    > :is(.kc-disk, .marked) {
+    animation:
+      did-fill 0.4s var(--spring),
+      did-ring 0.62s 0.12s ease-out;
+  }
+  .glow.motion-soft
+    .kc-main[data-proud]
+    .kc-list
+    [data-ink][aria-pressed="true"]
+    > .kc-disk {
+    animation: none;
+  }
+  .glow.motion-system
+    .kc-main[data-proud]
+    tr:has([data-ink][aria-pressed="true"]) {
+    animation: did-wash 0.62s var(--glide);
+  }
+  .glow:not(.motion-reduce) .hero[data-finale] .token > span {
+    animation: token-cheer 0.6s calc(var(--i, 0) * 90ms) var(--spring) both;
+  }
+  .glow:not(.motion-reduce) .hero[data-finale]::after {
+    content: "";
+    position: absolute;
+    z-index: 0;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(circle at 78% 62%, #ffd98a8c, transparent 58%);
+    mix-blend-mode: screen;
+    animation: day-glow 2.6s ease-out both;
+  }
+  .glow:not(.motion-reduce) .hero[data-finale] .win-title {
+    animation: winCount 0.55s 0.35s var(--glide) both;
+  }
+  .glow:not(.motion-reduce) .hz-time::before {
+    animation: breathe 2s ease-in-out infinite;
+  }
+  .glow:not(.motion-reduce) .did-band .disc {
+    transition:
+      background-color 0.2s,
+      box-shadow 0.28s;
+  }
+}
+@keyframes token-land {
+  from {
+    transform: scale(0.5);
+  }
+}
+@keyframes token-cheer {
+  40% {
+    transform: translateY(-9px) scale(1.16);
+  }
+}
+@keyframes did-fill {
+  from {
+    transform: scale(0.72);
+  }
+}
+@keyframes did-ring {
+  from {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--c) 46%, transparent);
+  }
+  to {
+    box-shadow: 0 0 0 15px transparent;
+  }
+}
+@keyframes did-wash {
+  from {
+    background-color: color-mix(in srgb, var(--c) 34%, transparent);
+  }
+}
+@keyframes day-glow {
+  from,
+  to {
+    opacity: 0;
+  }
+  35% {
+    opacity: 1;
+  }
+}
+@keyframes breathe {
+  50% {
+    opacity: 0.35;
+  }
+}

@@ -44,7 +44,7 @@
 }
 @supports (color: oklch(from red l c h)) {
   .glow [data-tint] {
-    --c: oklch(from var(--tint) min(l, 0.6) c h);
+    --c: oklch(from var(--tint) min(l, 0.635) c h);
   }
   .night .glow [data-tint] {
     --c: oklch(from var(--tint) max(l, 0.76) min(c, 0.13) h);

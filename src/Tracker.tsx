@@ -28,6 +28,8 @@ import { TodayTool, recommendation } from './Today'
 import { runTap, Shortcuts } from './Shortcuts'
 import { useDropdown } from './Dropdown'
 import { Quick, DailyTool } from './Daily'
+import { EntryPlace, proudDay } from './TodayGlow'
+import { hourOf } from './proud'
 import { Focus } from 'lucide-react'
 import { quickAction } from './Instant'
 import { createContext, useContext, Fragment, useState, useRef, useEffect, useMemo } from 'react'
@@ -65,7 +67,17 @@ import {
   type Activity,
 } from '../model.ts'
 import { Counter, Tasks, Progress, ToolTitle } from './Tools'
-import { Context, CheckStroke, Badge, fullDate, PeriodBar, shortDuration, shortDate, useLife } from './common'
+import {
+  Context,
+  CheckStroke,
+  Badge,
+  tinted,
+  fullDate,
+  PeriodBar,
+  shortDuration,
+  shortDate,
+  useLife,
+} from './common'
 
 export const InlineClock = createContext<(node: HTMLDivElement | null) => void>(() => {})
 function inlineActive(user: Account, a: Activity, day: string, today: string) {
@@ -537,6 +549,7 @@ function Toggle({ a, k, ink, simple = false }: { a: Activity; k: string; ink: bo
               <span
                 className="kc-disk partial"
                 style={{
+                  ['--fill' as string]: Math.min(100, (reps / goal) * 100) + '%',
                   background: `conic-gradient(var(--partial-color,var(--brand)) ${Math.min(100, (reps / goal) * 100)}%,var(--line) 0)`,
                 }}
               >
@@ -649,11 +662,15 @@ function ActivityName({
   simple = false,
   summary,
   streak,
+  expanded,
+  toggle,
 }: {
   a: Activity
   k: string
   dayView: boolean
   simple?: boolean
+  expanded?: boolean
+  toggle?: () => void
   summary: string
   streak: number | null
 }) {
@@ -748,12 +765,15 @@ function ActivityName({
           ? ''
           : [text, context].filter(Boolean).join(' · ')
       : text
+  // A finished row says when it was done: a small, true detail of the day.
+  const shownLine = toggle && e.done && e.at ? ['ב־' + hourOf(e.at), line].filter(Boolean).join(' · ') : line
   const inline =
     !simple && direct && summary && (timed(a) || counted(a)) && !dayView && !score && !user.prefs?.bare
   return (
     <div className={simple ? 'kc-text' : inline ? 'activity-wrap has-value' : 'activity-wrap'}>
       <button
         className={simple ? 'kc-name' : 'activity'}
+        aria-expanded={expanded}
         onPointerDown={(ev) => {
           held.current = false
           cancel()
@@ -787,6 +807,7 @@ function ActivityName({
               continuation(e, e, true)
             )
               return open({ kind: 'continueReading', id: a.id, day: k })
+            if (toggle && !active) return toggle()
             open(active ? { kind: 'fullWatch' } : { kind: 'entry', id: a.id, day: k })
           }
         }}
@@ -810,7 +831,7 @@ function ActivityName({
               {a.timeGoal && !user.prefs?.hideRowDetails && ' · יעד ' + a.timeGoal.minutes + ' דק׳'}
             </small>
           ) : (
-            (!score || simple) && dayView && line && <small>{line}</small>
+            (!score || simple) && dayView && shownLine && <small>{shownLine}</small>
           )}
           {simple ? (
             streak !== null && (
@@ -972,7 +993,36 @@ function DailyAction({ a, day, primary }: { a: Activity; day: string; primary: b
     </div>
   )
 }
-export function Grid({ simple = false, pendingOnly }: { simple?: boolean; pendingOnly?: boolean } = {}) {
+export function Grid(props: { simple?: boolean; pendingOnly?: boolean } = {}) {
+  const ctx = useLife()
+  const [expanded, expand] = useState('')
+  const day = ctx.anchor
+  const proud = !!props.simple && ctx.period === 'day' && proudDay(ctx.user.prefs)
+  if (!proud) return <Rows {...props} />
+  // Whatever asks for a row's details, they open under that row instead of in a window.
+  const open = (next: Parameters<typeof ctx.open>[0]) =>
+    next?.kind === 'entry' && next.day === day ? expand(next.id) : ctx.open(next)
+  return (
+    <Context.Provider value={{ ...ctx, open }}>
+      <Rows {...props} proud expanded={expanded} expand={expand} leave={ctx.open} />
+    </Context.Provider>
+  )
+}
+function Rows({
+  simple = false,
+  pendingOnly,
+  proud = false,
+  expanded = '',
+  expand = () => {},
+  leave,
+}: {
+  simple?: boolean
+  pendingOnly?: boolean
+  proud?: boolean
+  expanded?: string
+  expand?: (id: string) => void
+  leave?: ReturnType<typeof useLife>['open']
+}) {
   const ctx = useLife()
   const { user, stats, today, anchor, period, setDate, open, go } = ctx
   const p = user.prefs || {}
@@ -1186,6 +1236,9 @@ export function Grid({ simple = false, pendingOnly }: { simple?: boolean; pendin
                 )}
                 {!collapsed.includes(group) && (
                   <tr
+                    data-row={a.id}
+                    data-open={expanded === a.id || undefined}
+                    {...(proud ? tinted(a) : {})}
                     onTouchStart={(ev) => {
                       if (!p.swipeRows) return
                       ev.stopPropagation()
@@ -1235,7 +1288,16 @@ export function Grid({ simple = false, pendingOnly }: { simple?: boolean; pendin
                           </td>
                         )}
                         <th scope="row">
-                          <ActivityName a={a} k={k} dayView={!week} summary={detail} streak={streak} simple />
+                          <ActivityName
+                            a={a}
+                            k={k}
+                            dayView={!week}
+                            summary={detail}
+                            streak={streak}
+                            simple
+                            expanded={proud ? expanded === a.id : undefined}
+                            toggle={proud ? () => expand(expanded === a.id ? '' : a.id) : undefined}
+                          />
                         </th>
                         {week
                           ? days.map((day) => (
@@ -1300,6 +1362,15 @@ export function Grid({ simple = false, pendingOnly }: { simple?: boolean; pendin
                         </td>
                       </>
                     )}
+                  </tr>
+                )}
+                {proud && expanded === a.id && !collapsed.includes(group) && (
+                  <tr className="place-row">
+                    <td colSpan={3}>
+                      <Context.Provider value={{ ...ctx, open: leave ?? ctx.open }}>
+                        <EntryPlace id={a.id} day={k} close={() => expand('')} />
+                      </Context.Provider>
+                    </td>
                   </tr>
                 )}
               </Fragment>

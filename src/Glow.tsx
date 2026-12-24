@@ -38,13 +38,24 @@ export function WinChip({ win, day, onClick }: { win: Win; day: string; onClick?
   )
 }
 
-export function WinRow({ win, day, onClick }: { win: Win; day: string; onClick?: () => void }) {
+export function WinRow({
+  win,
+  day,
+  onClick,
+  expanded,
+}: {
+  win: Win
+  day: string
+  onClick?: () => void
+  expanded?: boolean
+}) {
   const { open } = useLife()
-  const detail = [win.at && win.done ? hourOf(win.at) : '', ...win.facts].filter(Boolean).join(' · ')
+  const detail = [win.at && win.done ? 'ב־' + hourOf(win.at) : '', ...win.facts].filter(Boolean).join(' · ')
   const text = win.e.book || win.e.note
   return (
     <button
       className="win-row"
+      aria-expanded={expanded}
       {...tinted(win.a)}
       onClick={onClick ?? (() => open({ kind: 'entry', id: win.a.id, day }))}
     >

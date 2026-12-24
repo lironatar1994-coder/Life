@@ -19,6 +19,7 @@ import { Copy } from 'lucide-react'
 import { Reminders } from './Reminders'
 import { Review } from './Review'
 import { Mood } from './Mood'
+import { hourOf } from './proud'
 import { Extras, Order, WeeklyGoals } from './Extras'
 import { useContext, useState, type FormEvent, type ReactNode } from 'react'
 import {
@@ -30,6 +31,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock3,
+  History as Past,
   Eye,
   EyeOff,
   Pencil,
@@ -54,11 +56,15 @@ import {
   sum,
   shortDays,
   hasNote,
+  glowOn,
   type Activity,
 } from '../model.ts'
 import {
   Badge,
+  CheckStroke,
   Dialog,
+  InPlace,
+  tinted,
   LeaveButton,
   DraftContext,
   pictures,
@@ -226,7 +232,7 @@ function EntryDate({ id, day }: { id: string; day: string }) {
     </label>
   )
 }
-function Detail({ id, day, close }: { id: string; day: string; close: Close }) {
+export function Detail({ id, day, close }: { id: string; day: string; close: Close }) {
   const { user, stats, open, act, today, play } = useLife()
   const a = user.activities.find((x) => x.id === id)!
   const e = stats.entry(id, day)
@@ -285,6 +291,70 @@ function Detail({ id, day, close }: { id: string; day: string; close: Close }) {
       localStorage.removeItem(draftKey(user, day, id))
       close()
     }
+  }
+  const place = useContext(InPlace)
+  // A plain check reads as an achievement, not as a form field.
+  const proud = quick && glowOn(user.prefs)
+  const band = (
+    <button
+      type="button"
+      className="did-band"
+      data-edit
+      aria-pressed={done}
+      {...tinted(a)}
+      onClick={() => setDone(!done)}
+    >
+      <i className="disc" aria-hidden="true">
+        {done && <CheckStroke size={24} />}
+      </i>
+      <span>
+        <b>
+          {done ? (day === today ? 'עשיתי את זה היום' : 'עשיתי את זה ב־' + shortDate(day)) : 'לסמן שעשיתי'}
+        </b>
+        {done && e.at && <small>ב־{hourOf(e.at)}</small>}
+      </span>
+    </button>
+  )
+  const timeLine = (timed(a) || e.ms > 0) && !trackingNow && !editTime && (
+    <div className="time-line" {...tinted(a)}>
+      <label>
+        כמה זמן?
+        <span>
+          <input
+            type="number"
+            inputMode="numeric"
+            aria-label="דקות שנמדדו"
+            placeholder="0"
+            min="0"
+            max="1440"
+            value={minutes === '0' ? '' : minutes}
+            onChange={(e) => setMinutes(e.target.value || '0')}
+          />
+          דק׳
+        </span>
+      </label>
+      {[5, 15, 30].map((n) => (
+        <button
+          key={n}
+          type="button"
+          data-edit
+          aria-label={'הוספת ' + n + ' דקות'}
+          onClick={() => setMinutes(String(Math.min(1440, (Number(minutes) || 0) + n)))}
+        >
+          <bdi dir="ltr">+{n}</bdi>
+        </button>
+      ))}
+    </div>
+  )
+  const preciseButton = (timed(a) || !!e.ms) && !trackingNow && !editTime && e.ms > 0 && (
+    <button type="button" className="text-btn center" aria-label="עריכת זמן" onClick={() => editPrecisely()}>
+      <Clock3 size={17} />
+      זמן מדויק
+    </button>
+  )
+  function editPrecisely() {
+    if (minutes !== '' && Number(minutes) !== Math.floor(e.ms / 60000)) setDuration(clock(+minutes * 60000))
+    setEditTime(true)
   }
   const recordFields = (
     <div className="record-top">
@@ -427,10 +497,14 @@ function Detail({ id, day, close }: { id: string; day: string; close: Close }) {
       <input
         name="page"
         autoComplete="off"
-        data-initial={quick && isBook && !user.prefs?.manualFocus ? 'page' : undefined}
+        data-initial={
+          quick && isBook && !place && !user.prefs?.manualFocus && !(proud && (e.done || prior.page))
+            ? 'page'
+            : undefined
+        }
         defaultValue={prior.page}
         maxLength={100}
-        placeholder="למשל 32–40"
+        placeholder={'למשל \u206632–40\u2069'}
       />
     </label>
   )
@@ -445,7 +519,12 @@ function Detail({ id, day, close }: { id: string; day: string; close: Close }) {
           </label>
           <label>
             עמוד או פרק
-            <input name="page" defaultValue={prior.page} maxLength={100} placeholder="למשל 32–40" />
+            <input
+              name="page"
+              defaultValue={prior.page}
+              maxLength={100}
+              placeholder={'למשל \u206632–40\u2069'}
+            />
           </label>
         </div>
       ) : (
@@ -535,7 +614,9 @@ function Detail({ id, day, close }: { id: string; day: string; close: Close }) {
       close={close}
     >
       <form
-        className={quick ? 'form kc-detail kc-brief' : clean ? 'form kc-detail' : 'form'}
+        className={
+          (quick ? 'form kc-detail kc-brief' : clean ? 'form kc-detail' : 'form') + (proud ? ' did-form' : '')
+        }
         data-draft={user.prefs?.drafts ? draftKey(user, day, id) : undefined}
         onSubmit={submit}
         onInput={(event) => {
@@ -578,7 +659,42 @@ function Detail({ id, day, close }: { id: string; day: string; close: Close }) {
         {(user.features?.continue || user.shortcuts?.some((x) => x.id === id && x.action === 'entry')) && (
           <Previous id={id} day={day} />
         )}
-        {quick ? (
+        {proud ? (
+          <>
+            {counted(a) || a.repeatLimit ? recordFields : band}
+            {book && (
+              <div className="pair">
+                {bookField}
+                {pageField}
+              </div>
+            )}
+            {timeLine}
+            {preciseFields}
+            {distanceField}
+            {noteField}
+            <Save>שמירה</Save>
+            <details className="kc-more">
+              <summary>
+                עוד אפשרויות
+                <ChevronDown size={16} />
+              </summary>
+              <div className="kc-extra-actions">
+                {!book && (
+                  <button type="button" className="text-btn center" onClick={() => setBook(true)}>
+                    <Plus size={16} />
+                    ספר ועמוד
+                  </button>
+                )}
+                {preciseButton}
+                <LeaveButton className="text-btn center" onClick={() => open({ kind: 'history', id })}>
+                  <Past size={17} />
+                  היסטוריה
+                </LeaveButton>
+                {actions}
+              </div>
+            </details>
+          </>
+        ) : quick ? (
           <>
             {book && (
               <>
