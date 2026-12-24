@@ -536,7 +536,7 @@ export function TodayHero({
         )}
         {personalize}
       </div>
-      <WinBar hero={root} tokens={tokens} count={count} time={spoken(told.ms)} arriving={arriving} />
+      <WinBar hero={root} tokens={tokens} count={count} time={spoken(told.ms)} />
       {isOpen && (
         <section className="hero-story in-place" id={id} aria-label={label}>
           <div className="in-place-head">
@@ -573,7 +573,6 @@ function WinBar({
   tokens: Win[]
   count: number
   time: string
-  arriving: string
 }) {
   const { user } = useLife()
   const [away, setAway] = useState(false)
