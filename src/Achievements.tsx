@@ -30,6 +30,7 @@ import {
 } from '../model.ts'
 import { useLife, Dialog, fullDate, readableTime, Badge } from './common'
 import { useTheme } from './Appearance'
+import { StoryWindow } from './TodayGlow'
 import { HorizonScene } from './HorizonScene'
 import { achievements, entryFact, weekFacts, tint, cardFigures, momentHighlight } from './achievementData'
 import { saveMoments, saveCard } from './summaryImage'
@@ -288,6 +289,7 @@ export function DailyWins({ day }: { day: string }) {
   const { user, open, today } = useLife()
   const [full, expand] = useState(false)
   const cards = flowOn(user.prefs) && user.prefs?.dayCards && momentsOn(user.prefs) && day <= today
+  if (glowOn(user.prefs) && (!cards || full)) return <StoryWindow day={day} />
   if (!cards || full) return <DailyDetails day={day} back={cards ? () => expand(false) : undefined} />
   return (
     <Dialog

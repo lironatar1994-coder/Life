@@ -69,6 +69,9 @@ import {
   type Difficulty,
   isBoard,
   applyProfile,
+  blank,
+  counted,
+  repetitions,
   defaultLayout,
   dayAt,
   partsAt,
@@ -379,8 +382,9 @@ function App() {
       document.activeElement && document.activeElement !== document.body
         ? document.activeElement.getBoundingClientRect()
         : undefined
-    const signal = endpoint === 'action' && ((body.op === 'tick' && body.done) || body.op === 'stop')
-    if (signal && user?.prefs?.tones) prepareFeedback()
+    const marking =
+      endpoint === 'action' && ['tick', 'entry', 'stop', 'measurement'].includes(String(body.op))
+    if (marking && user?.prefs?.tones) prepareFeedback()
     pending.current = true
     generation.current++
     setBusy(true)
@@ -499,7 +503,21 @@ function App() {
           ? payload.user.revision
           : undefined
       if (payload.connection?.conflict) message = 'יש שינויים שממתינים לבחירה בהגדרות המכשיר'
-      if (signal) feedback(payload.user?.prefs)
+      if (marking && user && payload.user?.uid === user.uid) {
+        // Touch and sound answer what actually changed: one more glass, a finished activity, a full day.
+        const day = body.op === 'stop' || typeof body.day !== 'string' ? today : body.day
+        const finished = (u: Account) => u.activities.filter((a) => u.log[day]?.[a.id]?.done).map((a) => a.id)
+        const before = finished(user),
+          after = finished(payload.user)
+        const id = after.find((x) => !before.includes(x))
+        const amount = (u: Account) => repetitions(u.log[day]?.[String(body.id)] ?? blank)
+        const item = payload.user.activities.find((a) => a.id === id)
+        if (id && day === today && !remaining(payload.user, day).length && remaining(user, day).length)
+          feedback(payload.user.prefs, 'day')
+        else if (id) feedback(payload.user.prefs, item && counted(item) ? 'goal' : 'done', after.length)
+        else if (body.op === 'tick' && amount(payload.user) > amount(user))
+          feedback(payload.user.prefs, 'step')
+      }
       const fx =
         payload.user &&
         user &&
@@ -535,6 +553,10 @@ function App() {
         undo && body.op === 'tick' && body.reps !== undefined
           ? user?.activities.find((a) => a.id === body.id)
           : undefined
+      // Say what was recorded, so the undo button never stands alone.
+      const subject = user?.activities.find((a) => a.id === body.id)?.name
+      const named =
+        subject && body.op === 'tick' ? subject + (body.done ? ' · נרשם' : ' · הסימון הוסר') : (subject ?? '')
       if (celebrateDay || (!quiet && message && (!fx || (detail && !minimal))) || undo)
         toast({
           message: celebrateDay
@@ -544,7 +566,7 @@ function App() {
                 ? tickActivity.repeatLimit
                   ? sessionLabel(Number(body.reps))
                   : String(body.reps) + ' מתוך ' + (tickActivity.goal || 1)
-                : ''
+                : named
               : minimal
                 ? body.done
                   ? 'הושלם'

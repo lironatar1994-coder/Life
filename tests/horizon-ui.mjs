@@ -12,15 +12,15 @@ async function exerciseEvening(browser, url) {
   try {
     await page.clock.setFixedTime(new Date('2026-12-20T18:03:00+02:00'))
     await page.goto(url)
-    const sky = page.locator('.kc-heading .hz-scene')
+    const sky = page.locator('.hero .hz-scene')
     await sky.locator('.hz-moon').waitFor()
     assert.equal(await sky.getAttribute('data-night'), 'true')
-    const progress = page.locator('.kc-section .kc-remaining')
-    assert.match(await progress.innerText(), /השלמת 4 מתוך 6/)
+    const progress = page.locator('.kc-section .day-filter')
+    assert.match(await progress.innerText(), /עוד 2 להיום/)
     const names = page.locator('.kc-list .kc-name strong')
     const order = await names.allTextContents()
     await page.locator('.kc-list tr').filter({ hasText: 'תרגול שפה' }).locator('.kc-check').click()
-    await progress.getByText('השלמת 5', { exact: true }).waitFor()
+    await progress.getByText('עוד אחת להיום', { exact: true }).waitFor()
     assert.deepEqual(await names.allTextContents(), order)
     await page.clock.setFixedTime(new Date('2026-06-21T18:03:00+03:00'))
     await page.evaluate(() => window.dispatchEvent(new Event('pageshow')))
@@ -92,7 +92,7 @@ export async function exerciseHorizon(browser, url) {
   await btn('כניסה / הרשמה').waitFor()
   assert.equal(await page.locator('.hz-next').count(), 0)
   const menu = page.locator('.look-menu')
-  const scene = page.locator('.kc-heading .hz-scene')
+  const scene = page.locator('.hero .hz-scene')
   await click('עריכת המראה')
   assert.equal(await menu.locator('.look-scenes button').count(), 6)
   const liveTiles = menu.locator('.look-thumb [data-moving=true]')
@@ -112,7 +112,7 @@ export async function exerciseHorizon(browser, url) {
   await page.waitForFunction(
     ({ motion, frame }) =>
       motion.every((key, i) => {
-        const value = getComputedStyle(document.querySelector('.kc-heading .hz-scene ' + key)).transform
+        const value = getComputedStyle(document.querySelector('.hero .hz-scene ' + key)).transform
         return value !== 'none' && value !== frame[i]
       }),
     { motion, frame },
@@ -121,7 +121,7 @@ export async function exerciseHorizon(browser, url) {
   // Finish only the first flight and confirm a new pass is scheduled after a rest.
   await route.evaluate((el) => el.getAnimations()[0].finish())
   await page.waitForFunction(
-    () => parseFloat(document.querySelector('.kc-heading .hz-flock').style.animationDelay) > 0,
+    () => parseFloat(document.querySelector('.hero .hz-flock').style.animationDelay) > 0,
   )
 
   const holdPoint = async (name) => {
@@ -132,7 +132,7 @@ export async function exerciseHorizon(browser, url) {
   const touch = (type, touchPoints = []) => session.send('Input.dispatchTouchEvent', { type, touchPoints })
   const toggle = await holdPoint('דינמי')
   await page.touchscreen.tap(toggle.x, toggle.y)
-  await wait('.kc-heading [data-mode=dynamic]')
+  await wait('.hero [data-mode=dynamic]')
   await page.waitForFunction(() => document.querySelector('.look-top small').textContent !== 'שומר…')
   await touch('touchStart', [await holdPoint('רכס')])
   await wait('.look-sample .hz-balloon')
@@ -149,11 +149,11 @@ export async function exerciseHorizon(browser, url) {
     await menu.locator('.look-sample').waitFor({ state: 'detached' })
   }
   await page.reload()
-  await wait('.kc-heading [data-land=sea][data-mode=dynamic]')
+  await wait('.hero [data-land=sea][data-mode=dynamic]')
   assert.equal(await page.locator('.kc-check.done').count(), 4)
   await click('עריכת המראה')
   await click('שקט', menu)
-  await wait('.kc-heading [data-mode=quiet]')
+  await wait('.hero [data-mode=quiet]')
   await wait('.look-scenes button:enabled')
   await btn('גלקסיה', menu).focus()
   await page.keyboard.down('Space')
@@ -163,18 +163,18 @@ export async function exerciseHorizon(browser, url) {
   await menu.locator('.look-sample').waitFor({ state: 'detached' })
   assert.equal(await scene.getAttribute('data-land'), 'sea')
   await click('חי', menu)
-  await wait('.kc-heading [data-mode=live]')
+  await wait('.hero [data-mode=live]')
   console.log('Horizon modes, mobile hold through nightfall, stored selection, keyboard and still preview OK')
   await click('עצירת התנועה במראות', menu)
-  await wait('.kc-heading .hz-scene[data-moving=false]')
+  await wait('.hero .hz-scene[data-moving=false]')
   assert.equal(await liveTiles.count(), 0)
   await click('שחר', menu)
-  await wait('.kc-heading [data-land=dunes][data-moving=false]')
+  await wait('.hero [data-land=dunes][data-moving=false]')
   await page.reload()
-  await wait('.kc-heading [data-land=dunes][data-moving=false]')
+  await wait('.hero [data-land=dunes][data-moving=false]')
   await click('עריכת המראה')
   await click('הפעלת התנועה במראות', menu)
-  await wait('.kc-heading [data-land=dunes][data-moving=true] .hz-palm')
+  await wait('.hero [data-land=dunes][data-moving=true] .hz-palm')
   for (const [name, selector] of [
     ['גן ורדים', '.hz-butterfly'],
     ['גלקסיה', '.hz-satellite'],
@@ -182,11 +182,11 @@ export async function exerciseHorizon(browser, url) {
     ['רכס', '.hz-flag'],
   ]) {
     await click(name, menu)
-    await wait('.kc-heading [data-moving=true] ' + selector)
+    await wait('.hero [data-moving=true] ' + selector)
   }
-  await wait('.palette-lavender .kc-heading .hz-scene[data-land="peaks"]')
+  await wait('.palette-lavender .hero .hz-scene[data-land="peaks"]')
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await wait('.kc-heading [data-still=true][data-moving=false]')
+  await wait('.hero [data-still=true][data-moving=false]')
   assert.equal(await liveTiles.count(), 0)
   assert.equal(
     await menu
@@ -195,12 +195,12 @@ export async function exerciseHorizon(browser, url) {
     0,
   )
   await page.emulateMedia({ reducedMotion: 'no-preference' })
-  await wait('.kc-heading [data-moving=true]')
+  await wait('.hero [data-moving=true]')
   console.log('Live artwork: six previews, sailing, wingbeats, new flight, saved pause and reduced motion OK')
   await click('צבעים', menu)
   assert.equal(await menu.locator('.look-paints button').count(), 17)
   await click('ורד עתיק', menu)
-  await wait('.palette-rosewood .kc-heading .hz-scene[data-land="peaks"]')
+  await wait('.palette-rosewood .hero .hz-scene[data-land="peaks"]')
   await click('טקסט', menu)
   await click('פרנק ריהל', menu)
   await wait('.appearance[data-face="frank"]')
@@ -216,18 +216,18 @@ export async function exerciseHorizon(browser, url) {
   assert.equal(await scene.getAttribute('data-land'), 'peaks')
   await click('עריכת המראה')
   await click('נייר', menu)
-  await wait('.palette-mono:not(.paper-on) .kc-heading .hz-ink[data-moving=true]')
+  await wait('.palette-mono:not(.paper-on) .hero .hz-ink[data-moving=true]')
   await size(320, 640)
   await click('איפוס', menu)
   await click('איפוס למראה אופק', menu)
-  await wait('.palette-marine.text-normal[data-face="signature"] .kc-heading .hz-scene[data-land="sea"]')
+  await wait('.palette-marine.text-normal[data-face="signature"] .hero .hz-scene[data-land="sea"]')
   await click('סגירת העיצוב')
   await size(390, 844)
   assert.equal(await page.locator('.kc-check.done').count(), 4)
   console.log(
     'Personalization: home shortcut, color, typeface, custom heading, reload, reset and narrow displays OK',
   )
-  const progress = page.locator('.kc-heading .hz-scene')
+  const progress = page.locator('.hero .hz-scene')
   const boat = progress.locator('.voyage')
   const start = await boat.getAttribute('style')
   await enable()
@@ -241,7 +241,7 @@ export async function exerciseHorizon(browser, url) {
   await click('הוספה · שתיית מים')
   await water.locator('.kc-check.done').waitFor()
   assert.notEqual(await boat.getAttribute('style'), start)
-  await wait('.kc-heading .hz-foam')
+  await wait('.hero .hz-foam')
   await water.locator('.kc-check').click()
   await water.getByText('7 מתוך 8 כוסות').waitFor()
   assert.equal(await boat.getAttribute('style'), start)
@@ -249,19 +249,19 @@ export async function exerciseHorizon(browser, url) {
   await row('תרגול שפה').locator('.hz-next').waitFor()
   await row('תרגול שפה').locator('.kc-check').click()
   await wait('.hz-scene[data-finished=true]')
-  await wait('h1[aria-label="סיימת להיום"]')
-  await wait('.kc-heading .hz-beam')
+  await wait('.hero[data-state=full]')
+  await wait('.hero .hz-beam')
   await tab('טבלה')
   await wait('.kc-week')
   assert.equal(await page.locator('.current-day .kc-check.done').count(), 6)
   await tab('היום')
   await row('קריאה').locator('.kc-again').click()
   await wait('.hz-clock')
-  await wait('.kc-heading .hz-scene[data-focus]')
+  await wait('.hero .hz-scene[data-focus]')
   assert.equal(await scene.locator('.hz-flock').evaluate((el) => el.getAnimations()[0].playState), 'paused')
   await click('השהיה', row('קריאה'))
   await btn('המשך', row('קריאה')).waitFor()
-  await wait('.kc-heading .hz-scene:not([data-focus])')
+  await wait('.hero .hz-scene:not([data-focus])')
   await tab('יומן')
   await wait('.kc-timer')
   await tab('היום')

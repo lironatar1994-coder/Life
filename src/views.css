@@ -343,23 +343,25 @@
   line-height: 21px;
 }
 
+/* A week cell takes the same color as everywhere else that activity appears. */
 .glow .kc-week .kc-check {
-  --disc: var(--check-color);
+  --c: var(--check-color);
+  --partial-color: var(--c);
 }
 @supports (color: oklch(from red l c h)) {
   .glow .kc-week .kc-check {
-    --disc: oklch(from var(--check-color) min(l, 0.6) c h);
+    --c: oklch(from var(--check-color) min(l, 0.635) c h);
   }
   .night .glow .kc-week .kc-check {
-    --disc: oklch(from var(--check-color) max(l, 0.76) min(c, 0.13) h);
+    --c: oklch(from var(--check-color) max(l, 0.76) min(c, 0.13) h);
   }
 }
 .glow.flow.hz.kc-shell.activity-colors:not(.dim-done) .kc-main .kc-week .kc-rows .kc-check .kc-disk.full {
-  background: var(--disc);
+  background: var(--c);
   color: var(--on-tint);
 }
-.glow.flow.activity-colors .kc-week .kc-check {
-  --partial-color: var(--disc);
+.glow.flow.hz.kc-shell .kc-main[data-view='week'] .kc-week .kc-rows .kc-check .kc-disk:not(.full, .partial) {
+  box-shadow: inset 0 0 0 1.35px color-mix(in srgb, var(--tone-sub) 42%, var(--tone-paper));
 }
 
 /* The month */
@@ -1384,7 +1386,7 @@
     mask-image: linear-gradient(to right, #000 88%, transparent);
   }
 }
-@media (min-width: 800px) and (max-width: 1160px) {
+@media (min-width: 800px) and (max-width: 1179px) {
   .glow.flow.hz.kc-shell .kc-main.kc-report {
     max-width: 806px;
   }
@@ -1395,7 +1397,7 @@
 }
 
 /* One width for every screen, starting at the same place beside the menu. */
-@media (min-width: 1161px) {
+@media (min-width: 1180px) {
   .glow.flow.hz.kc-shell:not(.kc-nav-top)
     .kc-main:is([data-view='week'], [data-view='stats'], [data-view='journal']):not(.kc-building) {
     max-width: 1120px;

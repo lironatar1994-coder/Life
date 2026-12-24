@@ -1,16 +1,29 @@
 import { useState } from 'react'
-import { Check, ChevronLeft, Palette, RotateCcw, Smartphone, X } from 'lucide-react'
+import {
+  Bell,
+  Check,
+  ChevronLeft,
+  Droplets,
+  Palette,
+  RotateCcw,
+  Smartphone,
+  TreePine,
+  Vibrate,
+  VolumeX,
+  X,
+} from 'lucide-react'
 import { horizonOn, looks, optionValues } from '../model.ts'
 import { useLife } from './common'
 import { ModePicker, useTheme } from './Appearance'
 import { useDropdown } from './Dropdown'
+import { play, prepareFeedback, soundNames } from './feedback'
 import { LookPreview, useLookPreview } from './LookPreview'
 import { HorizonScene, MotionButton, MotionChoice } from './HorizonScene'
 import { InkStroke } from './Living'
 import { colors, paletteNames, swatch } from './themeColors'
 import { displayLabels, displayOptions, titleChoice } from './displayText'
 
-const tabs = ['מראות', 'צבעים', 'טקסט']
+const tabs = ['מראות', 'צבעים', 'טקסט', 'צליל']
 
 export function TextOptions() {
   const { user, act, busy } = useLife()
@@ -174,6 +187,67 @@ function QuickColors() {
   )
 }
 
+// Hear it, choose it, done. Nothing opens and nothing plays before the first tap.
+export function SoundOptions() {
+  const { user, act, busy } = useLife()
+  const p = user.prefs
+  const on = !!p?.tones
+  const chosen = p?.soundSet ?? 'drops'
+  const hear = (set: typeof chosen) => {
+    prepareFeedback()
+    ;[1, 2, 3, 4].forEach((n) => window.setTimeout(() => play(set, 'done', n), 50 + n * 170))
+  }
+  return (
+    <div className="sound-options">
+      <div className="sound-sets" role="group" aria-label="גוון הצליל">
+        <button
+          aria-pressed={!on}
+          disabled={busy}
+          onClick={() => act({ op: 'pref', key: 'tones', val: false })}
+        >
+          <VolumeX size={20} />
+          ללא
+        </button>
+        {optionValues.soundSet.map((set, i) => {
+          const Icon = [Droplets, Bell, TreePine][i]
+          return (
+            <button
+              key={set}
+              aria-pressed={on && chosen === set}
+              disabled={busy}
+              onClick={async () => {
+                hear(set)
+                if (chosen !== set || !p?.soundSet) await act({ op: 'pref', key: 'soundSet', val: set })
+                if (!on) await act({ op: 'pref', key: 'tones', val: true })
+              }}
+            >
+              <Icon size={20} />
+              {soundNames[i]}
+            </button>
+          )
+        })}
+      </div>
+      <small>כל השלמה מנגנת את הצליל הבא בסולם. יום מלא מסתיים באקורד.</small>
+      {'vibrate' in navigator && (
+        <button
+          className="sound-touch"
+          role="switch"
+          aria-checked={!!p?.vibrate}
+          disabled={busy}
+          onClick={() => {
+            if (!p?.vibrate) navigator.vibrate?.(14)
+            void act({ op: 'pref', key: 'vibrate', val: !p?.vibrate })
+          }}
+        >
+          <Vibrate size={18} />
+          רטט עדין בסימון
+          <i aria-hidden="true" />
+        </button>
+      )}
+    </div>
+  )
+}
+
 export function Personalize() {
   const { open, user, act, busy } = useLife()
   const { palette, saving } = useTheme()
@@ -227,8 +301,10 @@ export function Personalize() {
               <Presets />
             ) : section === 1 ? (
               <QuickColors />
-            ) : (
+            ) : section === 2 ? (
               <TextOptions key={user.prefs?.headlineText} />
+            ) : (
+              <SoundOptions />
             )}
           </div>
           <div className="look-links">

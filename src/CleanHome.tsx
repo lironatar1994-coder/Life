@@ -5,6 +5,7 @@ import { Personalize } from './Personalize'
 import { sections, titleChoice, todayTitle } from './displayText'
 import { dayProgress } from './horizon'
 import { BoardPicker } from './Plans'
+import { DayHeader, DaySide, SenseOffer, TodayHero, proudDay, useWide } from './TodayGlow'
 import { useDropdown } from './Dropdown'
 import { WeekLine, markerHeight } from './WeekLine'
 import { useState, useLayoutEffect, useRef, type ComponentProps } from 'react'
@@ -47,7 +48,7 @@ import { enabled, gameOn } from './quests'
 import { InstallButton } from './Install'
 import { AddButton, YesterdayHint } from './Instant'
 import { MoodButton } from './Mood'
-import { Here, useWide } from './DayPanel'
+import { Here } from './DayPanel'
 import { WeekStory } from './Moments'
 import { activeDays, completions, rangeText, spoken } from './proud'
 
@@ -144,24 +145,29 @@ function WeekPath() {
   const days = range(anchor, 'week').map((day, i) => {
     const { count, done } = horizon ? dayProgress(user, stats, day) : stats.progress(day)
     const value = day <= today && count ? done / count : null
+    const strength = !value ? 0 : value === 1 ? 30 : 9 + value * 15
     const label =
       fullDate(day) + (day > today ? '' : count ? ' · ' + done + ' מתוך ' + count : ' · אין יעד יומי')
-    return { day, i, label, value }
+    return { day, i, label, value, strength }
   })
   const connected =
     !horizon && days.some((d, index) => index > 0 && d.value !== null && days[index - 1].value !== null)
   return (
     <div
       className="kc-strip kc-path"
+      data-proud={proudDay(user.prefs) || undefined}
       role="group"
       aria-label="ימי השבוע"
       aria-description={connected ? 'גובה הנקודות מציין את שיעור ההשלמה בכל יום' : undefined}
     >
       {connected && <WeekLine rates={days.map((d) => d.value)} />}
-      {days.map(({ day, i, value, label }) => (
+      {days.map(({ day, i, value, label, strength }) => (
         <button
           key={day}
           className="kc-date-point"
+          data-today={day === today || undefined}
+          data-full={value === 1 || undefined}
+          style={{ '--did': strength + '%' } as React.CSSProperties}
           aria-label={label}
           title={label}
           aria-current={day === anchor ? 'date' : undefined}
@@ -793,7 +799,11 @@ function Board() {
           </button>
         </div>
       )}
-      <TableHeader pending={pending} toggle={() => filterBy(!pending)} />
+      {day && proudDay(p) ? (
+        <DayHeader pending={pending} toggle={() => filterBy(!pending)} />
+      ) : (
+        <TableHeader pending={pending} toggle={() => filterBy(!pending)} />
+      )}
       {period === 'month' ? (
         <Month />
       ) : (
@@ -848,6 +858,7 @@ function Track({ scope }: Pick<Props, 'scope'>) {
           ? showBoard && (
               <Context.Provider key={part} value={{ ...ctx, ...scope }}>
                 <Board key={period + ctx.anchor + plan + String(user.features?.focus)} />
+                {period === 'day' && proudDay(p) && <SenseOffer />}
               </Context.Provider>
             )
           : part === 'chart'
@@ -862,7 +873,9 @@ function Track({ scope }: Pick<Props, 'scope'>) {
   )
 }
 export function CleanHome({ view, scope, build, cancel, success }: Props) {
-  const { user, period, go, today, anchor, connection, open } = useLife()
+  const ctx = useLife()
+  const { user, period, go, today, anchor, connection, open } = ctx
+  const wide = useWide()
   const [clockRow, attach] = useState<HTMLDivElement | null>(null)
   const [inView, visible] = useState(false)
   useLayoutEffect(() => {
@@ -880,6 +893,7 @@ export function CleanHome({ view, scope, build, cancel, success }: Props) {
   }, [clockRow])
   const hasWatch = view === 'track' && !build && ['timer', 'countdown'].includes(visibleTool(user))
   const tab = view === 'track' ? (period === 'day' && !build ? 'today' : 'week') : view
+  const proud = tab === 'today' && proudDay(user.prefs)
   const plusNote = view === 'journal' && flowOn(user.prefs) && user.prefs?.journalSteps && !user.prefs.fastAdd
   const scrolls = useRef<Record<string, number>>({})
   function navigate(which: (typeof homeTabs)[number][0]) {
@@ -897,9 +911,27 @@ export function CleanHome({ view, scope, build, cancel, success }: Props) {
       <main
         key={tab}
         data-view={tab}
+        data-proud={proud || undefined}
         className={'kc-main' + (view === 'stats' ? ' kc-report' : '') + (build ? ' kc-building' : '')}
       >
-        {!build && <Heading view={view} success={success} scope={scope} />}
+        {!build &&
+          (proud ? (
+            <TodayHero
+              key={anchor}
+              scope={scope}
+              success={success}
+              personalize={<Personalize />}
+              calendarPanel={(close) => <Calendar close={close} />}
+              actions={
+                <div className="kc-actions">
+                  <Guest />
+                  <Profile />
+                </div>
+              }
+            />
+          ) : (
+            <Heading view={view} success={success} scope={scope} />
+          ))}
         {(connection.offline || connection.pending > 0) && (
           <button className="network" onClick={() => open({ kind: 'device' })}>
             {connection.conflict
@@ -913,7 +945,16 @@ export function CleanHome({ view, scope, build, cancel, success }: Props) {
           <Tracker build={build} cancel={cancel} scope={scope} />
         ) : view === 'track' ? (
           <InlineClock.Provider value={attach}>
-            <Track scope={scope} />
+            {proud && wide && anchor <= today && user.activities.length > 0 ? (
+              <div className="day-columns">
+                <Track scope={scope} />
+                <Context.Provider value={{ ...ctx, ...scope }}>
+                  <DaySide key={anchor} day={anchor} />
+                </Context.Provider>
+              </div>
+            ) : (
+              <Track scope={scope} />
+            )}
           </InlineClock.Provider>
         ) : view === 'stats' ? (
           <Reports />

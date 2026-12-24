@@ -1,22 +1,10 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ChevronLeft, Plus, Quote, Star, X } from 'lucide-react'
 import { dateOf, type Life, type Stats } from '../model.ts'
 import { Context, InPlace, tinted, useLife, fullDate, type Modal } from './common'
 import { Dialogs } from './Dialogs'
 import { WinChip } from './Glow'
 import { completions, dayWins, spoken } from './proud'
-
-// Room for a second column beside the table.
-const wide = '(min-width: 1161px)'
-export const useWide = () =>
-  useSyncExternalStore(
-    (change) => {
-      const query = matchMedia(wide)
-      query.addEventListener('change', change)
-      return () => query.removeEventListener('change', change)
-    },
-    () => matchMedia(wide).matches,
-  )
 
 export const weekdayDate = (k: string) =>
   dateOf(k).toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long' })
