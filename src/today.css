@@ -946,6 +946,66 @@
   color: var(--on-tint);
 }
 
+/* The timer card is a quiet tool. The finished work around it is what stands out. */
+.glow.hz.kc-shell
+  .kc-main[data-proud]
+  .kc-panels
+  > :is(.stopwatch, .counter, .mini-clock) {
+  color: var(--tone-title);
+  background: color-mix(in srgb, var(--tone-button) 8%, var(--tone-paper));
+  border: 0;
+  border-radius: 24px;
+  box-shadow: none;
+  margin-block: 2px 14px;
+}
+.glow.hz.kc-shell
+  .kc-main[data-proud]
+  .kc-panels
+  > :is(.stopwatch, .counter)::before,
+.glow.hz.kc-shell
+  .kc-main[data-proud]
+  .kc-panels
+  > :is(.stopwatch, .counter)::after {
+  display: none;
+}
+.glow.hz.kc-shell
+  .kc-main[data-proud]
+  .kc-panels
+  > :is(.stopwatch, .counter)
+  :is(
+    .digits,
+    .digits button,
+    .tool-title,
+    .tool-title *,
+    .choose,
+    .choose *,
+    .counter-value
+  ) {
+  color: var(--tone-title);
+  text-shadow: none;
+}
+.glow.hz.kc-shell
+  .kc-main[data-proud]
+  .kc-panels
+  > :is(.stopwatch, .counter)
+  .choose {
+  background: var(--tone-paper);
+  border-color: transparent;
+}
+.glow.hz.kc-shell .kc-main[data-proud] .kc-panels > .stopwatch .start {
+  color: var(--tone-on);
+  background: var(--tone-button);
+}
+.glow.hz.kc-shell
+  .kc-main[data-proud]
+  .kc-panels
+  > .stopwatch
+  :is(.stop, .reset) {
+  color: var(--tone-title);
+  background: var(--tone-paper);
+  border-color: transparent;
+}
+
 /* Details open under their row, in its color. */
 .glow .kc-main[data-proud] .kc-list .kc-rows tbody tr.place-row {
   display: block;
