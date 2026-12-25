@@ -64,10 +64,6 @@
       "url": "./?quick=menu"
     },
     {
-      "name": "הפעלת סטופר",
-      "url": "./?quick=play"
-    },
-    {
       "name": "משימה חדשה",
       "url": "./?quick=task"
     },

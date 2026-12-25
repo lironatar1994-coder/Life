@@ -56,7 +56,7 @@ export const names: Record<SwitchKey, string> = {
   hideMemories: 'בלי רגעים שחוזרים',
   fewNumbers: 'פחות מספרים',
   monthAlbum: 'החודש כאלבום',
-  smartReminders: 'הצעת שעות לפי ההרגל שלי',
+  smartReminders: 'תזכורות לפי ההרגל שלי',
   eveningNote: 'סיכום הערב בהתראה',
   plainGlow: 'העיצוב שלפני ״השלמתי״',
   plainFlow: 'תצוגת אופק קודמת',
