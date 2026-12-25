@@ -13,7 +13,6 @@ import {
   ChartPie,
   Check,
   ChevronDown,
-  ChevronLeft,
   Heart,
   ListFilter,
   Pencil,
@@ -51,6 +50,8 @@ import { useDropdown } from './Dropdown'
 import { BoardPicker } from './Plans'
 
 export const proudDay = (p?: Preferences) => glowOn(p) && momentsOn(p)
+// The week stands inside the landscape, unless another strip was chosen.
+const weekInside = (p?: Preferences) => proudDay(p) && !p?.hideWeekStrip && !p?.ringStrip && !p?.previousLook
 
 const wideQuery = matchMedia('(min-width: 1180px)')
 export function useWide() {
@@ -161,10 +162,13 @@ export function DayStory({
   day,
   change,
   children,
+  bare = false,
 }: {
   day: string
   change?: (day: string) => void
   children?: ReactNode
+  // Under the header of the day, which already shows the week.
+  bare?: boolean
 }) {
   const { user, stats, today, open, go } = useLife()
   const { done, started, ms } = dayWins(user, stats, day)
@@ -198,7 +202,7 @@ export function DayStory({
       {(done.length > 0 || started.length > 0 || user.keeps?.[day]) && (
         <KeepSentence key={'keep' + day} day={day} />
       )}
-      {weekCount > 0 && (
+      {weekCount > 0 && !bare && (
         <>
           <div className="story-line">
             <h3>השבוע שלי</h3>
@@ -400,6 +404,80 @@ function Tokens({ wins, arriving, limit }: { wins: Win[]; arriving: string; limi
   )
 }
 
+// Every day of the week holds a small light for each thing that was done in it.
+function HeroWeek({ arriving }: { arriving: string }) {
+  const { anchor, today, setDate, stats, user } = useLife()
+  return (
+    <div className="hero-week kc-strip" role="group" aria-label="ימי השבוע">
+      {range(anchor, 'week').map((day, i) => {
+        const { done } = day > today ? { done: [] } : dayWins(user, stats, day)
+        const label = fullDate(day) + (done.length ? ' · ' + completions(done.length) : '')
+        const list = [...done].sort((a, b) => (a.at ?? 0) - (b.at ?? 0))
+        return (
+          <button
+            key={day}
+            className="hero-day"
+            data-today={day === today || undefined}
+            data-full={fullDay(user, stats, day, today) || undefined}
+            aria-label={label}
+            title={label}
+            aria-current={day === anchor ? 'date' : undefined}
+            disabled={day > today && anchor <= today}
+            onClick={() => setDate(day, 'day')}
+          >
+            {shortDays[i]}
+            <b>{dateOf(day).getDate()}</b>
+            <span className="hero-lights" data-many={list.length > 6 || undefined} aria-hidden="true">
+              {list.slice(0, 12).map((win) => (
+                <i
+                  key={win.a.id}
+                  data-token={day === anchor ? win.a.id : undefined}
+                  data-arriving={(day === anchor && arriving === win.a.id) || undefined}
+                  {...tinted(win.a)}
+                />
+              ))}
+            </span>
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+// What belongs to the day as a whole, in one line under the activities.
+export function DayFoot() {
+  const { user, stats, today, anchor, open, go } = useLife()
+  if (anchor > today || !user.activities.some((a) => !a.archived)) return null
+  const { done, ms } = dayWins(user, stats, anchor)
+  const week = range(anchor, 'week').some((k) => k <= today && dayWins(user, stats, k).done.length > 0)
+  return (
+    <section className="day-foot" aria-label="היום שלי">
+      <KeepSentence key={'foot' + anchor} day={anchor} />
+      <div className="day-foot-links">
+        {done.length > 0 && (
+          <ShareWin
+            key={'share' + anchor}
+            days={[anchor]}
+            title={anchor === today ? 'היום שלי' : 'מה עשיתי'}
+          />
+        )}
+        {week && !user.prefs?.hideMoments && (
+          <button className="text-btn" onClick={() => open({ kind: 'moments', day: anchor })}>
+            <CalendarDays size={17} />
+            הרגעים שלי השבוע
+          </button>
+        )}
+        {(done.length > 0 || ms > 0) && (
+          <button className="text-btn" onClick={() => go('stats', 'day', anchor)}>
+            <ChartPie size={17} />
+            כל הנתונים
+          </button>
+        )}
+      </div>
+    </section>
+  )
+}
+
 function useClockHour() {
   const [hour, tell] = useState(() => new Date().getHours())
   useEffect(() => {
@@ -426,7 +504,6 @@ export function TodayHero({
   const { user, anchor, today, marks } = life
   const { wallpaper, intensity, wallBottom, reduced } = useTheme()
   const calendar = useDropdown()
-  const wide = useWide()
   const hour = useClockHour()
   const p = user.prefs
   const day = anchor
@@ -474,7 +551,8 @@ export function TodayHero({
   const tokens = [...told.done, ...told.started]
   const storyDay = opened || (told.back ?? day)
   const canOpen = day <= today && (tokens.length > 0 || !!told.back || !!user.keeps?.[day])
-  const isOpen = !!opened && !wide
+  const isOpen = !!opened
+  const week = weekInside(p)
   useBack(() => show(''), isOpen)
   const label = current ? 'מה עשיתי היום' : 'סיכום היום'
   const content = (
@@ -506,10 +584,10 @@ export function TodayHero({
           ) : (
             <span>{told.line}</span>
           )}
-          {canOpen && !wide && <ChevronDown size={17} className="hero-chevron" />}
+          {canOpen && <ChevronDown size={17} className="hero-chevron" />}
         </span>
       )}
-      <Tokens wins={tokens} arriving={arriving} limit={wide ? 12 : window.innerWidth < 360 ? 5 : 7} />
+      {!week && <Tokens wins={tokens} arriving={arriving} limit={window.innerWidth < 360 ? 5 : 7} />}
     </>
   )
   return (
@@ -519,6 +597,7 @@ export function TodayHero({
         className="hero"
         data-state={state}
         data-scene={scene || undefined}
+        data-week={week || undefined}
         data-finale={finale || undefined}
         data-open={isOpen || undefined}
       >
@@ -545,7 +624,7 @@ export function TodayHero({
           {actions}
         </div>
         {calendar.panel('בחירת תאריך', calendarPanel(calendar.close), 'date-popup')}
-        {canOpen && !wide ? (
+        {canOpen ? (
           <button
             className="hero-main"
             aria-label={label}
@@ -561,6 +640,11 @@ export function TodayHero({
           </button>
         ) : (
           <div className="hero-main">{content}</div>
+        )}
+        {week && (
+          <Context.Provider value={{ ...life, ...scope }}>
+            <HeroWeek arriving={arriving} />
+          </Context.Provider>
         )}
         {personalize}
       </div>
@@ -582,7 +666,7 @@ export function TodayHero({
             </button>
           </div>
           <Context.Provider value={{ ...life, ...scope }}>
-            <DayStory day={storyDay} change={show} />
+            <DayStory day={storyDay} change={show} bare={week} />
           </Context.Provider>
         </section>
       )}
@@ -728,29 +812,5 @@ export function DayHeader({ pending, toggle }: { pending?: boolean; toggle: () =
         </span>
       ) : null}
     </div>
-  )
-}
-
-export function DaySide({ day }: { day: string }) {
-  const { today } = useLife()
-  const [chosen, choose] = useState(day)
-  const shown = chosen > today ? today : chosen
-  return (
-    <aside className="day-side in-place" aria-label="מה עשיתי היום">
-      <div className="in-place-head">
-        <h2>
-          {shown === today
-            ? 'מה עשיתי היום'
-            : dateOf(shown).toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long' })}
-        </h2>
-        {shown !== day && (
-          <button className="story-back" onClick={() => choose(day)}>
-            חזרה
-            <ChevronLeft size={15} />
-          </button>
-        )}
-      </div>
-      <DayStory day={shown} change={choose} />
-    </aside>
   )
 }

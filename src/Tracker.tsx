@@ -83,6 +83,7 @@ import {
   PeriodBar,
   shortDuration,
   shortDate,
+  pictures,
   tinted,
   useLife,
 } from './common'
@@ -128,7 +129,10 @@ export function Stopwatch({
   const [floating, float] = useState(false)
   const p = user.prefs
   const slim =
-    !expanded && !strip && !compact && (p?.watchSize === 'compact' || (p?.watchSize === 'auto' && !t))
+    !expanded &&
+    !strip &&
+    !compact &&
+    (p?.watchSize === 'compact' || ((p?.watchSize === 'auto' || (!p?.watchSize && proudDay(p))) && !t))
   const dock = !expanded && !strip && !!p?.floatTimer && !!t && !p.dockWatch && !slim
   const swipe = useRef<[number, number] | null>(null)
   const swiped = useRef(0)
@@ -259,13 +263,14 @@ export function Stopwatch({
       </section>
     )
   }
+  const short = (ms: number) => (proudDay(p) && ms < 3600000 ? clock(ms).slice(3) : clock(ms))
   if (slim)
     return (
       <section ref={ref} className="mini-clock" aria-label={countdown ? 'טיימר' : 'סטופר'} {...gestures}>
         <ActivityPicker item={item} slim />
         <button dir="ltr" className="mini-time" aria-label="פרטי המדידה" onClick={details}>
           <bdi role="timer">
-            {clock(countdown ? Math.max(0, Math.ceil((limit - elapsed) / 1000) * 1000) : elapsed)}
+            {short(countdown ? Math.max(0, Math.ceil((limit - elapsed) / 1000) * 1000) : elapsed)}
           </bdi>
         </button>
         <button className="mini-play" aria-label={label} onClick={toggle} disabled={busy}>
@@ -1034,6 +1039,14 @@ function DailyAction({ a, day, primary }: { a: Activity; day: string; primary: b
     </div>
   )
 }
+function TilePicture({ a }: { a: Activity }) {
+  const Icon = pictures[a.icon]
+  return (
+    <span className="tile-picture" aria-hidden="true">
+      <Icon strokeWidth={1.7} />
+    </span>
+  )
+}
 export function Grid(props: { simple?: boolean; pendingOnly?: boolean } = {}) {
   const ctx = useLife()
   const [expanded, expand] = useState('')
@@ -1163,6 +1176,18 @@ function Rows({
           : streakAt(user, a, k, today)
         : null,
   }))
+  // A counted goal fills its tile little by little.
+  const tile = (a: Activity) => {
+    const e = stats.entry(a.id, k)
+    const part = !e.done && counted(a) ? Math.min(1, repetitions(e) / (a.goal || 1)) : 0
+    const { style, ...tint } = tinted(a)
+    return {
+      ...tint,
+      'data-part': part > 0 || undefined,
+      'data-live': user.timer?.id === a.id || undefined,
+      style: { ...style, '--part': part * 100 + '%' } as React.CSSProperties,
+    }
+  }
   const getClass = (key: string) => (key === today ? 'current-day' : key > today ? 'future-day' : '')
   return (
     <div
@@ -1182,6 +1207,10 @@ function Rows({
         </button>
       )}
       <table
+        data-tiles={(proud && !p.plainTiles) || undefined}
+        data-lines={(proud && !!p.plainTiles) || undefined}
+        data-count={proud ? (rows.length > 9 ? 'many' : rows.length > 6 ? 'more' : undefined) : undefined}
+        style={proud ? ({ '--n': rows.length } as React.CSSProperties) : undefined}
         className={
           simple
             ? 'kc-rows'
@@ -1284,7 +1313,7 @@ function Rows({
                   <tr
                     data-row={a.id}
                     data-open={expanded === a.id || undefined}
-                    {...(proud ? tinted(a) : {})}
+                    {...(proud ? tile(a) : {})}
                     onTouchStart={(ev) => {
                       if (!p.swipeRows) return
                       ev.stopPropagation()
@@ -1330,6 +1359,7 @@ function Rows({
                       <>
                         {!week && (
                           <td className="kc-first">
+                            {proud && <TilePicture a={a} />}
                             <Toggle a={a} k={k} simple ink={ink(a, k)} />
                           </td>
                         )}
@@ -1411,7 +1441,11 @@ function Rows({
                   </tr>
                 )}
                 {proud && expanded === a.id && !collapsed.includes(group) && (
-                  <tr className="place-row" {...tinted(a)}>
+                  <tr
+                    className="place-row"
+                    {...tinted(a)}
+                    style={{ ...tinted(a).style, '--i': i } as React.CSSProperties}
+                  >
                     <td colSpan={3}>
                       <Context.Provider value={{ ...ctx, open: leave ?? ctx.open }}>
                         <EntryPlace id={a.id} day={k} close={() => expand('')} />

@@ -5,10 +5,10 @@ import { Personalize } from './Personalize'
 import { sections, titleChoice, todayTitle } from './displayText'
 import { dayProgress } from './horizon'
 import { BoardPicker } from './Plans'
-import { DayHeader, DaySide, SenseOffer, TodayHero, proudDay, useWide } from './TodayGlow'
+import { DayFoot, DayHeader, SenseOffer, TodayHero, proudDay, useWide } from './TodayGlow'
 import { useDropdown } from './Dropdown'
 import { WeekLine, markerHeight } from './WeekLine'
-import { useState, useLayoutEffect, useRef, type ComponentProps } from 'react'
+import { useState, useLayoutEffect, useRef, type ComponentProps, type ReactNode } from 'react'
 import {
   Sunrise,
   Table2,
@@ -730,7 +730,7 @@ function PeriodCard({
     </button>
   )
 }
-function Board() {
+function Board({ tool }: { tool?: ReactNode }) {
   const { user, anchor, period, setDate, today, go, stats, open } = useLife()
   const touch = useRef<[number, number] | null>(null)
   const p = user.prefs,
@@ -769,7 +769,7 @@ function Board() {
           setDate(shift(anchor, day ? 'week' : period, dx > 0 ? 1 : -1))
       }}
     >
-      {day && !p?.hideWeekStrip && <DayStrip />}
+      {day && !p?.hideWeekStrip && (!proudDay(p) || p?.ringStrip) && <DayStrip />}
       {day &&
         anchor === today &&
         p?.eveningRecap &&
@@ -807,7 +807,10 @@ function Board() {
         </div>
       )}
       {day && proudDay(p) ? (
-        <DayHeader pending={pending} toggle={() => filterBy(!pending)} />
+        <div className="day-tools">
+          <DayHeader pending={pending} toggle={() => filterBy(!pending)} />
+          {tool}
+        </div>
       ) : (
         <TableHeader pending={pending} toggle={() => filterBy(!pending)} />
       )}
@@ -855,6 +858,9 @@ function Track({ scope }: Pick<Props, 'scope'>) {
   const showTool =
     tool !== 'none' && (tool !== 'progress' || user.activities.some((a) => !a.archived) || !glowOn(p))
   const chart = !p?.bare && !p?.hideChart && (p?.dayChart ?? (p?.hideChart === false || p?.hideBoard))
+  // The clock stands in the line of the routine, beside what it measures.
+  const proud = period === 'day' && proudDay(p)
+  const inLine = proud && ['timer', 'countdown'].includes(tool)
   const showBoard = plan || !p?.hideBoard || p?.bare || (!chart && !showTool) || period !== 'day'
   return (
     <div className="kc-panels">
@@ -864,8 +870,18 @@ function Track({ scope }: Pick<Props, 'scope'>) {
         part === 'board'
           ? showBoard && (
               <Context.Provider key={part} value={{ ...ctx, ...scope }}>
-                <Board key={period + ctx.anchor + plan + String(user.features?.focus)} />
-                {period === 'day' && proudDay(p) && <SenseOffer />}
+                <Board
+                  key={period + ctx.anchor + plan + String(user.features?.focus)}
+                  tool={
+                    showTool && inLine ? (
+                      <Context.Provider value={ctx}>
+                        <MainTool tool={tool} />
+                      </Context.Provider>
+                    ) : undefined
+                  }
+                />
+                {proud && <DayFoot />}
+                {proud && <SenseOffer />}
               </Context.Provider>
             )
           : part === 'chart'
@@ -874,7 +890,9 @@ function Track({ scope }: Pick<Props, 'scope'>) {
                   <Chart />
                 </Context.Provider>
               )
-            : showTool && <MainTool key={part} tool={tool} />,
+            : showTool &&
+              !(inLine && showBoard) &&
+              (period === 'day' || !glowOn(p) || user.timer) && <MainTool key={part} tool={tool} />,
       )}
     </div>
   )
@@ -882,7 +900,6 @@ function Track({ scope }: Pick<Props, 'scope'>) {
 export function CleanHome({ view, scope, build, cancel, success }: Props) {
   const ctx = useLife()
   const { user, period, go, today, anchor, connection, open } = ctx
-  const wide = useWide()
   const [clockRow, attach] = useState<HTMLDivElement | null>(null)
   const [inView, visible] = useState(false)
   useLayoutEffect(() => {
@@ -952,16 +969,7 @@ export function CleanHome({ view, scope, build, cancel, success }: Props) {
           <Tracker build={build} cancel={cancel} scope={scope} />
         ) : view === 'track' ? (
           <InlineClock.Provider value={attach}>
-            {proud && wide && anchor <= today && user.activities.length > 0 ? (
-              <div className="day-columns">
-                <Track scope={scope} />
-                <Context.Provider value={{ ...ctx, ...scope }}>
-                  <DaySide key={anchor} day={anchor} />
-                </Context.Provider>
-              </div>
-            ) : (
-              <Track scope={scope} />
-            )}
+            <Track scope={scope} />
           </InlineClock.Provider>
         ) : view === 'stats' ? (
           <Reports />
