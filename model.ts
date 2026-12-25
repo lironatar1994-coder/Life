@@ -428,6 +428,8 @@ export type Measurement = { key: string; ms: number; note: string; start?: numbe
 export type Entry = {
   // When it was completed, for entries marked on the day itself.
   at?: number
+  // The moved reminder it answered at once, if there was one.
+  cue?: string
   runs?: Measurement[]
   km?: number
   reps?: number
@@ -500,6 +502,8 @@ export type Settings = {
   later?: number
   // When the kind evening note arrives, if it was asked for.
   evening?: string
+  // When reminders started to follow the habit.
+  habitSince?: number
 }
 export const prefGroups = {
   home: [
@@ -785,6 +789,7 @@ export type Life = {
   autoDone: boolean
   selected: string
 }
+// time identifies the reminder: the hour that was chosen for it, or the moment it was put off to.
 export type AlertItem = { day: string; time: string; id: string; name: string }
 export type Account = Life & {
   inbox?: AlertItem[]

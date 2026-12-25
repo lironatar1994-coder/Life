@@ -138,6 +138,9 @@ export function createApp(file = process.env.KETZEV_DB || dbPath) {
           'twilight.svg',
           'icon-192.png',
           'icon-512.png',
+          'quick-check.png',
+          'quick-wins.png',
+          'quick-play.png',
           ...readdirSync(join(dist, 'assets'))
             .filter((s) => /^[a-zA-Z0-9._-]+\.(woff2|css|js)$/.test(s))
             .map((s) => 'assets/' + s),

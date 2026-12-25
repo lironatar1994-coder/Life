@@ -1,7 +1,9 @@
-import { flowOn, timed, counted, type AlertItem, weekdays } from '../model.ts'
-import { useState, Fragment } from 'react'
-import { Bell, BellOff, X, Sunrise, Sun, Moon } from 'lucide-react'
-import { Badge, Dialog, useLife } from './common'
+import { allDays, flowOn, timed, counted, type AlertItem, weekdays } from '../model.ts'
+import { useEffect, useRef, useState, Fragment, type ReactNode } from 'react'
+import { Bell, BellOff, Check, History, X, Sunrise, Sun, Moon } from 'lucide-react'
+import { Badge, Dialog, tinted, useLife } from './common'
+import { minutesOf, quietAt, remindBefore, reminderTime, usualTime } from './habits'
+import { PrefSwitch } from './Preferences'
 
 function Device() {
   const { user, act, busy } = useLife()
@@ -68,8 +70,75 @@ function Device() {
     </div>
   )
 }
+function Explained({ children, text }: { children: ReactNode; text: ReactNode }) {
+  return (
+    <div className="nt-choice">
+      {children}
+      <small>{text}</small>
+    </div>
+  )
+}
+// The hour is saved as soon as it is chosen, also when the window closes right after.
+function EveningHour() {
+  const { user, act } = useLife()
+  const saved = user.options?.evening || '20:30'
+  const [draft, set] = useState('')
+  const save = useRef(() => {})
+  save.current = () => {
+    if (!draft) return
+    if (draft === saved) return set('')
+    void act({ op: 'choice', key: 'evening', val: draft }, 'הסיכום יגיע ב־' + draft).then(
+      (ok) => ok && set(''),
+    )
+  }
+  useEffect(() => {
+    if (!draft) return
+    const id = window.setTimeout(() => save.current(), 700)
+    return () => clearTimeout(id)
+  }, [draft])
+  useEffect(() => () => save.current(), [])
+  return (
+    <label className="nt-hour">
+      <span>שעת הסיכום</span>
+      <input type="time" data-instant value={draft || saved} onChange={(e) => set(e.target.value)} />
+    </label>
+  )
+}
+// Three quiet helpers. Each says what it does, and everything it needs opens right under it.
+export function ReminderChoices() {
+  const { user } = useLife()
+  const p = user.prefs
+  const evening = user.options?.evening || '20:30'
+  return (
+    <div className="nt-choices">
+      <Explained text="אפשר לסמן, להוסיף יחידה או להתחיל מדידה בלי לפתוח את האפליקציה.">
+        <PrefSwitch name="notifyActions" />
+      </Explained>
+      <Explained text="התזכורת מגיעה כ־10 דקות לפני השעה הרגילה, כשהיא קרובה לשעה שנבחרה. שעות לפי יום נשארות כמו שהן.">
+        <PrefSwitch name="smartReminders" />
+      </Explained>
+      <Explained text="פעם ביום, רק אם הושלם משהו. יום שקט נשאר שקט.">
+        <PrefSwitch name="eveningNote" />
+      </Explained>
+      {p?.eveningNote && (
+        <div className="nt-evening">
+          <EveningHour />
+          {quietAt(user, minutesOf(evening)) && (
+            <small>השעה הזו בתוך השעות השקטות, ולכן הסיכום לא יישלח.</small>
+          )}
+          {!user.push?.active && (
+            <>
+              {user.push && <small>הסיכום מגיע כהתראה, ולכן צריך להפעיל התראות במכשיר.</small>}
+              <Device />
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
 export function Reminders() {
-  const { user, open, busy, act } = useLife()
+  const { user, open, busy, act, today } = useLife()
   const items = user.activities.filter((a) => !a.archived)
   const [times, setTimes] = useState<Record<string, string>>(() =>
     Object.fromEntries(items.map((a) => [a.id, a.reminder || ''])),
@@ -79,8 +148,39 @@ export function Reminders() {
   const [custom, setCustom] = useState<Record<string, string[] | undefined>>(() =>
     Object.fromEntries(items.map((a) => [a.id, a.reminderDays])),
   )
+  const [filled, tell] = useState(0)
+  const habits = Object.fromEntries(items.map((a) => [a.id, usualTime(user, a.id, today)]))
+  const known = items.filter((a) => habits[a.id])
+  const vacant = known.filter((a) => (custom[a.id] ? custom[a.id]!.every((t) => !t) : !times[a.id]))
+  // With hours by day, each day gets the hour that is usual on it.
+  const suggested = (id: string) => ({
+    time: remindBefore(user, habits[id]!),
+    days: allDays.map((d) => remindBefore(user, usualTime(user, id, today, d)!)),
+  })
+  // Where the habit already moves the saved reminder, the real hour is told.
+  function moved(a: (typeof items)[number]) {
+    if (custom[a.id] || times[a.id] !== a.reminder) return
+    const { chosen, time } = reminderTime(user, a, today)
+    return time === chosen ? undefined : time
+  }
+  function follow(ids: string[]) {
+    const nextTimes = { ...times },
+      nextDays = { ...custom }
+    for (const id of ids) {
+      const { time, days } = suggested(id)
+      if (custom[id]) nextDays[id] = days
+      else nextTimes[id] = time
+    }
+    setTimes(nextTimes)
+    setCustom(nextDays)
+  }
+  const changed = items.some(
+    (a) =>
+      (times[a.id] || '') !== (a.reminder || '') ||
+      String(custom[a.id] ?? '') !== String(a.reminderDays ?? ''),
+  )
   return (
-    <Dialog title="תזכורות אישיות" close={() => open({ kind: 'extras' })}>
+    <Dialog title="תזכורות אישיות" changed={changed} close={() => open({ kind: 'extras' })}>
       <form
         className="form reminder-form"
         onSubmit={async (e) => {
@@ -106,6 +206,29 @@ export function Reminders() {
           תזכורת באפליקציה בימי הפעילות לפי שעון ישראל, רק אם הפעילות עדיין לא הושלמה. שעה ריקה מכבה את
           התזכורת.
         </p>
+        {known.length ? (
+          <div className="nt-fill">
+            <button
+              type="button"
+              className="secondary"
+              disabled={!vacant.length}
+              onClick={() => {
+                tell(vacant.length)
+                follow(vacant.map((a) => a.id))
+              }}
+            >
+              <History size={18} />
+              למלא לפי ההרגל שלי
+            </button>
+            <small role="status">
+              {filled
+                ? (filled === 1 ? 'נוספה שעה אחת' : 'נוספו ' + filled + ' שעות') + '. השמירה בסוף החלון.'
+                : '10 דקות לפני השעה הרגילה, רק בשורות הריקות.'}
+            </small>
+          </div>
+        ) : (
+          !!items.length && <small className="nt-later">אחרי כמה השלמות יופיעו כאן שעות לפי ההרגל שלי.</small>
+        )}
         <div className="reminder-rows">
           {items.map((a) => (
             <Fragment key={a.id}>
@@ -156,6 +279,24 @@ export function Reminders() {
                   </>
                 )}
               </div>
+              {habits[a.id] && (
+                <button
+                  type="button"
+                  className="nt-habit"
+                  {...tinted(a)}
+                  aria-pressed={
+                    custom[a.id]
+                      ? String(custom[a.id]) === String(suggested(a.id).days)
+                      : times[a.id] === suggested(a.id).time
+                  }
+                  onClick={() => follow([a.id])}
+                >
+                  <Check size={16} aria-hidden="true" />
+                  <span>בדרך כלל ב־{habits[a.id]}</span>
+                  <small>{custom[a.id] ? 'לכל הימים' : 'תזכורת ב־' + suggested(a.id).time}</small>
+                </button>
+              )}
+              {moved(a) && <small className="nt-moved">לפי ההרגל, התזכורת מגיעה היום ב־{moved(a)}.</small>}
               {target === a.id && !custom[a.id] && (
                 <section className="flow-presets">
                   {['08:00', '13:00', '20:00'].map((t, i) => {

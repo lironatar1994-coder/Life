@@ -1,1 +1,120 @@
 /* The proud layer: reminders and notifications. Tokens and shared pieces are in glow.css. */
+
+/* What every reminder choice does, right under its switch. */
+.nt-choices {
+  display: grid;
+}
+.glow dialog:not(#_) .nw-group-body > :is(.nt-choices, .nt-choices + *) {
+  border-top: 1px solid var(--line);
+}
+.nt-choice {
+  padding: 2px 0 12px;
+}
+.nt-choice + .nt-choice {
+  border-top: 1px solid var(--line);
+}
+.glow dialog:not(#_) .nt-choice label.tick {
+  margin: 0;
+}
+.nt-choice > small,
+.nt-evening > small,
+.nt-fill small,
+.nt-later,
+.nt-moved {
+  display: block;
+  color: var(--quiet-text, var(--muted));
+  font-size: calc(14px * var(--scale, 1));
+  line-height: 1.5;
+}
+.nt-choice > small {
+  max-width: 46ch;
+  margin-top: -4px;
+  padding-inline-end: 58px;
+}
+
+/* The evening hour and the connection it needs open under the switch that asked for them. */
+.nt-evening {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding: 12px 14px;
+  border-radius: var(--round-m, 18px);
+  background: color-mix(in srgb, var(--gold, #f0b03f) 13%, var(--sheet, var(--tone-paper, transparent)));
+}
+.night .nt-evening {
+  background: color-mix(in srgb, var(--tone-button) 12%, var(--sheet, var(--tone-paper, transparent)));
+}
+.glow dialog:not(#_) .nt-hour {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  color: var(--tone-title);
+  font-size: calc(16px * var(--scale, 1));
+  font-weight: 560;
+}
+.glow dialog:not(#_) .nt-hour input {
+  width: auto;
+  min-width: 118px;
+  min-height: 44px;
+  direction: ltr;
+}
+.nt-evening .device {
+  padding: 0;
+  background: none;
+}
+.glow dialog:not(#_) .nt-evening .text-btn {
+  justify-content: flex-start;
+  width: 100%;
+}
+
+/* Hours taken from the habit, offered where the finger already is. */
+.nt-fill {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 8px;
+  text-align: center;
+}
+.nt-fill .secondary:disabled {
+  opacity: 0.6;
+}
+.reminder-form .reminder-rows > .nt-habit {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  margin: 5px 0 12px;
+  padding: 4px 14px;
+  border: 0;
+  border-radius: var(--round-m, 18px);
+  background: var(--c-wash, var(--wash));
+  color: var(--tone-title, inherit);
+  font-size: calc(15px * var(--scale, 1));
+  font-weight: 560;
+  text-align: start;
+}
+.nt-habit > svg {
+  display: none;
+  flex: none;
+  color: var(--c, var(--brand));
+}
+.nt-habit[aria-pressed='true'] > svg {
+  display: block;
+}
+.nt-habit > small {
+  margin-inline-start: auto;
+  color: var(--c-ink, var(--muted));
+  font-size: calc(14px * var(--scale, 1));
+  font-weight: 560;
+  white-space: nowrap;
+}
+.nt-moved {
+  margin: -2px 0 10px;
+}
+/* The list scrolls with its window. The save button stays in reach on its own. */
+.glow .reminder-rows {
+  max-height: none;
+  overflow: visible;
+}
