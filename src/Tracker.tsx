@@ -27,6 +27,7 @@ import { enabled, activeBusy, lightDone } from './quests'
 import { recentBook, nextPage } from './horizon'
 import { tint, continuation, pagesRead, daysLabel, runFor } from './achievementData'
 import { DayDots, DayPanel, WeekFoot, dayLevel } from './DayPanel'
+import { Album } from './Album'
 import { completions } from './proud'
 import { TodayTool, recommendation } from './Today'
 import { runTap, Shortcuts } from './Shortcuts'
@@ -1629,7 +1630,7 @@ export function Month() {
   if (!glow) return grid
   return (
     <>
-      {grid}
+      {user.prefs?.monthAlbum ? <Album days={days} chosen={selected} pick={pick} /> : grid}
       {selected <= today && <DayPanel key={selected} day={selected} reveal={picked} />}
     </>
   )

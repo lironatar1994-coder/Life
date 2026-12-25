@@ -50,6 +50,7 @@ import { AddButton, YesterdayHint } from './Instant'
 import { MoodButton } from './Mood'
 import { Here } from './DayPanel'
 import { WeekStory } from './Moments'
+import { AlbumSwitch, albumReady } from './Album'
 import { activeDay, activeDays, completions, fullDay, rangeText, spoken } from './proud'
 
 export const homeTabs = [
@@ -500,6 +501,9 @@ function TableHeader({ pending, toggle }: { pending?: boolean; toggle: () => voi
   const landscape = showPeriod && flowOn(user.prefs) && !user.prefs?.plainCalendar
   const compactSummary = landscape && user.prefs?.compactBoard
   const glow = period !== 'day' && glowOn(user.prefs)
+  // The album is a way to look at the month, so it stays beside the calendar it replaces.
+  const month = period === 'month' && albumReady(user.prefs)
+  const album = month && !!user.prefs?.monthAlbum
   const wide = useWide()
   const [story, tell] = useState(false)
   const activeCount = days.filter((k) => activeDay(user, stats, k)).length
@@ -534,6 +538,7 @@ function TableHeader({ pending, toggle }: { pending?: boolean; toggle: () => voi
         data-wins={(wins && !pending) || undefined}
       >
         <BoardPicker />
+        {month && <AlbumSwitch />}
         {featured && !user.prefs?.hideBoard && !user.prefs?.hideDate && (
           <>
             <button className="win-date" aria-label="מעבר לתאריך" {...calendar.trigger}>
@@ -599,7 +604,7 @@ function TableHeader({ pending, toggle }: { pending?: boolean; toggle: () => voi
           </button>
         )}
       </div>
-      {glow && showPeriod ? (
+      {album ? null : glow && showPeriod ? (
         <PeriodCard
           done={periodDone}
           ms={user.prefs?.hideDailyTotal ? 0 : periodTime}

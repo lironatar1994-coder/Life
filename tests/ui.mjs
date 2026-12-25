@@ -3,6 +3,7 @@ import { exerciseAchievements } from './achievement-ui.mjs'
 import { exerciseFlow } from './flow-ui.mjs'
 import { exerciseMoments } from './moments-ui.mjs'
 import { exerciseRepeats } from './repeat-ui.mjs'
+import { exerciseYear } from './year-ui.mjs'
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
@@ -1384,7 +1385,14 @@ const suite = [
     name: run.name,
     start: () => part(run),
   })),
-  ...[exerciseRepeats, exerciseHorizon, exerciseAchievements, exerciseFlow, exerciseMoments].map((run) => ({
+  ...[
+    exerciseRepeats,
+    exerciseHorizon,
+    exerciseAchievements,
+    exerciseFlow,
+    exerciseMoments,
+    exerciseYear,
+  ].map((run) => ({
     name: run.name,
     start: () => serve((url) => run(browser, url)),
   })),
