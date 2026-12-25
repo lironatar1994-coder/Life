@@ -5,6 +5,7 @@ import { pictures, tinted, useBack, useLife } from './common'
 import { useTheme } from './Appearance'
 import { Disc } from './Glow'
 import { KeepSentence } from './TodayGlow'
+import { clearLoose, looseText, useLoose } from './keeping'
 import { agoText, pickMemory } from './memory'
 import { completions, dayWins, spoken } from './proud'
 
@@ -14,12 +15,20 @@ export function isEvening(today: string, now = new Date()) {
   return now.getHours() >= 18 || dayAt(now.getTime()) !== today
 }
 
+// An evening that is still open belongs to the day it began on, also when midnight passes.
+let begun: { uid: string; day: string } | null = null
+
 // Look back, keep one moment, choose one small thing. It opens where it stands and ends the day.
 export function EveningCard() {
-  const { user, stats, today, anchor, busy } = useLife()
+  const { user, stats, today: now, anchor, act, busy } = useLife()
   const { reduced } = useTheme()
-  const [closed, close] = useState(() => localStorage.getItem(doneKey(user.uid)) === today)
-  const [opened, open] = useState(false)
+  const [closed, close] = useState(() => localStorage.getItem(doneKey(user.uid)))
+  const [opened, setOpened] = useState(begun?.uid === user.uid)
+  const today = opened && begun ? begun.day : now
+  const open = (on: boolean) => {
+    begun = on ? { uid: user.uid, day: today } : null
+    setOpened(on)
+  }
   const [parting, part] = useState(false)
   const panel = useRef<HTMLDivElement>(null)
   useBack(() => open(false), opened)
@@ -28,12 +37,34 @@ export function EveningCard() {
   }, [opened, reduced])
   useEffect(() => {
     if (!parting) return
-    const id = window.setTimeout(() => close(true), reduced ? 900 : 1900)
+    const id = window.setTimeout(() => part(false), reduced ? 900 : 1900)
     return () => clearTimeout(id)
   }, [parting, reduced])
-  if (closed || user.prefs?.hideEvening || anchor !== today || !isEvening(today)) return null
+  if ((closed === now && !parting) || user.prefs?.hideEvening) return null
+  if (anchor !== now || (!opened && !parting && !isEvening(now))) return null
   if (!user.activities.some((a) => !a.archived)) return null
-  const end = () => localStorage.setItem(doneKey(user.uid), today)
+  // Closed for this one evening. The next one opens by itself, also in an app that stayed open.
+  const end = () => {
+    localStorage.setItem(doneKey(user.uid), today)
+    close(today)
+  }
+  // Whatever was typed and not saved yet is saved with the good night.
+  async function goodNight() {
+    const sentence = looseText(user.uid + 'keep' + today)
+    if (sentence !== undefined) {
+      if (!(await act({ op: 'keep', day: today, text: sentence }))) return
+      clearLoose(user.uid + 'keep' + today)
+    }
+    const next = addDays(today, 1)
+    const wish = looseText(user.uid + 'tomorrow' + next)?.trim()
+    if (wish) {
+      if (!(await act({ op: 'focus', day: next, id: '', text: wish }))) return
+      clearLoose(user.uid + 'tomorrow' + next)
+    }
+    end()
+    open(false)
+    part(true)
+  }
   const { done, started, count, ms } = dayWins(user, stats, today)
   const few = user.prefs?.fewNumbers
   const time = ms >= 60000 && !user.prefs?.hideDailyTotal && !few ? spoken(ms) : ''
@@ -71,7 +102,6 @@ export function EveningCard() {
             title="לא הערב"
             onClick={() => {
               end()
-              close(true)
             }}
           >
             <X size={17} />
@@ -104,16 +134,8 @@ export function EveningCard() {
             <p className="evening-quiet">גם יום שקט הוא יום. אפשר להוסיף משהו שכן קרה, או פשוט לנוח.</p>
           )}
           <KeepSentence day={today} />
-          <Tomorrow />
-          <button
-            className="primary evening-end"
-            disabled={busy}
-            onClick={() => {
-              end()
-              open(false)
-              part(true)
-            }}
-          >
+          <Tomorrow today={today} />
+          <button className="primary evening-end" disabled={busy} onClick={goodNight}>
             <MoonStar size={18} />
             לילה טוב
           </button>
@@ -123,12 +145,13 @@ export function EveningCard() {
   )
 }
 
-function Tomorrow() {
-  const { user, today, act, busy } = useLife()
+function Tomorrow({ today }: { today: string }) {
+  const { user, act, busy } = useLife()
   const next = addDays(today, 1)
   const chosen = user.focus?.[next]
-  const [writing, write] = useState(false)
-  const [text, type] = useState('')
+  const box = useLoose(user.uid + 'tomorrow' + next, '')
+  const { text, write: type } = box
+  const [writing, write] = useState(box.waiting)
   // Tomorrow's own activities, the ones done most often lately first.
   const list = useMemo(() => {
     const often = (id: string) =>

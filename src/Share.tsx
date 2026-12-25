@@ -60,8 +60,8 @@ export function shareStory(user: Life, stats: Stats, days: string[], today: stri
         .map((r) => ({
           a: r.a,
           fact: [
-            r.times > 1 ? r.times + ' פעמים' : '',
-            r.pages ? pagesLabel(r.pages) : '',
+            r.times > 1 && !p?.fewNumbers ? r.times + ' פעמים' : '',
+            r.pages && !p?.fewNumbers ? pagesLabel(r.pages) : '',
             ms && r.ms >= 60000 ? timeSaid(r.ms) : '',
           ]
             .filter(Boolean)
@@ -95,6 +95,7 @@ export function shareStory(user: Life, stats: Stats, days: string[], today: stri
     ? active.flatMap((k) => leading(user, stats, k) ?? [])
     : past.flatMap((k) => user.activities.filter((a) => stats.entry(a.id, k).done))
   return {
+    few: !!p?.fewNumbers,
     count: data.count,
     active,
     ms,
@@ -118,21 +119,26 @@ function wordsFor(
   const { count, active, ms, single, long } = story
   const time = ms ? timeSaid(ms) : ''
   const names = on.names ? story.rows.slice(0, single ? 10 : 7) : []
-  const [big, label, lines] = !count
-    ? [time || activeDays(active.length), time ? 'שהקדשתי לעצמי' : '', []]
-    : long
-      ? [
-          active.length === 1 ? 'יום פעיל אחד' : String(active.length),
-          active.length === 1 ? '' : 'ימים פעילים',
-          [completions(count), time && time + ' שהקדשתי לעצמי'],
-        ]
-      : count === 1
-        ? [didTitle(1), '', [time && time + ' שהקדשתי לעצמי']]
-        : [
-            String(count),
-            single ? 'פעילויות שהשלמתי' : 'השלמות',
-            [!single && active.length > 1 ? activeDays(active.length) : '', time && time + ' שהקדשתי לעצמי'],
+  const [big, label, lines] = story.few
+    ? ['מה שהשלמתי', '', []]
+    : !count
+      ? [time || activeDays(active.length), time ? 'שהקדשתי לעצמי' : '', []]
+      : long
+        ? [
+            active.length === 1 ? 'יום פעיל אחד' : String(active.length),
+            active.length === 1 ? '' : 'ימים פעילים',
+            [completions(count), time && time + ' שהקדשתי לעצמי'],
           ]
+        : count === 1
+          ? [didTitle(1), '', [time && time + ' שהקדשתי לעצמי']]
+          : [
+              String(count),
+              single ? 'פעילויות שהשלמתי' : 'השלמות',
+              [
+                !single && active.length > 1 ? activeDays(active.length) : '',
+                time && time + ' שהקדשתי לעצמי',
+              ],
+            ]
   return {
     title,
     span,
@@ -141,10 +147,10 @@ function wordsFor(
     lines: lines.filter(Boolean) as string[],
     rows: names.map((r) => ({ a: r.a, fact: on.facts ? r.fact : '' })),
     more: (n) => 'ועוד ' + (n === 1 ? 'פעילות אחת' : n + ' פעילויות'),
-    hidden: on.names ? story.rows.length - names.length : 0,
+    hidden: on.names && !story.few ? story.rows.length - names.length : 0,
     // Next to a name the same facts are already told.
     facts: on.facts && !on.names ? story.facts : [],
-    star: on.facts ? story.star : '',
+    star: on.facts && !story.few ? story.star : '',
     keep: on.keep ? story.keep : '',
   }
 }

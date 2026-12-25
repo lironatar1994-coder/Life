@@ -25,11 +25,11 @@
   overflow: hidden;
   background: var(--tone-paper);
 }
-.year-stage[data-page='big'],
-.year-stage:has(.year-cover[data-light])[data-page='cover'] {
+.year-stage[data-page="big"],
+.year-stage:has(.year-cover[data-light])[data-page="cover"] {
   --page-ink: #fff;
 }
-.year-stage[data-page='companion'] {
+.year-stage[data-page="companion"] {
   --page-ink: var(--on-tint);
 }
 .year-head {
@@ -41,7 +41,7 @@
   pointer-events: none;
 }
 /* The last page scrolls while its picture is prepared. */
-.year-stage[data-page='summary'] .year-head {
+.year-stage[data-page="summary"] .year-head {
   background: linear-gradient(var(--tone-paper) 58%, transparent);
 }
 .year-steps {
@@ -56,7 +56,7 @@
   overflow: hidden;
 }
 .year-steps i::after {
-  content: '';
+  content: "";
   display: block;
   height: 100%;
   border-radius: inherit;
@@ -108,7 +108,8 @@
   display: flex;
   flex-direction: column;
   min-height: 100%;
-  padding: calc(84px + env(safe-area-inset-top)) 26px calc(34px + env(safe-area-inset-bottom));
+  padding: calc(84px + env(safe-area-inset-top)) 26px
+    calc(34px + env(safe-area-inset-bottom));
 }
 .year-page :is(h2, p, ul, figure, blockquote) {
   margin: 0;
@@ -172,7 +173,11 @@
   background: linear-gradient(
     180deg,
     var(--tone-paper),
-    color-mix(in srgb, var(--day-tone, var(--tone-button)) 17%, var(--tone-paper))
+    color-mix(
+      in srgb,
+      var(--day-tone, var(--tone-button)) 17%,
+      var(--tone-paper)
+    )
   );
 }
 .year-cover[data-light] {
@@ -184,7 +189,7 @@
   --paper: color-mix(in srgb, var(--rock) 62%, var(--near));
 }
 /* Deep space from the top, so the words stand on one color. */
-.glow :is(.year-cover, .share-stage) .hz-scene[data-land='orbit'] {
+.glow :is(.year-cover, .share-stage) .hz-scene[data-land="orbit"] {
   --air: #15214a !important;
 }
 .glow .year-cover .hz-scene::after {
@@ -274,7 +279,11 @@
   background: linear-gradient(
     180deg,
     var(--tone-paper) 30%,
-    color-mix(in srgb, var(--day-tone, var(--tone-button)) 13%, var(--tone-paper))
+    color-mix(
+      in srgb,
+      var(--day-tone, var(--tone-button)) 13%,
+      var(--tone-paper)
+    )
   );
 }
 .year-bars {
@@ -316,7 +325,8 @@
   font-weight: 680;
 }
 .glow .year-bars small:not(#_) {
-  font-size: calc(13.5px * var(--scale, 1));
+  /* Twelve names share one row, so they stop growing before they touch. */
+  font-size: min(calc(13.5px * var(--scale, 1)), 3.6vw, 15px);
   color: var(--tone-sub);
   white-space: nowrap;
 }
@@ -326,7 +336,12 @@
   align-items: center;
   text-align: center;
   background:
-    radial-gradient(120% 62% at 50% 34%, color-mix(in srgb, #fff 19%, transparent), transparent 70%), var(--c);
+    radial-gradient(
+      120% 62% at 50% 34%,
+      color-mix(in srgb, #fff 19%, transparent),
+      transparent 70%
+    ),
+    var(--c);
   color: var(--on-tint);
 }
 .year-bloom {
@@ -429,7 +444,11 @@
 /* The big moments, on the evening color where gold belongs. */
 .year-page > .year-big {
   --night: color-mix(in oklab, var(--tone-on-white) 42%, #0a1330);
-  background: linear-gradient(180deg, color-mix(in oklab, var(--night) 88%, #fff), var(--night) 60%);
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--night) 88%, #fff),
+    var(--night) 60%
+  );
   color: #fff;
 }
 .year-big ul {
@@ -527,7 +546,11 @@
   border-radius: 28px;
 }
 .glow .year-card.plain {
-  background: color-mix(in srgb, var(--day-tone, var(--tone-button)) 17%, var(--tone-paper));
+  background: color-mix(
+    in srgb,
+    var(--day-tone, var(--tone-button)) 17%,
+    var(--tone-paper)
+  );
   min-height: 0;
   padding-top: 24px;
 }
@@ -608,7 +631,7 @@
   .appearance .year-arrow:hover {
     background: #ffffff38;
   }
-  .year-arrow[data-to='next'] {
+  .year-arrow[data-to="next"] {
     order: 2;
   }
   .appearance .year-arrow:disabled {
@@ -701,7 +724,11 @@
   background: linear-gradient(
     to left,
     color-mix(in srgb, var(--gold) 26%, var(--tone-paper)),
-    color-mix(in srgb, var(--day-tone, var(--tone-button)) 14%, var(--tone-paper))
+    color-mix(
+      in srgb,
+      var(--day-tone, var(--tone-button)) 14%,
+      var(--tone-paper)
+    )
   );
   color: var(--tone-title);
 }
@@ -840,14 +867,14 @@
   background: var(--win-panel);
   box-shadow: 0 3px 16px #0b1c3529;
 }
-.share-shapes canvas[data-shape='story'] {
+.share-shapes canvas[data-shape="story"] {
   aspect-ratio: 9/16;
 }
-.appearance .share-shapes button[aria-pressed='true'] {
+.appearance .share-shapes button[aria-pressed="true"] {
   color: var(--tone-title);
   font-weight: 680;
 }
-.share-shapes button[aria-pressed='true'] canvas {
+.share-shapes button[aria-pressed="true"] canvas {
   box-shadow:
     0 0 0 3px var(--tone-paper),
     0 0 0 5.5px var(--tone-button);
@@ -876,7 +903,7 @@
 .share-grounds svg {
   flex: none;
 }
-.appearance .share-grounds :is([aria-pressed='true'], [data-on]) {
+.appearance .share-grounds :is([aria-pressed="true"], [data-on]) {
   background: var(--tone-button);
   color: var(--tone-on);
 }
@@ -912,17 +939,17 @@
   background: color-mix(in srgb, var(--tone-sub) 34%, var(--tone-paper));
 }
 .share-extras i::before {
-  content: '';
+  content: "";
   display: block;
   width: 22px;
   height: 22px;
   border-radius: 50%;
   background: #fff;
 }
-.share-extras [aria-checked='true'] i {
+.share-extras [aria-checked="true"] i {
   background: var(--tone-button);
 }
-.share-extras [aria-checked='true'] i::before {
+.share-extras [aria-checked="true"] i::before {
   transform: translateX(-18px);
   background: var(--tone-on);
 }
@@ -990,7 +1017,7 @@
   padding-inline: 4px;
 }
 .album-switch::before {
-  content: '';
+  content: "";
   position: absolute;
   z-index: -1;
   inset: 2px 0;
@@ -1018,11 +1045,11 @@
 .kc-section .album-switch button svg {
   color: inherit;
 }
-.appearance.kc-shell .kc-section .album-switch button[aria-pressed='true'] {
+.appearance.kc-shell .kc-section .album-switch button[aria-pressed="true"] {
   color: var(--tone-button);
   font-weight: 660;
 }
-.album-switch button[aria-pressed='true'] > span {
+.album-switch button[aria-pressed="true"] > span {
   background: var(--tone-paper);
   box-shadow: 0 1px 5px #12294a1c;
 }
@@ -1076,7 +1103,11 @@
   border-radius: 12px;
 }
 .album svg[data-plain] {
-  background: color-mix(in srgb, var(--day-tone, var(--tone-button)) 17%, var(--tone-paper));
+  background: color-mix(
+    in srgb,
+    var(--day-tone, var(--tone-button)) 17%,
+    var(--tone-paper)
+  );
 }
 .album circle {
   fill: var(--c);
@@ -1111,17 +1142,17 @@
     0 0 0 1.5px var(--tone-paper),
     0 0 0 3.5px var(--gold);
 }
-.album button[aria-pressed='true'][data-active] svg {
+.album button[aria-pressed="true"][data-active] svg {
   box-shadow:
     0 0 0 2px var(--tone-paper),
     0 0 0 4.5px var(--tone-title);
 }
-.glow .album button[aria-pressed='true'][data-full] svg {
+.glow .album button[aria-pressed="true"][data-full] svg {
   box-shadow:
     0 0 0 2.5px var(--gold),
     0 0 0 5px var(--tone-title);
 }
-.album button[aria-pressed='true']:not([data-active], [data-now]) > strong {
+.album button[aria-pressed="true"]:not([data-active], [data-now]) > strong {
   box-shadow: 0 0 0 2px var(--tone-title);
 }
 .glow .album-view + .day-panel {

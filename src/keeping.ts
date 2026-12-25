@@ -37,6 +37,8 @@ export const pending = new Map<string, Pending>()
 
 // The same promise for a single box of text: a sentence for the day, a note in the journal.
 const loose = new Map<string, string>()
+export const looseText = (key: string) => loose.get(key)
+export const clearLoose = (key: string) => loose.delete(key)
 export function useLoose(key: string, saved: string, on = true) {
   const [text, set] = useState(() => (on && loose.get(key)) || saved)
   return {

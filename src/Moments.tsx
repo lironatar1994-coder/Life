@@ -25,10 +25,36 @@ import { ShareButton, SharePanel } from './Share'
 
 type Fact = { key: string; a?: Activity; icon?: LucideIcon; gold?: boolean; main: string; more: string }
 
+// The same week in names and days, for whoever asked for fewer numbers.
+function quietStory(user: Life, stats: Stats, data: ReturnType<typeof weekFacts>, today: string): Fact[] {
+  const { days, bars, peak } = data
+  const rows = data.rows.filter((r) => r.times).sort((a, b) => b.times - a.times)
+  const read = data.rows.filter((r) => r.pages).sort((a, b) => b.pages - a.pages)[0]
+  const book =
+    read &&
+    days
+      .map((d) => stats.entry(read.a.id, d).book)
+      .filter(Boolean)
+      .at(-1)
+  return [
+    ...(days.some((d) => fullDay(user, stats, d, today))
+      ? [{ key: 'full', icon: Star, gold: true, main: 'היה יום מלא', more: 'כל מה שתכננתי' }]
+      : []),
+    ...rows
+      .slice(0, 3)
+      .map(({ a }, i) => ({ key: a.id, a, main: a.name, more: i ? 'גם זה קרה השבוע' : 'הכי הרבה השבוע' })),
+    ...(book ? [{ key: 'pages', a: read.a, icon: BookOpen, main: book, more: 'קראתי השבוע' }] : []),
+    ...(peak > 1 && bars.filter(Boolean).length > 1
+      ? [{ key: 'best', icon: CalendarDays, main: weekdayOf(days[bars.indexOf(peak)]), more: 'היום הכי מלא' }]
+      : []),
+  ]
+}
+
 // What the week was made of, strongest first. Every line is something that happened.
 export function weekStory(user: Life, stats: Stats, data: ReturnType<typeof weekFacts>, today: string) {
   const facts: Fact[] = []
   const { days, bars, peak, prior, count } = data
+  if (user.prefs?.fewNumbers) return quietStory(user, stats, data, today)
   const end = days[days.length - 1]
   const best = days[bars.indexOf(peak)]
   if (data.record)
@@ -108,7 +134,7 @@ export function DayStacks({
   chosen: string
   pick: (day: string) => void
 }) {
-  const { stats, today } = useLife()
+  const { stats, today, user } = useLife()
   const bars = days.map((d) => rows.filter(({ a }) => d <= today && stats.entry(a.id, d).done))
   const size = Math.min(13, 68 / Math.max(1, ...bars.map((b) => b.length)))
   return (
@@ -123,7 +149,7 @@ export function DayStacks({
             aria-label={days[i] && n ? fullDate(days[i]) + ' · ' + completions(n) : label}
             onClick={() => pick(days[i] === chosen ? '' : days[i])}
           >
-            {n > 0 && <b>{n}</b>}
+            {n > 0 && !user.prefs?.fewNumbers && <b>{n}</b>}
             <span>
               {bars[i]?.map(({ a }) => (
                 <i key={a.id} {...tinted(a)} style={{ ...tinted(a).style, height: size }} />
@@ -190,7 +216,11 @@ export function WeekStory({ day, aside, head }: { day: string; aside?: boolean; 
       await saveMoments(
         art.current,
         [
-          count === 1 ? 'השלמתי פעילות אחת' : 'השלמתי ' + count + ' פעילויות',
+          user.prefs?.fewNumbers
+            ? 'מה שהשלמתי'
+            : count === 1
+              ? 'השלמתי פעילות אחת'
+              : 'השלמתי ' + count + ' פעילויות',
           ...facts.slice(0, 5).map((f) => (f.key === 'pages' ? f.main : f.main + ' · ' + f.more)),
         ],
         span,
@@ -228,7 +258,9 @@ export function WeekStory({ day, aside, head }: { day: string; aside?: boolean; 
         {!aside && (
           <div className={'story-hero flow-scene' + (scene ? '' : ' plain')}>
             {scene && <WinScene count={count} rate={data.rate} wide />}
-            {count > 0 ? (
+            {count > 0 && user.prefs?.fewNumbers ? (
+              <strong>מה שהשלמתי</strong>
+            ) : count > 0 ? (
               <strong>
                 <b>{count}</b> {count === 1 ? 'השלמה' : 'השלמות'}
               </strong>
@@ -246,7 +278,7 @@ export function WeekStory({ day, aside, head }: { day: string; aside?: boolean; 
         )}
       </div>
       {!count && <p className="day-quiet">כל סימון השבוע יופיע כאן</p>}
-      {steady && <p className="steady">{steady}</p>}
+      {steady && !user.prefs?.fewNumbers && <p className="steady">{steady}</p>}
       {keeps.length > 0 && (
         <div className="kept">
           <h3>הרגעים ששמרתי</h3>

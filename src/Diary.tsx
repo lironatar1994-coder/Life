@@ -256,18 +256,26 @@ export function Diary() {
                             ?.filter((r) => !!r.note)
                             .map((r) => (
                               <p key={r.key}>
-                                {r.note} · <bdi>{clock(r.ms)}</bdi>
+                                {r.note}
+                                {!user.prefs?.fewNumbers && (
+                                  <>
+                                    {' '}
+                                    · <bdi>{clock(r.ms)}</bdi>
+                                  </>
+                                )}
                               </p>
                             ))}
                         </div>
                         <span>
-                          {ms >= 60000 && !user.prefs?.hideDailyTotal
-                            ? spoken(ms)
-                            : a.tracking === 'count' && reps
-                              ? amountOf(reps, a.unit)
-                              : a.repeatLimit && reps > 1
-                                ? sessionLabel(reps)
-                                : ''}
+                          {user.prefs?.fewNumbers
+                            ? ''
+                            : ms >= 60000 && !user.prefs?.hideDailyTotal
+                              ? spoken(ms)
+                              : a.tracking === 'count' && reps
+                                ? amountOf(reps, a.unit)
+                                : a.repeatLimit && reps > 1
+                                  ? sessionLabel(reps)
+                                  : ''}
                         </span>
                       </button>
                       {placed(key)}

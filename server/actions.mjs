@@ -34,6 +34,7 @@ import {
   resetLook,
   looks,
   activeTimer,
+  available,
   actionList,
   optionValues,
   setSceneMotion,
@@ -87,6 +88,29 @@ export function mutate(data, body, now, operationId) {
         delete entry.at
         delete entry.cue
       }
+}
+// Exactly as it was written in the evening: no plans, reminders, links or measurements.
+function untouchedWish(data, item) {
+  const { id } = item
+  const linked = [data.boards, data.shortcuts, data.rests, data.journey, data.timer, data.others]
+  return (
+    !item.archived &&
+    [
+      'reminder',
+      'reminderDays',
+      'snooze',
+      'timeGoal',
+      'weeklyTargets',
+      'folder',
+      'slot',
+      'pinned',
+      'tap',
+      'hold',
+    ].every((key) => !item[key]) &&
+    data.selected !== id &&
+    data.counterId !== id &&
+    !linked.some((part) => JSON.stringify(part ?? null).includes(JSON.stringify(id)))
+  )
 }
 function perform(data, body, now, operationId) {
   // Stable IDs let later edits reference a task or activity created while disconnected.
@@ -210,12 +234,26 @@ function perform(data, body, now, operationId) {
       check(id === '' || (a && !a.archived))
       const text = body.text === undefined ? '' : value(body.text, 48)
       const former = data.activities.find((x) => x.id === data.focus?.[day])
-      // A one-day activity written for this choice leaves with it, unless something was recorded.
-      if (former?.wish === day && former.id !== id && !Object.values(data.log).some((log) => log[former.id]))
-        data.activities = data.activities.filter((x) => x !== former)
+      // A one-day activity written for this choice leaves with it, but only while nothing at all has
+      // happened to it. Anything recorded, edited, linked or running keeps it.
+      if (former?.wish === day && former.id !== id && former.name !== text) {
+        const last = Object.keys(data.log)
+          .filter((k) => data.log[k][former.id])
+          .sort()
+          .at(-1)
+        if (last) former.once = former.wish = last
+        else if (untouchedWish(data, former)) data.activities = data.activities.filter((x) => x !== former)
+      }
       let chosen = id
       if (text) {
-        const same = data.activities.find((x) => !x.archived && x.name === text)
+        const named = data.activities.filter((x) => !x.archived && x.name === text)
+        // The same small thing again: a wish from an earlier day moves here, with what it has recorded.
+        const again = named.find((x) => x.wish && x.once < day)
+        if (again) {
+          again.once = again.wish = day
+          again.days = [dateOf(day).getDay()]
+        }
+        const same = named.find((x) => available(data, x, day))
         chosen = same?.id ?? randomUUID()
         if (!same)
           data.activities.push({
@@ -311,6 +349,10 @@ function perform(data, body, now, operationId) {
       )
       check(!t || boundary === (data.boundary || 0), 'יש לסיים את המדידה לפני שינוי שעת סיום היום')
       data.boundary = boundary
+      // An evening note after midnight needs a day that is still going.
+      const note = data.options?.evening
+      if (note && note < '12:00' && minutesOf(note) >= boundary) delete data.options.evening
+
       data.checkAfter = checkAfter
       data.countdown = { minutes, breakMinutes, pomodoro }
       return
@@ -1099,8 +1141,11 @@ function perform(data, body, now, operationId) {
         delete a.hold
         delete a.step
       }
-      if (a) Object.assign(a, props)
-      else {
+      if (a) {
+        // Once it is edited it is an activity like any other.
+        delete a.wish
+        Object.assign(a, props)
+      } else {
         const item = { ...props, id: randomUUID(), since: today }
         if (body.copyFrom) {
           const source = data.activities.find((x) => x.id === body.copyFrom)

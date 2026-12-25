@@ -79,7 +79,8 @@ export function DayPanel({
   const { user, stats, today, setDate, open } = useLife()
   const { done, started, ms, count } = dayWins(user, stats, day)
   const wins = [...done, ...started]
-  const time = !user.prefs?.hideDailyTotal && ms >= 60000 ? spoken(ms) : ''
+  const few = user.prefs?.fewNumbers
+  const time = !few && !user.prefs?.hideDailyTotal && ms >= 60000 ? spoken(ms) : ''
   const root = useRef<HTMLElement>(null)
   useBack(() => close?.(), !!close)
   useEffect(() => {
@@ -94,7 +95,9 @@ export function DayPanel({
           <h3>{day === today ? 'היום · ' + weekdayDate(day) : weekdayDate(day)}</h3>
           {(count > 0 || time) && (
             <p>
-              {[count ? completions(count) : '', time].filter(Boolean).join(' · ')}
+              {few
+                ? count > 0 && 'מה שהשלמתי'
+                : [count ? completions(count) : '', time].filter(Boolean).join(' · ')}
               {fullDay(user, stats, day, today) && (
                 <span className="full-day">
                   <Star size={13} fill="currentColor" /> יום מלא

@@ -445,7 +445,7 @@ export function BookCard({
           </span>
           <span>
             <strong className="reading-win">
-              {pages
+              {pages && !user.prefs?.fewNumbers
                 ? (pages === 1 ? 'עמוד אחד' : pages + ' עמודים') + (day === today ? ' היום' : '')
                 : a.name}
             </strong>
@@ -456,7 +456,7 @@ export function BookCard({
                   עמ׳ <bdi dir="ltr">{e.page}</bdi>
                 </>
               )}
-              {!!ms && (
+              {!!ms && !user.prefs?.fewNumbers && (
                 <>
                   {' '}
                   {e.page ? ' · ' : ''}
@@ -471,7 +471,13 @@ export function BookCard({
           ?.filter((r) => r.note)
           .map((r) => (
             <p key={r.key}>
-              {r.note} · <bdi>{clock(r.ms)}</bdi>
+              {r.note}
+              {!user.prefs?.fewNumbers && (
+                <>
+                  {' '}
+                  · <bdi>{clock(r.ms)}</bdi>
+                </>
+              )}
             </p>
           ))}
       </button>

@@ -205,10 +205,8 @@ export function Album({
     <div className="album-view">
       {active > 0 && (
         <p className="album-line">
-          <b>
-            {activeDays(active)} ב{month}
-          </b>
-          {total > 0 && <> · {completions(total)}</>}
+          <b>{user.prefs?.fewNumbers ? 'הימים הפעילים של ' + month : activeDays(active) + ' ב' + month}</b>
+          {total > 0 && !user.prefs?.fewNumbers && <> · {completions(total)}</>}
         </p>
       )}
       {place && <Land place={place} id={id} tone={tones[place][dark || late ? 'night' : 'day']} />}

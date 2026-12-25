@@ -1356,8 +1356,21 @@ async function evening(t) {
   await card.locator('.tomorrow input').fill('להתקשר לסבתא')
   await click('הוספה', card)
   await card.locator('.tomorrow button[aria-pressed=true]').getByText('להתקשר לסבתא').waitFor()
+  // Folding the card, or saying good night too early, never costs a word.
+  await click('משהו אחר', card)
+  await card.locator('.tomorrow input').fill('לקנות פרחים')
+  await page.keyboard.press('Escape')
+  await card.locator('.evening-body').waitFor({ state: 'detached' })
+  await card.getByRole('button', { name: /הערב שלי/ }).click()
+  assert.equal(await card.locator('.tomorrow input').inputValue(), 'לקנות פרחים')
+  await card.getByPlaceholder('משפט אחד מספיק').fill('ערב שקט')
   await click('לילה טוב', card)
   await card.waitFor({ state: 'detached' })
+  const saved = await page.evaluate(async () => (await (await fetch('api/state')).json()).user)
+  assert.ok(Object.values(saved.keeps).includes('ערב שקט'))
+  const chosen = saved.activities.find((x) => x.id === Object.values(saved.focus)[0])
+  assert.equal(chosen.name, 'לקנות פרחים')
+  assert.ok(!saved.activities.some((x) => x.name === 'להתקשר לסבתא'))
   await page.reload()
   await page.locator('.hero .token').first().waitFor()
   assert.equal(await card.count(), 0)
@@ -1375,6 +1388,43 @@ async function evening(t) {
   await page.reload()
   await page.locator('.hero[data-state=full]').waitFor()
   assert.equal(await page.locator('.hero .fin').count(), 0)
+  // With fewer numbers, only dates and page numbers are left on the everyday screens.
+  await page.evaluate(async () => {
+    const { user } = await (await fetch('api/state')).json()
+    await fetch('api/action', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        op: 'pref',
+        key: 'fewNumbers',
+        val: true,
+        screen: 'phone',
+        revision: user.revision,
+        uid: user.uid,
+      }),
+    })
+  })
+  await page.reload()
+  await page.locator('.hero').waitFor()
+  const amounts = /\d+ (השלמות|פעילויות|ימים|דק׳|שעות|כוסות|פעמים|עמודים)|\d ש׳|\d\d:\d\d/
+  const quiet = async (selector) =>
+    assert.doesNotMatch(await page.locator(selector).first().innerText(), amounts, selector)
+  const tab = (name) => click(name, page.locator('.kc-tabs'))
+  await quiet('.hero')
+  await click('מה עשיתי היום')
+  await quiet('.hero-story')
+  await tab('טבלה')
+  await page.locator('.win-period').click()
+  await page.locator('.week-story').waitFor()
+  await quiet('.week-story')
+  await click('חודש', page.locator('.kc-range'))
+  await page.locator('.day-panel').waitFor()
+  await quiet('.day-panel')
+  await click('אלבום')
+  await page.locator('.album-view').waitFor()
+  await quiet('.album-line')
+  await tab('יומן')
+  await quiet('.diary-day')
   console.log('Evening moment, one thing for tomorrow and a landscape finale OK')
 }
 // node tests/ui.mjs            everything, side by side

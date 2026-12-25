@@ -131,3 +131,56 @@ test('a returning moment comes only from a good day and stays the same all day',
     ['לפני שבוע', 'לפני שבועיים', 'לפני חודש', 'לפני חודשיים', 'לפני 3 חודשים', 'לפני שנה'],
   )
 })
+
+test('an activity that began as a small wish is never deleted once anything happened to it', () => {
+  const next = addDays(today, 1)
+  const make = () => {
+    const user = fresh('בדיקה', today)
+    mutate(user, { op: 'focus', day: next, id: '', text: 'ספרדית' }, noon)
+    return { user, wish: user.activities.at(-1) }
+  }
+  const choose = (user) => mutate(user, { op: 'focus', day: next, id: user.activities[0].id }, noon)
+  const has = (user, wish) => user.activities.some((a) => a.id === wish.id)
+  const plain = make()
+  choose(plain.user)
+  assert.equal(has(plain.user, plain.wish), false)
+  const { icon, color, name, id } = make().wish
+  const touches = {
+    edited: (u, w) =>
+      mutate(u, { op: 'activity', id: w.id, name, icon, color, days: [0, 1, 2, 3, 4, 5, 6], monthly: null, tracking: 'check', once: false }, noon), // prettier-ignore
+    archived: (u, w) => (w.archived = today),
+    reminder: (u, w) => (w.reminder = '08:00'),
+    rest: (u, w) => (u.rests = [{ key: 'r', id: w.id, from: today, to: next }]),
+    board: (u, w) => (u.boards = { general: { extra: w.id } }),
+    shortcut: (u, w) => (u.shortcuts = [{ id: w.id, action: 'toggle' }]),
+    timer: (u, w) => (u.timer = { id: w.id, start: noon, parts: {} }),
+    note: (u, w) => saveEntry(u, w.id, today, { note: 'רעיון' }),
+  }
+  for (const [what, touch] of Object.entries(touches)) {
+    const { user, wish } = make()
+    touch(user, wish)
+    choose(user)
+    assert.equal(has(user, wish), true, what)
+  }
+  assert.ok(id)
+})
+
+test('the same small wish again moves to its new day with what it recorded', () => {
+  const user = fresh('בדיקה', addDays(today, -9))
+  const wishFor = (day, at) => mutate(user, { op: 'focus', day, id: '', text: 'להתקשר לסבתא' }, at)
+  const first = addDays(today, -3)
+  wishFor(first, noon - 4 * 86400000)
+  const wish = user.activities.at(-1)
+  mutate(user, { op: 'tick', id: wish.id, day: first, done: true }, noon - 3 * 86400000)
+  const next = addDays(today, 1)
+  wishFor(next, noon)
+  assert.equal(user.activities.filter((a) => a.name === 'להתקשר לסבתא').length, 1)
+  assert.deepEqual([user.focus[next], wish.once, user.log[first][wish.id].done], [wish.id, next, true])
+  // Changing the mind puts it back where it was done, so it does not wait tomorrow without a star.
+  mutate(user, { op: 'focus', day: next, id: user.activities[0].id }, noon)
+  assert.equal(wish.once, first)
+  // A regular activity that is not planned tomorrow gets a one-day place of its own.
+  user.activities[1].days = [(new Date(next + 'T12:00').getDay() + 1) % 7]
+  mutate(user, { op: 'focus', day: next, id: '', text: user.activities[1].name }, noon)
+  assert.equal(user.activities.find((a) => a.id === user.focus[next]).once, next)
+})
