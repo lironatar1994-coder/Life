@@ -1,6 +1,5 @@
 import type { Wallpaper } from './themeColors'
 import { useEffect, useId, useRef, type CSSProperties } from 'react'
-import './sea.css'
 
 // Three identical cycles cover the viewport, including the wrap at either end
 // of the animation. A crest and its highlight move as a single layer.

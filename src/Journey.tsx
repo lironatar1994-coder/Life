@@ -58,7 +58,6 @@ import {
 } from './quests'
 import { ToolPicker } from './Tools'
 import { WeeklyGame } from './WeeklyGame'
-import './Journey.css'
 
 function useScope() {
   const { user, plan } = useLife()

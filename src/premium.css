@@ -1,0 +1,304 @@
+/* The shared design system. Everything older sits in the base layer (base.css), so a rule here decides.
+   One idea holds it together: the page is calm, and vivid color is earned. It belongs to what was done,
+   to the one main action, and to nothing else.
+   Four corners, five text sizes, three weights, two control heights, a 4px rhythm. */
+.glow {
+  --t-meta: calc(13.5px * var(--scale, 1));
+  --t-text: calc(15px * var(--scale, 1));
+  --t-row: calc(17px * var(--scale, 1));
+  --t-head: calc(20px * var(--scale, 1));
+  --t-title: calc(28px * var(--scale, 1));
+  --w-text: 460;
+  --w-strong: 620;
+  --w-title: 760;
+  --round-s: 12px;
+  --round-m: 16px;
+  --round-l: 24px;
+  --tall: 44px;
+  --tall-main: 52px;
+
+  /* Neutral surfaces, never tinted: a card lies on the page, a well is pressed into it. */
+  --card: var(--tone-paper);
+  --well: color-mix(in srgb, var(--tone-title) 5.5%, var(--tone-paper));
+  --well-strong: color-mix(in srgb, var(--tone-title) 9%, var(--tone-paper));
+  --hair: color-mix(in srgb, var(--tone-title) 10%, transparent);
+  --card-edge: 0 0 0 1px color-mix(in srgb, var(--tone-title) 7%, transparent), 0 1px 2px #12294a0a, 0 8px 24px #12294a0d;
+  --field: var(--well);
+  --field-line: transparent;
+
+  /* A key has a lip. Pressing it takes the lip away. */
+  --lip: color-mix(in oklab, var(--tone-button) 74%, #000);
+  --key: var(--tone-paper);
+  --key-lip: color-mix(in srgb, var(--tone-title) 14%, var(--tone-paper));
+  --key-edge: color-mix(in srgb, var(--tone-title) 12%, transparent);
+  --selected: color-mix(in srgb, var(--tone-button) 12%, var(--tone-paper));
+}
+.night .glow {
+  --card: color-mix(in srgb, #fff 4.5%, var(--tone-paper));
+  --well: color-mix(in srgb, #fff 6.5%, var(--tone-paper));
+  --well-strong: color-mix(in srgb, #fff 11%, var(--tone-paper));
+  --hair: #ffffff17;
+  --card-edge: 0 0 0 1px #ffffff0f;
+  --key: color-mix(in srgb, #fff 9%, var(--tone-paper));
+  --key-lip: color-mix(in srgb, #000 38%, var(--tone-paper));
+  --key-edge: #ffffff12;
+  --lip: color-mix(in oklab, var(--tone-button) 66%, #000);
+  --selected: color-mix(in srgb, var(--tone-button) 17%, var(--tone-paper));
+  --quiet-text: #a9b5cc;
+}
+/* Inside a window the page is the sheet, so the same steps start one level up. */
+.night .glow dialog {
+  --sheet: color-mix(in srgb, #fff 5%, var(--tone-paper));
+  --card: color-mix(in srgb, #fff 9%, var(--tone-paper));
+  --well: color-mix(in srgb, #fff 11%, var(--tone-paper));
+  --well-strong: color-mix(in srgb, #fff 16%, var(--tone-paper));
+  --key: color-mix(in srgb, #fff 14%, var(--tone-paper));
+}
+
+/* What was done: a full, bright fill of the activity's own color with dark ink on it, by day and by night. */
+.glow [data-tint] {
+  --c-fill: color-mix(in srgb, var(--tint) 62%, #fff);
+  --c-fill-deep: var(--c-fill);
+  --c-fill-ink: #101a2e;
+  --c-soft: color-mix(in srgb, var(--c) 9%, var(--tone-paper));
+  --c-line: color-mix(in srgb, var(--c) 52%, var(--tone-paper));
+  --c-bright: linear-gradient(215deg, color-mix(in srgb, var(--c-fill) 80%, #fff), var(--c-fill) 46%, var(--c-fill-deep));
+  --c-glow: 0 10px 24px -14px var(--c-fill);
+}
+.night .glow [data-tint] {
+  --c-soft: color-mix(in srgb, var(--c) 13%, var(--tone-paper));
+  --c-glow: 0 0 34px -6px color-mix(in srgb, var(--c-fill) 34%, transparent);
+}
+@supports (color: oklch(from red l c h)) {
+  .glow [data-tint] {
+    --c-fill: oklch(from var(--tint) 0.785 clamp(0.115, c, 0.145) h);
+    --c-fill-deep: oklch(from var(--tint) 0.725 clamp(0.12, c, 0.152) calc(h - 5));
+  }
+}
+
+/* Keys: the main action, the other actions, and quiet text actions -------------------------- */
+.glow :is(.primary, .save, .stopwatch .start, .sense-yes):not(.icon, .soft-button) {
+  min-height: var(--tall-main);
+  padding: 0 22px;
+  border: 0;
+  border-radius: var(--round-m);
+  background: var(--tone-button);
+  color: var(--tone-on);
+  font-size: var(--t-row);
+  font-weight: 680;
+  box-shadow: 0 4px 0 var(--lip);
+  margin-bottom: 4px;
+}
+.glow :is(.secondary, .soft-button) {
+  min-height: var(--tall);
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--round-m);
+  background: var(--key);
+  color: var(--tone-title);
+  font-size: var(--t-text);
+  font-weight: var(--w-strong);
+  box-shadow:
+    0 0 0 1px var(--key-edge),
+    0 3px 0 var(--key-lip);
+}
+.glow .text-btn {
+  min-height: var(--tall);
+  color: var(--tone-button);
+  font-size: var(--t-text);
+  font-weight: var(--w-strong);
+}
+.glow
+  :is(.primary, .save, .secondary, .soft-button, .stopwatch .start, .sense-yes, .kc-add):is(:disabled, [aria-disabled='true']) {
+  opacity: 0.5;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .glow:not(.motion-reduce) :is(.primary, .save, .secondary, .soft-button, .stopwatch .start, .sense-yes, .kc-add) {
+    transition:
+      translate 0.09s,
+      box-shadow 0.09s,
+      background-color 0.15s;
+  }
+}
+.glow :is(.primary, .save, .stopwatch .start, .sense-yes):not(.icon, .soft-button, :disabled):active {
+  translate: 0 3px;
+  box-shadow: 0 1px 0 var(--lip);
+}
+.glow :is(.secondary, .soft-button):not(:disabled):active {
+  translate: 0 2px;
+  box-shadow:
+    0 0 0 1px var(--key-edge),
+    0 1px 0 var(--key-lip);
+}
+@media (hover: hover) {
+  .glow :is(.primary, .save, .stopwatch .start, .kc-add):not(:disabled):hover {
+    background: color-mix(in oklab, var(--tone-button) 92%, #fff);
+  }
+  .glow .text-btn:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+}
+
+/* One of several: a well with a raised key in it. */
+.glow :is(.segments, .look-sizes, .tone-tabs, .look-tabs) {
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  min-height: 0;
+  border: 0;
+  border-radius: var(--round-m);
+  background: var(--well);
+  box-shadow: none;
+}
+.glow :is(.segments, .look-sizes, .tone-tabs, .look-tabs) button {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 40px;
+  padding: 2px 5px;
+  border: 0;
+  border-radius: var(--round-s);
+  background: none;
+  box-shadow: none;
+  color: var(--quiet-text);
+  font-size: var(--t-text);
+  font-weight: 560;
+}
+.glow :is(.segments, .look-sizes, .tone-tabs, .look-tabs) button[aria-pressed='true'] {
+  background: var(--key);
+  color: var(--tone-title);
+  font-weight: 660;
+  box-shadow:
+    0 0 0 1px var(--key-edge),
+    0 2px 0 var(--key-lip);
+}
+.glow :is(.segments, .look-sizes, .tone-tabs, .look-tabs) button[aria-pressed='true'] svg {
+  color: var(--tone-button);
+}
+
+/* Fields */
+.glow :is(dialog, .in-place, .nw-door-sheet, .kc-main)
+  :is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='color']), select, textarea) {
+  min-height: 48px;
+  border: 0;
+  border-radius: var(--round-m);
+  background-color: var(--well);
+  color: var(--tone-title);
+  font-size: max(16px, calc(16px * var(--scale, 1)));
+  box-shadow: inset 0 0 0 1px var(--key-edge);
+}
+.glow :is(dialog, .in-place, .nw-door-sheet, .kc-main)
+  :is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='color']), select, textarea):focus {
+  outline: 2px solid var(--tone-button);
+  outline-offset: 0;
+  box-shadow: none;
+}
+
+/* A search field is one well: its icon and its button lie inside it. */
+.glow .pref-search input:not(#_) {
+  background: none;
+  box-shadow: none;
+}
+
+/* Navigation -------------------------------------------------------------------------------- */
+@media (min-width: 800px) {
+  .glow.kc-shell:not(.kc-nav-top) .kc-nav .kc-add {
+    min-height: var(--tall-main);
+    border-radius: var(--round-m);
+    background: var(--tone-button);
+    color: var(--tone-on);
+    font-size: var(--t-text);
+    font-weight: 680;
+    box-shadow: 0 4px 0 var(--lip);
+  }
+  .glow.kc-shell:not(.kc-nav-top) .kc-nav .kc-add:active {
+    translate: 0 3px;
+    box-shadow: 0 1px 0 var(--lip);
+  }
+  .glow.kc-shell:not(.kc-nav-top) .kc-nav .kc-tabs button {
+    min-height: 46px;
+    border-radius: var(--round-s);
+    font-size: var(--t-text);
+    font-weight: 540;
+    color: var(--quiet-text);
+    background: none;
+  }
+  .glow.kc-shell:not(.kc-nav-top) .kc-nav .kc-tabs button:hover {
+    background: var(--well);
+  }
+  .glow.kc-shell:not(.kc-nav-top) .kc-nav .kc-tabs button[aria-current] {
+    background: var(--selected);
+    color: var(--tone-title);
+    font-weight: 680;
+  }
+  .glow.kc-shell:not(.kc-nav-top) .kc-nav .kc-tabs button[aria-current] svg {
+    color: var(--tone-button);
+  }
+}
+
+/* A page starts with its name, always in the same place and size -------------------------------- */
+.glow .kc-main:not([data-proud]) .kc-title h1 {
+  font-size: var(--t-title);
+  font-weight: var(--w-title);
+  letter-spacing: -0.4px;
+  line-height: 1.2;
+}
+.glow :is(.kc-title, .views-when) .kc-date {
+  font-size: var(--t-text);
+  font-weight: 560;
+}
+@media (min-width: 800px) {
+  .glow {
+    --t-title: calc(32px * var(--scale, 1));
+  }
+}
+
+/* Done, wherever it is shown: the chip, the row and the disc of an activity -------------------- */
+.glow .win-chip {
+  min-height: 38px;
+  padding: 0 8px 0 13px;
+  border-radius: 19px;
+  background: var(--c-fill);
+  color: var(--c-fill-ink);
+  font-size: var(--t-text);
+}
+.glow .win-chip :is(b, small) {
+  color: inherit;
+}
+.glow .win-chip small {
+  font-size: var(--t-meta);
+  font-weight: 560;
+  opacity: 0.82;
+}
+.glow .win-chip .disc:not([data-part]),
+.glow .win-row:has(.win-tick) .disc {
+  background: var(--c-fill-ink);
+  color: var(--c-fill);
+}
+.glow .win-row {
+  padding: 9px 12px;
+  border-radius: var(--round-m);
+  background: var(--c-soft);
+}
+.glow .win-row:has(.win-tick) {
+  background: var(--c-bright);
+  color: var(--c-fill-ink);
+}
+.glow .win-row:has(.win-tick) :is(b, small, em, .win-tick) {
+  color: inherit;
+}
+.glow .win-row b {
+  font-size: var(--t-row);
+}
+.glow .win-row :is(small, em) {
+  font-size: var(--t-meta);
+}
+.glow .in-place {
+  border-radius: var(--round-l);
+  background: var(--card);
+  box-shadow: var(--card-edge);
+}
+.glow .in-place-head h2 {
+  font-size: var(--t-head);
+  font-weight: 720;
+}

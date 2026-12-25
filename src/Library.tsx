@@ -19,7 +19,6 @@ import {
 } from '../model.ts'
 import { safeRecipe } from './quests'
 import { WorldArt, worlds, Medal } from './PlanWorld'
-import './Gallery.css'
 
 function recipe(u: Life, key: BoardKey, today: string): Recipe {
   const world = tableWorld(u, key)
