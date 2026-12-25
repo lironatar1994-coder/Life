@@ -73,8 +73,8 @@
     .panel,
     dialog,
     .layout-btn,
-    .segments button[aria-pressed='true'],
-    input:not([type='checkbox']),
+    .segments button[aria-pressed="true"],
+    input:not([type="checkbox"]),
     textarea,
     select
   ) {
@@ -97,8 +97,7 @@
   ) {
   color: var(--ink);
 }
-.night .segments button[aria-pressed='true'],
-.night .tool-choices button[aria-pressed='true'] {
+.night .segments button[aria-pressed="true"] {
   color: var(--brand);
   border-color: var(--brand);
 }
@@ -119,7 +118,7 @@
 }
 .night
   :is(
-    .segments button[aria-pressed='false'],
+    .segments button[aria-pressed="false"],
     .demo,
     .top nav button:not([aria-current]),
     thead,
@@ -144,32 +143,15 @@
   ) {
   color: var(--brand);
 }
-.night .checkcell:not(.done):not(.off) .box {
-  background: var(--surface);
-  border-color: #566987;
-}
-.night .checkcell:not(.done):not(.off):not(:disabled):hover .box {
-  background: var(--wash);
-  border-color: var(--brand);
-}
-.night .checkcell:disabled .box {
-  opacity: 0.58;
-}
-.night .checkcell.done .box,
-.night .current-day .day-label b,
 .night .primary,
-.night .customize input[type='checkbox']:checked,
-.night .days button[aria-pressed='true'],
-.night .tasks-tool form button,
+.night .customize input[type="checkbox"]:checked,
+.night .days button[aria-pressed="true"],
 .night .month .now strong {
   background: var(--action);
   border-color: var(--action);
   color: white;
 }
-.night .current-day .checkcell:not(.done) .box {
-  border-color: #809af0;
-}
-.night .customize input[type='checkbox']:not(:checked) {
+.night .customize input[type="checkbox"]:not(:checked) {
   background: #4e607e;
 }
 .night .badge {
@@ -181,20 +163,24 @@
     tbody tr:hover,
     .report-row:hover,
     .journal-entry:hover,
-    .rating-days button[aria-pressed='true'],
-    .ratings section button[aria-pressed='true']
+    .rating-days button[aria-pressed="true"],
+    .ratings section button[aria-pressed="true"]
   ) {
   background: var(--wash);
 }
-.night :is(tbody td, tbody th, .tool-choices button, .secondary, .days button, .note-dot) {
+.night
+  :is(
+    tbody td,
+    tbody th,
+    .tool-choices button,
+    .secondary,
+    .days button,
+    .note-dot
+  ) {
   border-color: var(--line);
 }
 .night tfoot th {
   color: var(--muted);
-}
-.night .bars:before {
-  background: linear-gradient(180deg, var(--line) 1px, transparent 1px) 0 0/100% 33.33%;
-  border-color: var(--line);
 }
 .night .avatar {
   background: var(--wash);
@@ -203,21 +189,9 @@
 .night .error {
   color: #ff97ae;
 }
-.night .new-counter {
-  color: #344ea0;
-}
 .night .reminder-banner .icon {
   color: white;
 }
-.night .plot i {
-  background: #475d93;
-}
-.night .focus .plot i {
-  background: var(--brand);
-}
 .night .primary:hover {
   background: #435bd6;
-}
-.night .day-check {
-  color: var(--brand);
 }

@@ -9,8 +9,7 @@ import { completions, dayWins, fullDay, spoken } from './proud'
 export const weekdayDate = (k: string) =>
   dateOf(k).toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long' })
 
-const calm = (user: Life) =>
-  user.prefs?.motion === 'reduce' || matchMedia('(prefers-reduced-motion: reduce)').matches
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
 const nearby = ['entry', 'continueReading', 'history']
 // Any window, opened in the page right where it was asked for. Moving between
@@ -22,7 +21,7 @@ export function Here({ modal, close }: { modal: Modal; close: () => void }) {
   useEffect(() => {
     ref.current?.scrollIntoView({
       block: 'nearest',
-      behavior: calm(ctx.user) ? 'instant' : 'smooth',
+      behavior: calm() ? 'instant' : 'smooth',
     })
   }, [shown])
   const open = (next: Modal | null) =>
@@ -80,12 +79,12 @@ export function DayPanel({
   const { done, started, ms, count } = dayWins(user, stats, day)
   const wins = [...done, ...started]
   const few = user.prefs?.fewNumbers
-  const time = !few && !user.prefs?.hideDailyTotal && ms >= 60000 ? spoken(ms) : ''
+  const time = !few && ms >= 60000 ? spoken(ms) : ''
   const root = useRef<HTMLElement>(null)
   useBack(() => close?.(), !!close)
   useEffect(() => {
     if (!reveal) return
-    root.current?.scrollIntoView({ block: 'nearest', behavior: calm(user) ? 'instant' : 'smooth' })
+    root.current?.scrollIntoView({ block: 'nearest', behavior: calm() ? 'instant' : 'smooth' })
   }, [reveal])
   const written = wins.filter(({ e }) => e.book || e.note)
   return (

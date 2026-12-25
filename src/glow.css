@@ -69,7 +69,10 @@
 .disc[data-part] {
   background:
     radial-gradient(closest-side, var(--tone-paper) 79%, transparent 80%),
-    conic-gradient(var(--c) var(--part), color-mix(in srgb, var(--c) 24%, var(--tone-paper)) 0);
+    conic-gradient(
+      var(--c) var(--part),
+      color-mix(in srgb, var(--c) 24%, var(--tone-paper)) 0
+    );
   color: var(--c);
 }
 .appearance .win-chip {

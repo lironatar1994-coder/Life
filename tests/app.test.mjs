@@ -104,9 +104,11 @@ test('Legacy account retains history, supports count units, and rejects invalid 
   for (const a of u.activities) delete a.tracking
   apply(u, 'start', 0, { id: 'study' })
   apply(u, 'stop', 2)
-  apply(u, 'layout', 3, { tool: 'tasks', summary: true, streak: true, graph: 'progress', hebrew: false })
+  apply(u, 'clock', 3, { key: 'countdown' })
+  apply(u, 'hebrew', 3, { val: true })
+  assert.deepEqual([u.layout.tool, u.layout.hebrew], ['countdown', true])
   assert.equal(u.log[today].study.ms, 2000)
-  assert.throws(() => apply(u, 'layout', 3, { ...u.layout, tool: 'bad' }))
+  assert.throws(() => apply(u, 'clock', 3, { key: 'bad' }))
   apply(u, 'activity', 4, {
     name: 'צעדים',
     icon: 'walk',

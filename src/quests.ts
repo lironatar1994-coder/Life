@@ -187,7 +187,7 @@ export function trailScore(u: Life, t: Trail, today: string) {
   const count = marks.filter(Boolean).length
   return { days, marks, count, total, complete: count === total, ended: days[total - 1] < today }
 }
-export const ranks = [
+const ranks = [
   [100, 'מאסטרים של קצב'],
   [50, 'אלופי ההתמדה'],
   [20, 'מתמידים'],

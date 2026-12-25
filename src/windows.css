@@ -21,11 +21,16 @@
   --field: color-mix(in srgb, #fff 7%, var(--sheet));
   --quiet-text: #a9b5cc;
 }
-.glow dialog:not(:has(.daily-wins, .post-content), .leave-prompt, #_) > .dialog-box {
+.glow
+  dialog:not(:has(.daily-wins, .post-content), .leave-prompt, #_)
+  > .dialog-box {
   background: none;
   padding: 0 var(--sheet-x) calc(20px + env(safe-area-inset-bottom));
 }
-.glow dialog:not(:has(.daily-wins, .post-content), .leave-prompt, #_) > .dialog-box > .dialog-head {
+.glow
+  dialog:not(:has(.daily-wins, .post-content), .leave-prompt, #_)
+  > .dialog-box
+  > .dialog-head {
   position: sticky;
   top: 0;
   z-index: 7;
@@ -50,7 +55,10 @@
   line-height: 1.25;
   letter-spacing: -0.3px;
 }
-.glow dialog:not(:has(.daily-wins, .post-content), #_) .dialog-head button.icon {
+.glow
+  dialog:not(:has(.daily-wins, .post-content), #_)
+  .dialog-head
+  button.icon {
   flex: none;
   width: 44px;
   height: 44px;
@@ -108,8 +116,11 @@
     padding-top: 16px;
     touch-action: none;
   }
-  .glow.mobile-sheets dialog:not(.leave-prompt, #_) > .dialog-box > .dialog-head::before {
-    content: '';
+  .glow.mobile-sheets
+    dialog:not(.leave-prompt, #_)
+    > .dialog-box
+    > .dialog-head::before {
+    content: "";
     position: absolute;
     inset: 7px 0 auto;
     margin: auto;
@@ -190,8 +201,14 @@
 }
 
 /* 2. Controls ------------------------------------------------------------------------------ */
-.glow dialog:not(#_) :is(input:not([type='checkbox'], [type='radio'], [type='range']), select, textarea),
-.nw-door-sheet :is(input:not([type='checkbox']), select) {
+.glow
+  dialog:not(#_)
+  :is(
+    input:not([type="checkbox"], [type="radio"], [type="range"]),
+    select,
+    textarea
+  ),
+.nw-door-sheet :is(input:not([type="checkbox"]), select) {
   min-height: 48px;
   border-radius: var(--round-s, 12px);
   border: 1px solid var(--field-line, #56647c42);
@@ -200,15 +217,15 @@
   font-size: max(16px, calc(16px * var(--scale, 1)));
   font-weight: 460;
 }
-.glow dialog:not(#_) :is(input:not([type='checkbox']), select, textarea):focus,
+.glow dialog:not(#_) :is(input:not([type="checkbox"]), select, textarea):focus,
 .nw-door-sheet :is(input, select):focus {
   outline: 2px solid var(--tone-action);
   outline-offset: 0;
   border-color: transparent;
   box-shadow: none;
 }
-.glow dialog:not(#_) [aria-invalid='true'],
-.nw-door-sheet [aria-invalid='true'] {
+.glow dialog:not(#_) [aria-invalid="true"],
+.nw-door-sheet [aria-invalid="true"] {
   border-color: var(--danger);
 }
 .glow :is(input, textarea)::placeholder {
@@ -237,11 +254,11 @@
   font-weight: 500;
   line-height: 1.3;
 }
-.glow dialog:not(#_) label.tick > input[type='checkbox'] {
+.glow dialog:not(#_) label.tick > input[type="checkbox"] {
   order: 9;
   margin-inline-start: auto;
 }
-.glow dialog:not(#_) .tick > input[type='checkbox'] {
+.glow dialog:not(#_) .tick > input[type="checkbox"] {
   appearance: none;
   flex: none;
   display: block;
@@ -253,8 +270,8 @@
   background: color-mix(in srgb, var(--tone-sub) 58%, var(--sheet));
   position: relative;
 }
-.glow dialog:not(#_) .tick > input[type='checkbox']::before {
-  content: '';
+.glow dialog:not(#_) .tick > input[type="checkbox"]::before {
+  content: "";
   position: absolute;
   inset-block-start: 4px;
   inset-inline-start: 4px;
@@ -265,22 +282,25 @@
   background: #fff;
   box-shadow: 0 1px 3px #0003;
 }
-.glow dialog:not(#_) .tick > input[type='checkbox']::after {
+.glow dialog:not(#_) .tick > input[type="checkbox"]::after {
   content: none;
 }
-.glow dialog:not(#_) .tick > input[type='checkbox']:checked {
+.glow dialog:not(#_) .tick > input[type="checkbox"]:checked {
   background: var(--tone-button);
 }
-.glow dialog:not(#_) .tick > input[type='checkbox']:checked::before {
+.glow dialog:not(#_) .tick > input[type="checkbox"]:checked::before {
   translate: -18px;
   background: var(--tone-on);
 }
-.glow dialog:not(#_) .tick > input[type='checkbox']:disabled {
+.glow dialog:not(#_) .tick > input[type="checkbox"]:disabled {
   opacity: 0.55;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .glow:not(.motion-reduce) dialog .tick > input[type='checkbox']:not(#_),
-  .glow:not(.motion-reduce) dialog .tick > input[type='checkbox']:not(#_)::before {
+  .glow:not(.motion-reduce) dialog .tick > input[type="checkbox"]:not(#_),
+  .glow:not(.motion-reduce)
+    dialog
+    .tick
+    > input[type="checkbox"]:not(#_)::before {
     transition:
       background-color 0.18s,
       translate 0.24s var(--spring);
@@ -321,7 +341,10 @@
 .glow dialog:not(#_) .tone-tabs button::after {
   content: none;
 }
-.glow dialog:not(#_) :is(.segments, .look-sizes, .tone-tabs) button[aria-pressed='true'] {
+.glow
+  dialog:not(#_)
+  :is(.segments, .look-sizes, .tone-tabs)
+  button[aria-pressed="true"] {
   background: #fff;
   color: var(--tone-button);
   font-weight: 660;
@@ -329,7 +352,11 @@
     0 1px 2px #12294a1a,
     0 3px 10px #12294a14;
 }
-.night .glow dialog:not(#_) :is(.segments, .look-sizes, .tone-tabs) button[aria-pressed='true'] {
+.night
+  .glow
+  dialog:not(#_)
+  :is(.segments, .look-sizes, .tone-tabs)
+  button[aria-pressed="true"] {
   background: color-mix(in srgb, var(--tone-action) 24%, var(--sheet));
   color: var(--tone-title);
 }
@@ -390,7 +417,11 @@
   margin: 0;
   padding: 10px 14px;
   border-radius: 12px;
-  background: color-mix(in srgb, var(--danger) 11%, var(--tone-paper, var(--paper, #fff)));
+  background: color-mix(
+    in srgb,
+    var(--danger) 11%,
+    var(--tone-paper, var(--paper, #fff))
+  );
   color: var(--danger);
   font-size: calc(15px * var(--scale, 1));
   font-weight: 560;
@@ -415,7 +446,10 @@
   gap: 8px;
 }
 .glow dialog:not(#_) .nw-save,
-.glow dialog:not(#_) .form > .primary:not([type='button'], :has(~ .primary)):last-of-type {
+.glow
+  dialog:not(#_)
+  .form
+  > .primary:not([type="button"], :has(~ .primary)):last-of-type {
   position: sticky;
   bottom: 0;
   z-index: 4;
@@ -469,7 +503,7 @@
   display: none;
 }
 .glow dialog:not(#_) details > summary::after {
-  content: '';
+  content: "";
   flex: none;
   width: 8px;
   height: 8px;
@@ -565,7 +599,11 @@
   background: color-mix(in srgb, var(--tone-sub) 6%, var(--sheet));
 }
 .appearance .nw-preview[data-done]:not(#_) {
-  background: linear-gradient(to left, var(--c-wash), color-mix(in srgb, var(--c-wash) 45%, var(--sheet)));
+  background: linear-gradient(
+    to left,
+    var(--c-wash),
+    color-mix(in srgb, var(--c-wash) 45%, var(--sheet))
+  );
 }
 .nw-preview > span {
   flex: 1;
@@ -646,7 +684,7 @@
   font-size: max(17px, calc(17px * var(--scale, 1)));
   font-weight: 560;
 }
-.nw-name > button[aria-expanded='true'] > svg {
+.nw-name > button[aria-expanded="true"] > svg {
   rotate: 180deg;
 }
 .nw-icons {
@@ -665,7 +703,7 @@
   border-radius: 13px;
   color: var(--tone-sub);
 }
-.nw-icons button[aria-pressed='true'] {
+.nw-icons button[aria-pressed="true"] {
   background: var(--c);
   color: var(--on-tint);
 }
@@ -689,7 +727,7 @@
   background: var(--c);
   color: var(--on-tint);
 }
-.nw-colors button[aria-pressed='true'] i {
+.nw-colors button[aria-pressed="true"] i {
   box-shadow:
     0 0 0 3px var(--sheet),
     0 0 0 5px var(--c);
@@ -714,7 +752,7 @@
   font-size: calc(16px * var(--scale, 1));
   font-weight: 600;
 }
-.nw-days button[aria-pressed='true'] {
+.nw-days button[aria-pressed="true"] {
   background: var(--c);
   color: var(--on-tint);
 }
@@ -817,7 +855,7 @@
   line-height: 1.2;
   box-shadow: 0 0 0 1px var(--field-line, #56647c42);
 }
-.nw-template[aria-pressed='true'] {
+.nw-template[aria-pressed="true"] {
   color: var(--tone-button, var(--brand));
   box-shadow: 0 0 0 2.5px var(--tone-button, var(--brand));
 }
@@ -853,11 +891,15 @@
   min-height: 44px;
   padding: 4px 13px;
   border-radius: 14px;
-  background: color-mix(in srgb, var(--tone-button, var(--brand)) 8%, var(--tone-paper, #fff));
+  background: color-mix(
+    in srgb,
+    var(--tone-button, var(--brand)) 8%,
+    var(--tone-paper, #fff)
+  );
   font-size: calc(14.5px * var(--scale, 1));
   font-weight: 560;
 }
-.nw-template-lines button[aria-pressed='true'] {
+.nw-template-lines button[aria-pressed="true"] {
   background: var(--tone-button, var(--brand));
   color: var(--tone-on, #fff);
 }
@@ -867,7 +909,7 @@
   padding-inline: 4px;
   color: var(--tone-button, var(--brand));
 }
-.nw-template-lines [aria-expanded='true'] svg {
+.nw-template-lines [aria-expanded="true"] svg {
   rotate: 180deg;
 }
 
@@ -896,7 +938,7 @@
   flex: none;
   overflow: hidden;
 }
-.nw-door[data-kind='signin'] .nw-door-scene {
+.nw-door[data-kind="signin"] .nw-door-scene {
   height: clamp(210px, 34dvh, 330px);
 }
 .nw-door-scene[data-paper] {
@@ -908,7 +950,7 @@
   height: 100%;
 }
 .nw-door-scene::after {
-  content: '';
+  content: "";
   position: absolute;
   inset: 0;
   background: linear-gradient(transparent 62%, var(--tone-paper));
@@ -941,8 +983,10 @@
       color-mix(in srgb, var(--tone-button) 22%, var(--tone-paper)) 13px,
       transparent 14px
     ),
-    linear-gradient(color-mix(in srgb, var(--tone-sub) 20%, var(--tone-paper)) 0 0) calc(100% - 62px) 50% /
-      calc(var(--w) - 40px) 11px no-repeat,
+    linear-gradient(
+        color-mix(in srgb, var(--tone-sub) 20%, var(--tone-paper)) 0 0
+      )
+      calc(100% - 62px) 50% / calc(var(--w) - 40px) 11px no-repeat,
     color-mix(in srgb, var(--tone-button) 5%, var(--tone-paper));
 }
 .nw-door-rows p {
@@ -952,7 +996,8 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .nw-door-rows i {
-    animation: nw-breathe 1.5s calc(var(--i) * 0.11s) ease-in-out infinite alternate;
+    animation: nw-breathe 1.5s calc(var(--i) * 0.11s) ease-in-out infinite
+      alternate;
   }
 }
 @keyframes nw-breathe {
@@ -1044,7 +1089,7 @@
   font-weight: 600;
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--tone-sub) 24%, transparent);
 }
-.appearance .nw-looks:not(#_) > button[aria-pressed='true'] {
+.appearance .nw-looks:not(#_) > button[aria-pressed="true"] {
   box-shadow: 0 0 0 2.5px var(--tone-button);
 }
 .nw-looks > button > span {
@@ -1070,7 +1115,7 @@
   justify-items: center;
   background: var(--tone-wash);
   font:
-    600 22px/1.1 'Frank Ruhl Libre Variable',
+    600 22px/1.1 "Frank Ruhl Libre Variable",
     serif;
 }
 .nw-looks > button > span > b .hz-ink {
@@ -1109,11 +1154,12 @@
   inset: 0;
   height: 100%;
 }
-:is(.nw-welcome-scene, .nw-scene, .nw-map-scene, .nw-door-scene) .hz-scene:not(#_)::after {
+:is(.nw-welcome-scene, .nw-scene, .nw-map-scene, .nw-door-scene)
+  .hz-scene:not(#_)::after {
   background: none;
 }
 .nw-welcome-scene::after {
-  content: '';
+  content: "";
   position: absolute;
   inset: 70% 0 0;
   background: linear-gradient(transparent, var(--sheet));
@@ -1223,44 +1269,6 @@
   display: grid;
   gap: 12px;
 }
-.nw-hub .pref-search:not(#_) {
-  position: static;
-  display: flex;
-  align-items: center;
-  margin: 0;
-  padding: 0 14px;
-  height: 52px;
-  border: 0;
-  border-radius: 16px;
-  background: var(--field);
-  color: var(--tone-sub);
-}
-.nw-hub .pref-search svg:not(#_) {
-  position: static;
-  flex: none;
-  margin: 0;
-  transform: none;
-}
-.glow dialog:not(#_) .nw-hub .pref-search input {
-  padding-inline: 10px;
-  flex: 1;
-  border: 0;
-  background: none;
-  outline: 0;
-}
-.glow dialog:not(#_) .nw-hub .pref-search:focus-within {
-  outline: 2px solid var(--tone-action);
-}
-.nw-hub .pref-search .icon:not(#_) {
-  width: 44px;
-  height: 44px;
-  margin-inline-end: -10px;
-  border-radius: 12px;
-}
-.nw-hub .pref-search .icon[aria-expanded='true'] {
-  color: var(--tone-button);
-  background: color-mix(in srgb, var(--tone-button) 12%, transparent);
-}
 .nw-map {
   display: grid;
   gap: 10px;
@@ -1279,7 +1287,13 @@
   text-align: start;
 }
 /* The artwork sits behind its frame, so every frame is a layer of its own. */
-:is(.nw-map-scene, .nw-scene, .nw-welcome-scene, .nw-door-scene, .nw-looks > button > span) {
+:is(
+  .nw-map-scene,
+  .nw-scene,
+  .nw-welcome-scene,
+  .nw-door-scene,
+  .nw-looks > button > span
+) {
   isolation: isolate;
 }
 .nw-map-scene .hz-scene:not(#_) {
@@ -1364,37 +1378,37 @@
   color: var(--on-tint);
   background: var(--c);
 }
-[data-group='activities'] .nw-group-icon {
+[data-group="activities"] .nw-group-icon {
   --c: #0a8a83;
 }
-[data-group='look'] .nw-group-icon {
+[data-group="look"] .nw-group-icon {
   --c: #7a5bd0;
 }
-[data-group='clock'] .nw-group-icon {
+[data-group="clock"] .nw-group-icon {
   --c: #c26a12;
 }
-[data-group='feel'] .nw-group-icon {
+[data-group="feel"] .nw-group-icon {
   --c: #c4466d;
 }
-[data-group='account'] .nw-group-icon {
+[data-group="account"] .nw-group-icon {
   --c: #2f6fc4;
 }
-.night [data-group='activities'] .nw-group-icon {
+.night [data-group="activities"] .nw-group-icon {
   --c: #5fd0c5;
 }
-.night [data-group='look'] .nw-group-icon {
+.night [data-group="look"] .nw-group-icon {
   --c: #c2adff;
 }
-.night [data-group='clock'] .nw-group-icon {
+.night [data-group="clock"] .nw-group-icon {
   --c: #ffc07a;
 }
-.night [data-group='feel'] .nw-group-icon {
+.night [data-group="feel"] .nw-group-icon {
   --c: #ffa6be;
 }
-.night [data-group='account'] .nw-group-icon {
+.night [data-group="account"] .nw-group-icon {
   --c: #93c3ff;
 }
-.nw-map [aria-expanded='true'] > svg:last-child {
+.nw-map [aria-expanded="true"] > svg:last-child {
   rotate: 180deg;
 }
 .nw-map .area-row > svg:last-child {
@@ -1479,7 +1493,7 @@
   font-weight: 600;
   box-shadow: 0 0 0 1px var(--field-line);
 }
-.glow dialog:not(#_) .nw-sounds button[aria-pressed='true'] {
+.glow dialog:not(#_) .nw-sounds button[aria-pressed="true"] {
   box-shadow: 0 0 0 2.5px var(--tone-button);
 }
 .nw-sounds span {
@@ -1493,36 +1507,36 @@
   display: block;
   background: var(--tone-action);
 }
-.nw-sounds [data-sound='drops'] i {
+.nw-sounds [data-sound="drops"] i {
   width: 13px;
   height: 13px;
   border-radius: 0 50% 50%;
   rotate: 45deg;
 }
-.nw-sounds [data-sound='drops'] i:nth-child(2) {
+.nw-sounds [data-sound="drops"] i:nth-child(2) {
   translate: 0 -12px;
 }
-.nw-sounds [data-sound='drops'] i:nth-child(3) {
+.nw-sounds [data-sound="drops"] i:nth-child(3) {
   translate: 0 -4px;
 }
-.nw-sounds [data-sound='bells'] i {
+.nw-sounds [data-sound="bells"] i {
   width: 15px;
   height: 17px;
   border-radius: 50% 50% 4px 4px;
 }
-.nw-sounds [data-sound='bells'] i:nth-child(2) {
+.nw-sounds [data-sound="bells"] i:nth-child(2) {
   width: 19px;
   height: 26px;
 }
-.nw-sounds [data-sound='wood'] i {
+.nw-sounds [data-sound="wood"] i {
   width: 11px;
   height: 18px;
   border-radius: 4px;
 }
-.nw-sounds [data-sound='wood'] i:nth-child(2) {
+.nw-sounds [data-sound="wood"] i:nth-child(2) {
   height: 26px;
 }
-.nw-sounds [data-sound='wood'] i:nth-child(3) {
+.nw-sounds [data-sound="wood"] i:nth-child(3) {
   height: 34px;
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -1542,13 +1556,6 @@
   display: flex;
   align-items: center;
   gap: 7px;
-}
-.nw-earlier small {
-  display: block;
-  margin-bottom: 4px;
-}
-.glow dialog:not(#_) .kc-fast {
-  padding: 0 14px;
 }
 
 /* 7. Lists inside windows, yesterday, and the small finish --------------------------------- */
@@ -1620,7 +1627,11 @@
   width: 60px;
   height: 60px;
   border-radius: 50%;
-  background: color-mix(in srgb, var(--tone-button, var(--brand)) 10%, var(--paper));
+  background: color-mix(
+    in srgb,
+    var(--tone-button, var(--brand)) 10%,
+    var(--paper)
+  );
   color: var(--tone-button, var(--brand));
 }
 .nw-calm b {
@@ -1650,9 +1661,12 @@
 }
 .glow .demo-task i.water:not(#_, .marked) {
   border: 0;
-  background: conic-gradient(var(--c) 62.5%, color-mix(in srgb, var(--c) 22%, var(--sheet)) 0);
+  background: conic-gradient(
+    var(--c) 62.5%,
+    color-mix(in srgb, var(--c) 22%, var(--sheet)) 0
+  );
 }
-.glow .demo-task[aria-pressed='true']:not(#_) {
+.glow .demo-task[aria-pressed="true"]:not(#_) {
   color: var(--tone-title);
   font-weight: 600;
 }
@@ -1672,7 +1686,10 @@
   background: color-mix(in srgb, var(--c) 15%, var(--sheet));
   color: var(--c);
 }
-.glow .demo-page:has(.hz-scene[data-night]) .demo-heading :is(strong, span:not(.demo-initial)):not(#_) {
+.glow
+  .demo-page:has(.hz-scene[data-night])
+  .demo-heading
+  :is(strong, span:not(.demo-initial)):not(#_) {
   color: #fff;
   text-shadow: 0 1px 4px #081c38;
 }
@@ -1710,21 +1727,6 @@
   text-align: center;
 }
 /* The optional progress ring around today, also on the colored day of the current table. */
-.kc-week-label .ring-day:not(#_) {
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  margin-inline: auto;
-  color: var(--tone-on);
-}
-.kc-week-label .ring-day:not(#_)::after {
-  inset: -3px;
-  background: conic-gradient(
-    var(--tone-on) var(--done),
-    color-mix(in srgb, var(--tone-on) 30%, transparent) 0
-  );
-}
 /* Paper has no landscape: a written mark instead of an empty frame. */
 .nw-welcome-scene[data-paper] {
   height: 116px;
@@ -1732,7 +1734,7 @@
 .nw-welcome-scene > b {
   position: relative;
   font:
-    600 46px/1.15 'Frank Ruhl Libre Variable',
+    600 46px/1.15 "Frank Ruhl Libre Variable",
     serif;
 }
 .nw-welcome-scene > b .hz-ink:not(#_) {

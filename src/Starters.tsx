@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ChevronLeft, Lightbulb, Plus } from 'lucide-react'
-import { allDays, glowOn, type Activity } from '../model.ts'
+import { allDays, type Activity } from '../model.ts'
 import { pictures, tinted, useLife } from './common'
-import { PlanLink } from './Plans'
 
 type Starter = [string, Activity['icon'], Activity['color'], Activity['tracking'], number?, string?]
 const starters: Starter[] = [
@@ -21,21 +20,7 @@ export function FirstStart({ empty }: { empty: boolean }) {
   useEffect(() => {
     if (empty) begin(true)
   }, [empty])
-  if (!glowOn(user.prefs))
-    return empty ? (
-      <div className="empty empty-start">
-        <p>אחרי מה נעקוב היום?</p>
-        <PlanLink />
-        <button className="primary" onClick={() => open({ kind: 'activity' })}>
-          הוספת פעילות ראשונה
-        </button>
-        {!!user.activities.length && (
-          <button className="text-btn" onClick={() => open({ kind: 'manage' })}>
-            החזרה מהארכיון
-          </button>
-        )}
-      </div>
-    ) : null
+
   const untouched = !Object.values(user.log).some((day) => Object.values(day).some((e) => e.done))
   if (!empty && (!untouched || period !== 'day')) return null
   const quiet = !empty && (

@@ -6,13 +6,12 @@ import {
   Droplets,
   Palette,
   RotateCcw,
-  Smartphone,
   TreePine,
   Vibrate,
   VolumeX,
   X,
 } from 'lucide-react'
-import { horizonOn, looks, optionValues } from '../model.ts'
+import { looks, optionValues } from '../model.ts'
 import { useLife } from './common'
 import { ModePicker, useTheme } from './Appearance'
 import { useDropdown } from './Dropdown'
@@ -51,7 +50,7 @@ export function TextOptions() {
         {optionValues.font.map((size, i) => (
           <button
             key={size}
-            data-size={p?.plainChoices ? undefined : size}
+            data-size={size}
             disabled={busy}
             aria-pressed={(p?.font ?? 'normal') === size}
             onClick={() => act({ op: 'pref', key: 'font', val: size })}
@@ -60,54 +59,51 @@ export function TextOptions() {
           </button>
         ))}
       </div>
-      {horizonOn(p) && (
-        <>
-          <div className="look-sizes look-heading" role="group" aria-label={displayLabels.headline}>
-            {optionValues.headline.map((key, i) => (
-              <button
-                key={key}
-                disabled={busy}
-                aria-pressed={editing ? key === 'custom' : active === key}
-                onClick={() => {
-                  edit(key === 'custom')
-                  if (key !== 'custom') void act({ op: 'headline', key })
-                }}
-              >
-                {displayOptions.headline[i]}
-              </button>
-            ))}
-          </div>
-          {editing && (
-            <form
-              className="custom-headline"
-              onSubmit={async (e) => {
-                e.preventDefault()
-                if (custom.trim())
-                  await act({ op: 'headline', key: 'custom', text: custom.trim() }, 'הכותרת נשמרה')
+
+      <>
+        <div className="look-sizes look-heading" role="group" aria-label={displayLabels.headline}>
+          {optionValues.headline.map((key, i) => (
+            <button
+              key={key}
+              disabled={busy}
+              aria-pressed={editing ? key === 'custom' : active === key}
+              onClick={() => {
+                edit(key === 'custom')
+                if (key !== 'custom') void act({ op: 'headline', key })
               }}
             >
-              <input
-                aria-label="הכותרת שלי"
-                dir="auto"
-                placeholder="למשל, בקצב שלי"
-                maxLength={32}
-                value={custom}
-                onChange={(e) => change(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key !== 'Escape') e.stopPropagation()
-                }}
-              />
-              <button
-                disabled={
-                  busy || !custom.trim() || (active === 'custom' && custom.trim() === p?.headlineText)
-                }
-              >
-                שמירה
-              </button>
-            </form>
-          )}
-        </>
-      )}
+              {displayOptions.headline[i]}
+            </button>
+          ))}
+        </div>
+        {editing && (
+          <form
+            className="custom-headline"
+            onSubmit={async (e) => {
+              e.preventDefault()
+              if (custom.trim())
+                await act({ op: 'headline', key: 'custom', text: custom.trim() }, 'הכותרת נשמרה')
+            }}
+          >
+            <input
+              aria-label="הכותרת שלי"
+              dir="auto"
+              placeholder="למשל, בקצב שלי"
+              maxLength={32}
+              value={custom}
+              onChange={(e) => change(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key !== 'Escape') e.stopPropagation()
+              }}
+            />
+            <button
+              disabled={busy || !custom.trim() || (active === 'custom' && custom.trim() === p?.headlineText)}
+            >
+              שמירה
+            </button>
+          </form>
+        )}
+      </>
     </div>
   )
 }
@@ -115,7 +111,7 @@ export function TextOptions() {
 function Presets() {
   const { preview, controls, id } = useLookPreview()
   const { act, busy } = useLife()
-  const { palette, wallpaper, lighting, dark, wallBottom, saving } = useTheme()
+  const { palette, wallpaper, lighting, dark, saving } = useTheme()
   return (
     <>
       <div className="look-scenes" data-preview={!!preview}>
@@ -123,7 +119,7 @@ function Presets() {
           const match =
             look.palette === palette &&
             look.wallpaper === wallpaper &&
-            (wallpaper === 'none' || (!wallBottom && look.lighting === lighting))
+            (wallpaper === 'none' || look.lighting === lighting)
           return (
             <button
               key={key}
@@ -188,7 +184,7 @@ function QuickColors() {
 }
 
 // Hear it, choose it, done. Nothing opens and nothing plays before the first tap.
-export function SoundOptions() {
+function SoundOptions() {
   const { user, act, busy } = useLife()
   const p = user.prefs
   const on = !!p?.tones
@@ -325,17 +321,6 @@ export function Personalize() {
               </>
             ) : (
               <>
-                <button
-                  aria-label="תצוגה בנייד"
-                  className="look-visual"
-                  onClick={() => {
-                    menu.close()
-                    open({ kind: 'visual' })
-                  }}
-                >
-                  <Smartphone size={16} />
-                  <span>תצוגה בנייד</span>
-                </button>
                 <button
                   onClick={() => {
                     menu.close()

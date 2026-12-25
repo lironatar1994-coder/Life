@@ -2,7 +2,7 @@ import { addDays, dateOf, hasNote, type Life, type Stats } from '../model.ts'
 
 // One good moment comes back on a quiet day. Only from days with something done, never from a day
 // that was marked as hard, and the same one all day long.
-export type Memory = { key: string; day: string; text: string; id?: string }
+type Memory = { key: string; day: string; text: string; id?: string }
 export function pickMemory(user: Life, stats: Stats, today: string, hidden: string[]): Memory | undefined {
   const good = (day: string) => {
     const mood = user.ratings?.[day]?.mood

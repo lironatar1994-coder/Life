@@ -1,9 +1,8 @@
-import { ArrowDownRight, ArrowUpRight, ChevronDown, Minus, Smile, Target, Zap } from 'lucide-react'
+import { ArrowDownRight, ArrowUpRight, ChevronDown, Minus, Smile, Zap } from 'lucide-react'
 import {
   addDays,
   available,
   clock,
-  glowOn,
   range,
   shortDays,
   sum,
@@ -42,7 +41,7 @@ export function Review({ day }: { day: string }) {
   const end = dates.at(-1)!
   const review = weeklyReview(user, end, stats)
   const data = achievements(user, stats, dates)
-  const showTime = !user.prefs?.hideDailyTotal
+
   const ratings = user.features?.mood ? dates.flatMap((k) => user.ratings?.[k] ?? []) : []
   const delta = review.ms - review.previousMs
   const before = achievements(
@@ -68,7 +67,7 @@ export function Review({ day }: { day: string }) {
   const metrics = (
     <div className="review-metrics">
       <div>
-        <small>{glowOn(user.prefs) ? 'השלמות מהתכנון' : 'עמידה ביעדים'}</small>
+        <small>{'השלמות מהתכנון'}</small>
         <b dir="ltr">{rate(review.credit, review.expected)}</b>
         <span>
           {review.credit} מתוך {review.expected}
@@ -97,163 +96,106 @@ export function Review({ day }: { day: string }) {
     </div>
   )
   const against = review.hasPrior && <small>בהשוואה לאותם ימים בשבוע שעבר, לפי מה שתועד עד עכשיו.</small>
-  if (glowOn(user.prefs)) {
-    const better = [
-      more > 0 && before > 0 ? (more === 1 ? 'השלמה אחת יותר' : more + ' השלמות יותר') : '',
-      showTime && review.previousMs > 0 && delta >= 300000 ? spoken(delta) + ' יותר' : '',
-    ].filter(Boolean)
-    const ahead = end === today && end < week[6]
-    const onWay = ahead ? review.gaps.filter((row) => row.done > 0).slice(0, 2) : []
-    const fit = looseFit(user, end)
-    // Opened inside the story of the week, these are already on screen.
-    const keeps = inWeek ? [] : dates.filter((k) => user.keeps?.[k])
-    return (
-      <Dialog title="סיכום שבועי" close={() => open(null)}>
-        <div className="week-review">
-          <div className="review-hero">
-            <strong>{data.count ? completions(data.count) : 'שבוע שקט'}</strong>
-            <p>
-              {[
-                rangeText(dates[0], end, today),
-                active > 0 && dates.length > 1 ? inDays(active) : '',
-                showTime && review.ms >= 60000 ? spoken(review.ms) : '',
-              ]
-                .filter(Boolean)
-                .join(' · ')}
-            </p>
-            {better.length > 0 && (
-              <p className="better">
-                <ArrowUpRight size={17} /> {joined(better)} מבשבוע שעבר
-              </p>
-            )}
-          </div>
-          {review.wins.length > 0 && (
-            <section>
-              <h3>מה הלך טוב</h3>
-              {review.wins.map((row) => (
-                <div className="review-row" key={row.a.id} {...tinted(row.a)}>
-                  <Badge item={row.a} />
-                  <span>
-                    <b>{row.a.name}</b>
-                    <small>
-                      {row.done >= row.expected
-                        ? row.done > 2
-                          ? 'כל ' + row.done + ' הימים'
-                          : daysLabel(row.done)
-                        : daysLabel(row.done) + ', יותר מבשבוע שעבר'}
-                    </small>
-                  </span>
-                  <span className="week-dots" aria-hidden="true">
-                    {week.map((k, i) => (
-                      <i key={k} data-done={(k <= today && stats.entry(row.a.id, k).done) || undefined}>
-                        {shortDays[i].replace('׳', '')}
-                      </i>
-                    ))}
-                  </span>
-                </div>
-              ))}
-            </section>
-          )}
-          {keeps.length > 0 && (
-            <section>
-              <h3>הרגעים ששמרתי</h3>
-              {keeps.map((k) => (
-                <Keep key={k} text={user.keeps?.[k]} />
-              ))}
-            </section>
-          )}
-          {onWay.length > 0 && (
-            <section>
-              <h3>עוד בדרך</h3>
-              {onWay.map((row) => (
-                <div className="review-row" key={row.a.id} {...tinted(row.a)}>
-                  <Badge item={row.a} />
-                  <span>
-                    <b>{row.a.name}</b>
-                    <small>{daysLabel(row.done)} עד עכשיו</small>
-                  </span>
-                </div>
-              ))}
-            </section>
-          )}
-          {fit && (
-            <section className="review-fit">
-              <h3>להתאים לשבוע הבא?</h3>
-              <p>
-                הפעילות ״{fit.a.name}״ תוכננה ל־{Math.round(fit.planned / 2)} ימים בשבוע, ובשבועיים האחרונים
-                סומנה {amountOf(fit.done)}.
-              </p>
-              <button className="soft-button" onClick={() => open({ kind: 'activity', id: fit.a.id })}>
-                התאמת הימים
-              </button>
-            </section>
-          )}
-          {mood}
-          {(review.expected > 0 || measured) && (
-            <details>
-              <summary>
-                כל המספרים <ChevronDown size={16} />
-              </summary>
-              {metrics}
-              {against}
-            </details>
-          )}
-        </div>
-      </Dialog>
-    )
-  }
+  const better = [
+    more > 0 && before > 0 ? (more === 1 ? 'השלמה אחת יותר' : more + ' השלמות יותר') : '',
+    review.previousMs > 0 && delta >= 300000 ? spoken(delta) + ' יותר' : '',
+  ].filter(Boolean)
+  const ahead = end === today && end < week[6]
+  const onWay = ahead ? review.gaps.filter((row) => row.done > 0).slice(0, 2) : []
+  const fit = looseFit(user, end)
+  // Opened inside the story of the week, these are already on screen.
+  const keeps = inWeek ? [] : dates.filter((k) => user.keeps?.[k])
   return (
     <Dialog title="סיכום שבועי" close={() => open(null)}>
-      <div className="review">
-        <p>{rangeText(dates[0], end, today)}</p>
-        {metrics}
-        {against}
-        {!review.expected && !review.ms && <p>עדיין אין פעילויות לסיכום בשבוע הזה.</p>}
+      <div className="week-review">
+        <div className="review-hero">
+          <strong>{data.count ? completions(data.count) : 'שבוע שקט'}</strong>
+          <p>
+            {[
+              rangeText(dates[0], end, today),
+              active > 0 && dates.length > 1 ? inDays(active) : '',
+              review.ms >= 60000 ? spoken(review.ms) : '',
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          </p>
+          {better.length > 0 && (
+            <p className="better">
+              <ArrowUpRight size={17} /> {joined(better)} מבשבוע שעבר
+            </p>
+          )}
+        </div>
         {review.wins.length > 0 && (
           <section>
-            <h3>
-              <ArrowUpRight />
-              התקדמות
-            </h3>
+            <h3>מה הלך טוב</h3>
             {review.wins.map((row) => (
-              <div key={row.a.id}>
+              <div className="review-row" key={row.a.id} {...tinted(row.a)}>
                 <Badge item={row.a} />
                 <span>
-                  {row.a.name}
+                  <b>{row.a.name}</b>
                   <small>
-                    {row.diff > 0
-                      ? 'עלייה מ־' +
-                        rate(row.prev.credit, row.prev.expected) +
-                        ' ל־' +
-                        rate(row.credit, row.expected)
-                      : 'כל היעדים שתוכננו עד עכשיו הושלמו'}
+                    {row.done >= row.expected
+                      ? row.done > 2
+                        ? 'כל ' + row.done + ' הימים'
+                        : daysLabel(row.done)
+                      : daysLabel(row.done) + ', יותר מבשבוע שעבר'}
                   </small>
+                </span>
+                <span className="week-dots" aria-hidden="true">
+                  {week.map((k, i) => (
+                    <i key={k} data-done={(k <= today && stats.entry(row.a.id, k).done) || undefined}>
+                      {shortDays[i].replace('׳', '')}
+                    </i>
+                  ))}
                 </span>
               </div>
             ))}
           </section>
         )}
-        {review.gaps.length > 0 && (
+        {keeps.length > 0 && (
           <section>
-            <h3>
-              <Target />
-              מה נשאר להשלים?
-            </h3>
-            {review.gaps.map((row) => (
-              <div key={row.a.id}>
+            <h3>הרגעים ששמרתי</h3>
+            {keeps.map((k) => (
+              <Keep key={k} text={user.keeps?.[k]} />
+            ))}
+          </section>
+        )}
+        {onWay.length > 0 && (
+          <section>
+            <h3>עוד בדרך</h3>
+            {onWay.map((row) => (
+              <div className="review-row" key={row.a.id} {...tinted(row.a)}>
                 <Badge item={row.a} />
                 <span>
-                  {row.a.name}
-                  <small>
-                    {row.done} מתוך {row.expected} {row.target ? 'ימי יעד השבוע' : 'ימים מתוכננים עד כה'}
-                    {row.diff < 0 ? ' · ירידה מ־' + rate(row.prev.credit, row.prev.expected) : ''}
-                  </small>
+                  <b>{row.a.name}</b>
+                  <small>{daysLabel(row.done)} עד עכשיו</small>
                 </span>
               </div>
             ))}
+          </section>
+        )}
+        {fit && (
+          <section className="review-fit">
+            <h3>להתאים לשבוע הבא?</h3>
+            <p>
+              הפעילות ״{fit.a.name}״ תוכננה ל־{Math.round(fit.planned / 2)} ימים בשבוע, ובשבועיים האחרונים
+              סומנה {amountOf(fit.done)}.
+            </p>
+            <button className="soft-button" onClick={() => open({ kind: 'activity', id: fit.a.id })}>
+              התאמת הימים
+            </button>
           </section>
         )}
         {mood}
+        {(review.expected > 0 || measured) && (
+          <details>
+            <summary>
+              כל המספרים <ChevronDown size={16} />
+            </summary>
+            {metrics}
+            {against}
+          </details>
+        )}
       </div>
     </Dialog>
   )

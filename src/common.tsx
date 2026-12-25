@@ -41,7 +41,6 @@ import {
 } from 'lucide-react'
 import {
   dateOf,
-  glowOn,
   clock,
   range,
   shift,
@@ -98,9 +97,6 @@ export type View = 'track' | 'stats' | 'journal'
 export type Plan = import('../model.ts').BoardKey
 export type Difficulty = import('../model.ts').Difficulty
 export type Modal =
-  | { kind: 'visual'; tab?: 'layout' | 'touch' | 'wins' }
-  | { kind: 'feedbackPreview' }
-  | { kind: 'momentOptions' }
   | { kind: 'continueReading'; id: string; day: string }
   | { kind: 'wins'; day: string }
   | { kind: 'moments'; day: string }
@@ -109,33 +105,27 @@ export type Modal =
   | { kind: 'book'; source?: Plan | 'current'; suggested?: import('../model.ts').Recipe }
   | { kind: 'shareBook'; key: Plan }
   | { kind: 'plans' }
-  | { kind: 'fullWatch' | 'interface' }
-  | { kind: 'studio' | 'styles' | 'welcome' | 'watchInfo' }
-  | { kind: 'category'; id: import('./SettingsHub').SectionId }
+  | { kind: 'fullWatch' }
+  | { kind: 'welcome' | 'watchInfo' }
   | {
       kind: 'instant'
+      action: 'note' | 'check' | 'play' | 'amount'
       memo?: string
-      action?: import('../model.ts').AddAction | 'menu'
       id?: string
       day?: string
     }
   | { kind: 'yesterday' | 'inbox' }
-  | { kind: 'runs'; id: string; day: string }
-  | { kind: 'advanced' }
   | { kind: 'review'; day: string }
   | { kind: 'mood'; day: string }
   | { kind: 'editNote'; id: string; day: string }
   | { kind: 'entry'; id: string; day: string }
-  | { kind: 'activity'; id?: string; copyFrom?: string; tracking?: Tracking }
-  | { kind: 'taps' | 'finishTimer' }
-  | { kind: 'taskEdit'; id: string }
+  | { kind: 'activity'; id?: string; tracking?: Tracking }
+  | { kind: 'finishTimer' }
   | { kind: 'themes'; walls?: boolean; text?: boolean }
-  | { kind: 'appearance' | 'home' | 'feedback' | 'tablePrefs' | 'mobile' }
-  | { kind: 'device' | 'daily' | 'rest' | 'timeSettings' | 'timeGoals' }
-  | { kind: 'extras' | 'order' | 'weekly' | 'reminders' }
-  | { kind: 'layout' }
+  | { kind: 'device' | 'rest' | 'timeSettings' | 'timeGoals' }
+  | { kind: 'order' | 'weekly' | 'reminders' }
   | { kind: 'history'; id: string }
-  | { kind: 'settings'; search?: string; section?: number }
+  | { kind: 'settings'; group?: import('./SettingsMap').GroupId }
   | { kind: 'manage' | 'password' | 'profile' }
   | { kind: 'discard' }
   | { kind: 'switch'; id: string; countdown?: boolean }
@@ -162,7 +152,6 @@ type Session = {
   act: Request
   play: (id: string, countdown?: boolean) => void
   go: (v: View, p?: Period, day?: string) => void
-  rollingReport?: boolean
   anchor: string
   period: Period
   setDate: (k: string, p?: Period) => void
@@ -247,12 +236,10 @@ export function caption(key: string, p: Period) {
   )
 }
 const periods = { day: 'יומי', week: 'שבועי', month: 'חודשי' }
-export function PeriodBar({
-  rollingStart,
-  roll,
-}: { rollingStart?: string; roll?: (on: boolean) => void } = {}) {
-  const { anchor, period, today, setDate, user } = useLife()
-  const current = range(anchor, period).includes(today)
+export function PeriodBar() {
+  const { anchor, period, today, setDate } = useLife()
+  const days = range(anchor, period)
+  const current = days.includes(today)
   return (
     <div className="periodbar">
       <div className="dates">
@@ -263,21 +250,11 @@ export function PeriodBar({
         >
           <ChevronRight />
         </button>
-        <h2>
-          {rollingStart
-            ? shortDate(rollingStart) + ' – ' + shortDate(anchor > today ? today : anchor)
-            : period === 'week' && glowOn(user.prefs)
-              ? rangeText(range(anchor, 'week')[0], range(anchor, 'week')[6], today)
-              : caption(anchor, period)}
-        </h2>
+        <h2>{period === 'week' ? rangeText(days[0], days[6], today) : caption(anchor, period)}</h2>
         <button
           className="icon next"
           aria-label="לתקופה הבאה"
-          disabled={!!rollingStart && anchor >= today}
-          onClick={() => {
-            const next = shift(anchor, period, 1)
-            setDate(rollingStart && next > today ? today : next)
-          }}
+          onClick={() => setDate(shift(anchor, period, 1))}
         >
           <ChevronLeft />
         </button>
@@ -288,20 +265,11 @@ export function PeriodBar({
         )}
       </div>
       <div className="segments" role="group" aria-label="טווח זמן">
-        {(['day', 'rolling', 'week', 'month'] as const).map((p) =>
-          p === 'rolling' && !roll ? null : (
-            <button
-              aria-pressed={rollingStart ? p === 'rolling' : p === period}
-              key={p}
-              onClick={() => {
-                roll?.(p === 'rolling')
-                setDate(current ? today : anchor, p === 'rolling' ? 'week' : p)
-              }}
-            >
-              {p === 'rolling' ? '7 ימים' : periods[p]}
-            </button>
-          ),
-        )}
+        {(['day', 'week', 'month'] as const).map((p) => (
+          <button key={p} aria-pressed={p === period} onClick={() => setDate(current ? today : anchor, p)}>
+            {periods[p]}
+          </button>
+        ))}
       </div>
     </div>
   )
@@ -487,13 +455,13 @@ export function Dialog(props: DialogProps) {
   return useContext(InPlace) ? <PlacePanel {...props} /> : <Window {...props} />
 }
 function PlacePanel({ actions, title, close: shut, children, changed = false, ownErrors }: DialogProps) {
-  const { formError, user } = useLife()
+  const { formError } = useLife()
   const fold = useContext(FoldBack)
   // Closing always folds the row that called it, also for a window that has a parent window.
   const close = fold ?? shut
   const id = useId()
   const ref = useRef<HTMLElement>(null)
-  const { mark, leave, prompt, submitted } = useGuard(ref, changed, user.prefs?.guardEdits !== false)
+  const { mark, leave, prompt, submitted } = useGuard(ref, changed, true)
   const follow = (go: () => void) => leave(go, true)
   const layers = useContext(Layers)
   const back = useRef(() => {})
@@ -549,19 +517,18 @@ function PlacePanel({ actions, title, close: shut, children, changed = false, ow
   )
 }
 function Window({ actions, title, close, children, changed = false, ownErrors }: DialogProps) {
-  const { formError, user, goBack, inSettings } = useLife()
-  const p = user.prefs
+  const { formError, goBack, inSettings } = useLife()
+
   const ref = useRef<HTMLDialogElement>(null)
   const start = useRef<{ x: number; y: number; id: number } | null>(null)
-  const { mark, leave, prompt, submitted } = useGuard(ref, changed, p?.guardEdits !== false)
+  const { mark, leave, prompt, submitted } = useGuard(ref, changed, true)
   const follow = (go: () => void) => leave(go, true)
   const layers = useRef<(() => void)[]>([])
-  const pull = p?.pullClose ?? glowOn(p)
-  const usable = p?.stickySave || glowOn(p)
+
   const dismiss = () => leave(close)
   // Escape and the back gesture go one step back. The background and the X close everything.
   const stepBack = () => (layers.current.length ? layers.current.at(-1)!() : leave(goBack ?? close))
-  const restore = useRef(p?.keepScroll)
+  const restore = useRef(undefined)
   const settle = () => {
     if (start.current) ref.current?.style.removeProperty('translate')
     start.current = null
@@ -586,7 +553,7 @@ function Window({ actions, title, close, children, changed = false, ownErrors }:
   }, [])
   useEffect(() => {
     const d = ref.current!
-    if (!usable && !d.querySelector('.kc-create,.kc-brief')) return
+
     const viewport = window.visualViewport
     if (!viewport) return
     const update = () => {
@@ -613,7 +580,7 @@ function Window({ actions, title, close, children, changed = false, ownErrors }:
       viewport.removeEventListener('scroll', update)
       d.classList.remove('typing')
     }
-  }, [usable])
+  }, [true])
   return (
     <>
       <dialog
@@ -650,7 +617,6 @@ function Window({ actions, title, close, children, changed = false, ownErrors }:
             className="dialog-head"
             onPointerDown={(e) => {
               if (
-                !pull ||
                 !e.isPrimary ||
                 e.button !== 0 ||
                 (e.target as Element).closest('button') ||

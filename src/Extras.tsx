@@ -1,96 +1,13 @@
 import { useState } from 'react'
-import {
-  Bell,
-  ChartNoAxesCombined,
-  Smile,
-  CalendarRange,
-  GripVertical,
-  ArrowUp,
-  ArrowDown,
-  ArrowLeft,
-  ListOrdered,
-} from 'lucide-react'
+import { GripVertical, ArrowUp, ArrowDown } from 'lucide-react'
 import { Badge, Dialog, useLife } from './common'
 import { weeklyTarget } from '../model.ts'
-
-const features = {
-  reminders: { icon: Bell, name: 'תזכורות אישיות', hint: 'שעה לכל פעילות והתראות לבחירה במכשיר' },
-  review: { icon: ChartNoAxesCombined, name: 'סיכום שבועי חכם', hint: 'השוואה לשבוע הקודם במסך הסטטיסטיקה' },
-  weekly: {
-    icon: CalendarRange,
-    name: 'יעדים שבועיים גמישים',
-    hint: 'בחירת מספר ימי פעילות בלי לקבוע באילו ימים',
-  },
-  mood: { icon: Smile, name: 'מצב רוח ואנרגיה', hint: 'דירוג יומי בלחיצה על הסמל ליד הכותרת' },
-  order: { icon: ListOrdered, name: 'סידור פעילויות', hint: 'גרירה או הזזה בחצים לפי סדר עדיפות' },
-}
-export function Extras() {
-  const { user, open, act, busy, today } = useLife()
-  const enabled = user.features ?? {}
-  return (
-    <Dialog title="תוספות אישיות" close={() => open(null)}>
-      <div className="customize extras">
-        {(Object.keys(features) as (keyof typeof features)[]).map((key) => {
-          const { name, hint, icon: Icon } = features[key]
-          return (
-            <section key={key}>
-              <label className="tick">
-                <Icon size={20} />
-                <span>
-                  {name}
-                  <small>{hint}</small>
-                </span>
-                <input
-                  type="checkbox"
-                  disabled={busy}
-                  checked={!!enabled[key]}
-                  aria-label={name}
-                  onChange={(e) => act({ op: 'feature', key, enabled: e.target.checked })}
-                />
-              </label>
-              {enabled[key] && key === 'reminders' && (
-                <button className="text-btn" onClick={() => open({ kind: 'reminders' })}>
-                  הגדרת תזכורות
-                  <ArrowLeft size={15} />
-                </button>
-              )}
-              {enabled[key] && key === 'review' && (
-                <button className="text-btn" onClick={() => open({ kind: 'review', day: today })}>
-                  הסיכום שלי
-                  <ArrowLeft size={15} />
-                </button>
-              )}
-              {enabled[key] && key === 'weekly' && (
-                <button className="text-btn" onClick={() => open({ kind: 'weekly' })}>
-                  בחירת יעדים
-                  <ArrowLeft size={15} />
-                </button>
-              )}
-              {enabled[key] && key === 'mood' && (
-                <button className="text-btn" onClick={() => open({ kind: 'mood', day: today })}>
-                  דירוג והיסטוריה
-                  <ArrowLeft size={15} />
-                </button>
-              )}
-              {enabled[key] && key === 'order' && (
-                <button className="text-btn" onClick={() => open({ kind: 'order' })}>
-                  שינוי הסדר
-                  <ArrowLeft size={15} />
-                </button>
-              )}
-            </section>
-          )
-        })}
-      </div>
-    </Dialog>
-  )
-}
 
 export function WeeklyGoals() {
   const { user, today, act, busy, open } = useLife()
   const items = user.activities.filter((a) => !a.archived)
   return (
-    <Dialog title="יעדים שבועיים" close={() => open({ kind: 'extras' })}>
+    <Dialog title="יעדים שבועיים" close={() => open({ kind: 'settings', group: 'activities' })}>
       <form
         className="form"
         onSubmit={async (e) => {
@@ -137,7 +54,7 @@ export function Order() {
   const { user, open, act, busy } = useLife()
   const [items, setItems] = useState(() => user.activities.filter((a) => !a.archived))
   const [drag, setDrag] = useState<{ from: number; to: number } | null>(null)
-  const back = () => open({ kind: 'extras' })
+  const back = () => open({ kind: 'settings', group: 'activities' })
   function move(from: number, to: number) {
     if (from === to || to < 0 || to >= items.length) return
     const next = [...items]

@@ -10,11 +10,9 @@ import {
 } from 'react'
 import { Sun, Moon, Monitor } from 'lucide-react'
 import { Context, useLife } from './common'
-import { visualClasses } from './Preferences'
 import { colors, isNew, swatch } from './themeColors'
-import { WallpaperArt } from './Wallpaper'
+
 import {
-  horizonOn,
   sceneMotionOn,
   sceneModeFor,
   setSceneMotion,
@@ -35,15 +33,7 @@ try {
 type Look = Required<
   Pick<
     Preferences,
-    | 'palette'
-    | 'scheme'
-    | 'wallpaper'
-    | 'intensity'
-    | 'liveWaves'
-    | 'lighting'
-    | 'sceneMode'
-    | 'sceneMotion'
-    | 'wallBottom'
+    'palette' | 'scheme' | 'wallpaper' | 'intensity' | 'lighting' | 'sceneMode' | 'sceneMotion'
   >
 >
 type Change = { [K in keyof Look]: { key: K; val: Look[K] } }[keyof Look]
@@ -121,25 +111,22 @@ export function Appearance({ children, className }: { children: ReactNode; class
     return () => window.clearTimeout(timer)
   }, [queue, act, busy])
   const p = user.prefs
-  const reduced = reduce || p?.motion === 'reduce'
+  const reduced = reduce
   const look: Look = {
     palette: p?.palette ?? 'classic',
     scheme: p?.scheme ?? 'light',
     wallpaper: p?.wallpaper ?? 'none',
     intensity: p?.intensity ?? 55,
-    liveWaves: p?.liveWaves ?? false,
     lighting: p?.lighting ?? 'auto',
     sceneMode: p?.sceneMode ?? 'live',
     sceneMotion: sceneMotionOn(p),
-    wallBottom: !!p?.wallBottom,
   }
   for (const w of queue) {
-    if (p?.separate && w.screen !== screen) continue
     if (w.key === 'sceneMotion' || w.key === 'sceneMode') setSceneMotion(look, w.key, w.val)
     else Object.assign(look, { [w.key]: w.val })
   }
   const sceneMode = sceneModeFor(look)
-  const { palette, scheme, wallpaper, intensity } = look
+  const { palette, scheme, wallpaper } = look
   const dark = scheme === 'dark' || (scheme === 'system' && system)
   useLayoutEffect(() => {
     showMode(dark, swatch(palette, dark).paper)
@@ -159,21 +146,20 @@ export function Appearance({ children, className }: { children: ReactNode; class
       <div
         className={
           'appearance ' +
-          visualClasses({ ...p, palette }) +
+          'flow glow activity-colors density-normal text-' +
+          (p?.font || 'normal') +
+          ' palette-' +
+          palette +
+          ' motion-system' +
           ' ' +
           className +
           (isNew(palette) ? ' custom-theme' : '') +
-          (horizonOn(p) ? ' hz' : '') +
+          ' hz' +
           (wallpaper !== 'none' ? ' paper-on' : '')
         }
         data-face={p?.typeface || 'signature'}
         style={colors(palette, dark)}
       >
-        {wallpaper !== 'none' && (!horizonOn(p) || look.wallBottom || p?.showLandscape) && (
-          <div className="page-wall" aria-hidden="true">
-            <WallpaperArt key={wallpaper} name={wallpaper} intensity={intensity} live={look.liveWaves} />
-          </div>
-        )}
         {children}
       </div>
     </ThemeContext.Provider>
@@ -183,7 +169,7 @@ export function Appearance({ children, className }: { children: ReactNode; class
 // Lets the artwork be shown where there is no account yet.
 export function QuietTheme({ children }: { children: ReactNode }) {
   const look = savedLook()
-  const life = { user: { uid: 'door', prefs: { horizon: true } } } as unknown as ComponentProps<
+  const life = { user: { uid: 'door', prefs: {} } } as unknown as ComponentProps<
     typeof Context.Provider
   >['value']
   return (
@@ -192,8 +178,6 @@ export function QuietTheme({ children }: { children: ReactNode }) {
         value={{
           ...look,
           intensity: 55,
-          liveWaves: false,
-          wallBottom: false,
           sceneMode: 'live',
           sceneMotion: true,
           reduced: reducedMotion.matches,

@@ -1,15 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {
-  fresh,
-  horizonOn,
-  addDays,
-  optionValues,
-  wallpapers,
-  statsFor,
-  saveEntry,
-  applyProfile,
-} from '../model.ts'
+import { fresh, switches, addDays, optionValues, wallpapers, statsFor, saveEntry } from '../model.ts'
 import { goalIdea, routineIdea, dayProgress, greeting, nextPage, recentBook } from '../src/horizon.ts'
 import { safeRecipe } from '../src/quests.ts'
 import { colors } from '../src/themeColors.ts'
@@ -17,26 +8,11 @@ import { mutate } from '../server/actions.mjs'
 const day = '2026-12-20'
 const now = +new Date(day + 'T13:00:00')
 const sample = () => fresh('לירון', day, true)
-test('Horizon is a new-account layout, respects earlier layouts and keeps personalization opt-in', () => {
+test('A new account starts with every option off, and greets by the hour', () => {
   const data = sample()
-  assert.equal(horizonOn(), false)
-  assert.equal(horizonOn({ palette: 'marine' }), false)
-  assert.ok(horizonOn(data.prefs))
-  for (const key of ['classicView', 'previousLook']) assert.ok(!horizonOn({ ...data.prefs, [key]: true }))
-  for (const key of ['readingPrompt', 'sceneMotion', 'coaching', 'smartNext', 'suggestRoutine'])
-    assert.ok(!data.prefs[key])
-  const pref = (key, val, screen = 'phone') => mutate(data, { op: 'pref', key, val, screen }, now)
-  pref('separate', true)
-  for (const key of ['readingPrompt', 'sceneMotion', 'wallBottom', 'smartNext', 'externalClock'])
-    pref(key, true)
-  pref('lighting', 'sunset')
-  pref('horizon', false, 'desktop')
-  assert.ok(horizonOn(applyProfile(data, data.screens.phone).prefs))
-  assert.ok(!horizonOn(applyProfile(data, data.screens.desktop).prefs))
-  assert.equal(data.screens.phone.prefs.lighting, 'sunset')
-  assert.equal(data.screens.desktop.prefs.lighting, undefined)
-  assert.throws(() => pref('lighting', 'bad'))
-  assert.throws(() => pref('horizon', 1))
+  for (const key of switches) assert.ok(!data.prefs[key], key)
+  assert.throws(() => mutate(data, { op: 'pref', key: 'lighting', val: 'bad' }, now))
+  assert.throws(() => mutate(data, { op: 'pref', key: 'tones', val: 1 }, now))
   assert.equal(greeting(data.name, 9), 'בוקר טוב, לירון')
   assert.equal(greeting(data.name, 20), 'ערב טוב, לירון')
 })
@@ -90,10 +66,9 @@ test('History only suggests attainable goals after three measured days, and edit
   mutate(user, { op: 'timeGoals', goals: [{ id: 'read', period: 'day', minutes: 15 }] }, now)
   assert.equal(goalIdea(user, day), undefined)
 })
-test('Optional reading details preserve measured time, completion choice and measured runs', () => {
+test('Reading details preserve measured time and the choice of completion', () => {
   const user = sample()
   user.autoDone = false
-  user.prefs.runs = true
   delete user.log[day].read
   mutate(user, { op: 'start', id: 'read' }, now)
   mutate(user, { op: 'stop' }, now + 65000)
@@ -105,5 +80,4 @@ test('Optional reading details preserve measured time, completion choice and mea
   )
   assert.equal(user.log[day].read.ms, 65000)
   assert.equal(user.log[day].read.done, false)
-  assert.deepEqual(user.log[day].read.runs, before.runs)
 })

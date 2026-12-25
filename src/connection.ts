@@ -1,5 +1,5 @@
 import { mutate } from '../server/actions.mjs'
-import { adoptHorizon, appearanceVersion, appearanceFields, type Account } from '../model.ts'
+import { adoptHorizon, appearanceVersion, type Account } from '../model.ts'
 import type { Command } from './common'
 
 export type Connection = { enabled: boolean; pending: number; offline: boolean; conflict?: string }
@@ -65,11 +65,26 @@ async function send(endpoint: string, body?: Command): Promise<ResponseData> {
 }
 // Discard only obsolete styling commands, never the offline diary or its nonces.
 // Keep the true server revision until the first successful upload.
+// A choice about the look that waited on this device may belong to an option that is gone.
+const looksOnly =
+  'pref design style preset scene momentViews resetPrefs layout shortcuts tap counter choice'.split(' ')
 function prepareLook(s: Stored) {
+  const kept = s.queue.filter(({ body }) => !looksOnly.includes(String(body.op)) || accepted(s.base, body))
+  if (kept.length !== s.queue.length) {
+    s.queue = kept
+    save(s)
+  }
   if ((s.base.appearanceVersion ?? 0) >= appearanceVersion || s.preparedLook === appearanceVersion) return
-  s.queue = s.queue.filter(({ body }) => body.op !== 'pref' || !appearanceFields.some((k) => k === body.key))
   s.preparedLook = appearanceVersion
   save(s)
+}
+function accepted(base: Account, body: Command) {
+  try {
+    mutate(structuredClone(base), body, Date.now())
+    return true
+  } catch {
+    return false
+  }
 }
 function project(s: Stored) {
   const user = structuredClone(s.base)

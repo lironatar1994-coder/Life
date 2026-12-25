@@ -3,44 +3,57 @@
   display: block;
   overflow: visible;
 }
-.checkcell.done .box .quantity {
-  color: inherit;
-}
 @media (prefers-reduced-motion: no-preference) {
-  .motion-system :is(.kc-check, .checkcell, .demo-task) > :is(.kc-disk, .box, i:not(.note-dot)) {
+  .motion-system
+    :is(.kc-check, .checkcell, .demo-task)
+    > :is(.kc-disk, .box, i:not(.note-dot)) {
     transition: transform 150ms cubic-bezier(0.22, 0.7, 0.24, 1);
   }
-  .motion-system :is(.kc-check, .checkcell, .demo-task):active > :is(.kc-disk, .box, i:not(.note-dot)) {
+  .motion-system
+    :is(.kc-check, .checkcell, .demo-task):active
+    > :is(.kc-disk, .box, i:not(.note-dot)) {
     transform: scale(0.88);
     transition-duration: 75ms;
   }
-  .appearance:not(.motion-reduce) [data-ink][aria-pressed='true'] .check-stroke path {
+  .appearance:not(.motion-reduce)
+    [data-ink][aria-pressed="true"]
+    .check-stroke
+    path {
     stroke-dasharray: 1;
     animation: pen-stroke 240ms 32ms cubic-bezier(0.36, 0.05, 0.23, 1) both;
   }
-  .motion-system [data-ink][aria-pressed='true'] > :is(.kc-disk, .box, .marked) {
+  .motion-system
+    [data-ink][aria-pressed="true"]
+    > :is(.kc-disk, .box, .marked) {
     animation: ink-settle 590ms cubic-bezier(0.22, 0.68, 0.26, 1);
   }
   /* Only neutral marks need a temporary fill. Classic checkboxes already keep
      their accent as the final color. */
   .motion-system
-    :is(.custom-theme .kc-main, .kc-rhythm .kc-list, .kc-week td:not(.current-day), .tone-demo)
-    [data-ink][aria-pressed='true']
+    :is(
+      .custom-theme .kc-main,
+      .kc-rhythm .kc-list,
+      .kc-week td:not(.current-day),
+      .tone-demo
+    )
+    [data-ink][aria-pressed="true"]
     > :is(.kc-disk, .marked) {
     animation-name: ink-settle, ink-fill;
   }
-  .appearance.motion-soft [data-ink][aria-pressed='true'] .check-stroke path {
-    animation-duration: 150ms;
-    animation-delay: 0ms;
-  }
-  .motion-system :is(.kc-remaining span, .demo-caption span, .kc-dawn circle, .kc-dawn path) {
+  .motion-system
+    :is(
+      .kc-remaining span,
+      .demo-caption span,
+      .kc-dawn circle,
+      .kc-dawn path
+    ) {
     transition:
       color 0.3s,
       fill 0.3s,
       stroke 0.3s;
   }
   /* Animate both the fill and the curve with the same easing as the day markers. */
-  @supports (d: path('M0 0 L1 1')) {
+  @supports (d: path("M0 0 L1 1")) {
     .motion-system :is(.kc-path, .demo-week) .kc-line path {
       transition: d 350ms cubic-bezier(0.22, 0.68, 0.26, 1);
     }
@@ -64,7 +77,8 @@
   }
   21% {
     transform: scale(1.08);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--tone-action) 13%, transparent);
+    box-shadow: 0 0 0 3px
+      color-mix(in srgb, var(--tone-action) 13%, transparent);
   }
   47% {
     transform: scale(1);

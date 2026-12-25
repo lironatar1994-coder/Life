@@ -14,7 +14,7 @@ import {
   type Entry,
 } from '../model.ts'
 import { Badge, fullDate, tinted, useLife, type Modal } from './common'
-import { BookCard, JournalSteps } from './FlowReports'
+import { BookCard } from './FlowReports'
 import { ActivityFilter } from './ActivityPicker'
 import { MemoryCard } from './Evening'
 import { Here, Keep, Chips, dayLevel } from './DayPanel'
@@ -269,7 +269,7 @@ export function Diary() {
                         <span>
                           {user.prefs?.fewNumbers
                             ? ''
-                            : ms >= 60000 && !user.prefs?.hideDailyTotal
+                            : ms >= 60000
                               ? spoken(ms)
                               : a.tracking === 'count' && reps
                                 ? amountOf(reps, a.unit)
@@ -279,7 +279,6 @@ export function Diary() {
                         </span>
                       </button>
                       {placed(key)}
-                      {user.prefs?.journalSteps && day === today && <JournalSteps a={a} e={e} />}
                     </div>
                   )
                 })}

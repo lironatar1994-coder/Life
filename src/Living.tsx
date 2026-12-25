@@ -4,7 +4,7 @@ import { useLife } from './common'
 
 // Only a local check (or an explicit demo step) can start a reaction. Changes
 // in the denominator, navigation and a completed day restored at launch cannot.
-export type ResponseProps = { rate?: number; mark?: object; demo?: boolean; source?: string }
+type ResponseProps = { rate?: number; mark?: object; demo?: boolean; source?: string }
 export function useResponse({ rate = 0, mark, demo, source }: ResponseProps, moving: boolean) {
   const previous = useRef({ rate, mark, source })
   const [pulse, fire] = useState(0)
@@ -71,8 +71,8 @@ export function usePlayback<T extends Element>(sample = false) {
 
 export function InkStroke({ sample = false, ...props }: { sample?: boolean } & ResponseProps) {
   const { wallpaper, palette } = useTheme()
-  const { user } = useLife()
-  if (!sample && (wallpaper !== 'none' || palette !== 'mono' || user.prefs?.showLandscape)) return null
+
+  if (!sample && (wallpaper !== 'none' || palette !== 'mono')) return null
   return <Ink sample={sample} {...props} />
 }
 

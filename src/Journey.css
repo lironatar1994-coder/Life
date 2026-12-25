@@ -1,26 +1,4 @@
 /* One compact window into the weekly landscape */
-.travel-bar {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 50px;
-  isolation: isolate;
-  position: relative;
-  background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  overflow: hidden;
-  margin: 0 0 12px;
-  padding-inline: 12px;
-  box-shadow: 0 3px 14px #25347109;
-}
-.travel-bar.with-world {
-  background: var(--realm);
-  color: white;
-  min-height: 56px;
-  border: 0;
-  box-shadow: 0 4px 14px #152f5a18;
-}
 .world-open {
   flex: 1;
   display: flex;
@@ -33,9 +11,6 @@
 .world-open > svg {
   color: var(--brand);
   flex: none;
-}
-.with-world .world-open > svg {
-  color: #ffdb75;
 }
 .world-line {
   min-width: 0;
@@ -54,9 +29,6 @@
 .world-line small {
   font-size: 13px;
   color: var(--muted);
-}
-.with-world .world-line small {
-  color: #ffe89c;
 }
 .xp-avatar {
   flex: none;
@@ -93,43 +65,15 @@
   background: linear-gradient(90deg, #ffba47, #ffeb97);
   transition: width 0.5s ease;
 }
-.busy-chip {
-  font-size: 14px;
-  min-height: 35px;
-  white-space: nowrap;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  border-radius: 12px;
-  background: var(--wash);
-  color: var(--deep);
-  padding: 0 10px;
-  font-weight: 550;
-}
-.with-world .busy-chip {
-  background: #121937aa;
-  border: 1px solid #fff5;
-  color: #fff;
-}
-.travel-bar .busy-chip[aria-pressed='true'] {
-  background: #ffdc80;
-  color: #38213d;
-}
 .living-world {
   position: absolute;
   overflow: hidden;
   inset: 0;
   pointer-events: none;
 }
-.travel-bar .living-world {
-  right: auto;
-  width: 50%;
-  z-index: -1;
-  mask-image: linear-gradient(90deg, #000 75%, transparent);
-}
 .living-world .world-art {
-  filter: saturate(calc(0.5 + 0.8 * var(--phase))) brightness(calc(0.73 + 0.38 * var(--phase)));
+  filter: saturate(calc(0.5 + 0.8 * var(--phase)))
+    brightness(calc(0.73 + 0.38 * var(--phase)));
   transition: filter 0.5s;
 }
 .world-overlay {
@@ -137,13 +81,6 @@
   inset: 0;
   width: 100%;
   height: 100%;
-}
-.travel-bar .world-overlay {
-  width: 80%;
-}
-.travel-bar .world-art {
-  height: 185%;
-  top: -42%;
 }
 .living-world.world-creative .world-art {
   filter: saturate(calc(0.15 + var(--phase) * 1.25));
@@ -179,7 +116,7 @@
   position: relative;
 }
 .landmarks:before {
-  content: '';
+  content: "";
   height: 2px;
   background: #fff6;
   width: 96%;
@@ -234,7 +171,7 @@
   color: var(--muted);
   font-size: 15px;
 }
-.game-modes button[aria-pressed='true'] {
+.game-modes button[aria-pressed="true"] {
   color: var(--deep);
   box-shadow: 0 2px 7px #101e5018;
   background: var(--paper);
@@ -347,7 +284,7 @@
   font-weight: 550;
   padding: 6px;
 }
-.freeze-options button[aria-pressed='true'] {
+.freeze-options button[aria-pressed="true"] {
   color: #fff;
   background: var(--brand);
 }
@@ -382,10 +319,6 @@
 .short-goal .text-btn {
   min-width: 56px;
   font-size: 14px;
-}
-.partial-hit .box {
-  box-shadow: inset 0 -5px var(--brand);
-  border-color: var(--brand);
 }
 .trail-title,
 .summary-nav,
@@ -478,7 +411,7 @@
   text-align: start;
   padding-bottom: 7px;
 }
-.prize-grid button[aria-pressed='true'] {
+.prize-grid button[aria-pressed="true"] {
   box-shadow: 0 0 0 2px var(--brand);
 }
 .prize-grid button:disabled {
@@ -567,7 +500,7 @@
 }
 .wear-crown .xp-avatar:after,
 .wear-crown .avatar:after {
-  content: '♛';
+  content: "♛";
   position: absolute;
   font-size: 17px;
   color: #ec9516;
@@ -584,17 +517,10 @@
   --deep: #ae451e;
   --wash: color-mix(in srgb, #f6a844 16%, var(--paper));
 }
-.wear-stamp .checkcell.done .box:has(svg) svg {
-  display: none;
-}
-.wear-stamp .checkcell.done .box:has(svg):after {
-  content: '★';
-  font-size: 14px;
-  line-height: 1;
-}
 .appearance.wear-sky :is(.stopwatch, .mini-clock) {
   background:
-    radial-gradient(circle at 12px 8px, #fff7 1px, transparent 1.6px) 0 0/32px 41px,
+    radial-gradient(circle at 12px 8px, #fff7 1px, transparent 1.6px) 0 0/32px
+      41px,
     linear-gradient(148deg, #0b1434, #493484);
 }
 .appearance.wear-dunes :is(.stopwatch, .mini-clock) {
@@ -668,7 +594,16 @@
 .wear-fireworks .gain-fx i {
   width: 13px;
   height: 13px;
-  clip-path: polygon(50% 0, 62% 35%, 100% 50%, 62% 65%, 50% 100%, 38% 65%, 0 50%, 38% 35%);
+  clip-path: polygon(
+    50% 0,
+    62% 35%,
+    100% 50%,
+    62% 65%,
+    50% 100%,
+    38% 65%,
+    0 50%,
+    38% 35%
+  );
 }
 .wear-fireworks .gain-fx {
   --burst: 60px;
@@ -735,54 +670,12 @@
 .wear-island .island-art {
   display: block;
 }
-.travel-bar .week-link {
-  width: 36px;
-  padding: 0;
-  flex: none;
-}
 .world-line {
   max-width: 45%;
 }
-.travel-bar .world-open .route-meter {
-  min-width: 16px;
-}
 @media (max-width: 700px) {
-  .travel-bar {
-    margin-bottom: 9px;
-    padding-inline: 9px;
-  }
   .world-open {
     gap: 8px;
-  }
-  .travel-bar .busy-chip {
-    padding-inline: 6px;
-    font-size: 13px;
-  }
-  .travel-bar .week-link {
-    padding: 0;
-  }
-  .travel-bar .route-meter {
-    width: 45px;
-  }
-  .travel-bar .living-world {
-    width: 48%;
-  }
-  .travel-bar .world-overlay {
-    width: 100%;
-  }
-  .travel-bar .xp-avatar {
-    width: 33px;
-    height: 33px;
-  }
-  .travel-bar .xp-avatar b {
-    width: 26px;
-    height: 26px;
-  }
-  .travel-bar .world-line strong {
-    font-size: 15px;
-  }
-  .travel-bar .world-line small {
-    font-size: 12px;
   }
   .mission-panel {
     min-height: 140px;
@@ -791,14 +684,8 @@
   }
 }
 @media (max-width: 360px) {
-  .travel-bar .route-meter {
-    display: none;
-  }
   .world-line {
     max-width: 70%;
-  }
-  .travel-bar .busy-chip:not(.week-link) svg {
-    display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {

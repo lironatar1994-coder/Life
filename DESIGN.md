@@ -2,7 +2,7 @@
 
 **Color is earned.** The page is calm and neutral. Vivid color belongs to two things only: what was done, and the one main action on the screen. The more is completed, the more the screen lights up. Something completed is never dimmed, struck through or called "past".
 
-The rules live in `src/premium.css` (tokens and shared pieces) and the `src/premium-*.css` files (pages). Older styles sit in the `base` layer through `src/base.css`, so a rule in a premium file always decides, with any specificity. Everything is scoped to `.glow`, so people who chose the previous design keep it.
+The rules live in `src/premium.css` (tokens and shared pieces) and the `src/premium-*.css` files (pages). Older styles sit in the `base` layer through `src/base.css`, so a rule in a premium file always decides, with any specificity. There is one design. Its rules are scoped to `.glow`.
 
 ## Tokens
 - **Text:** `--t-meta` 13.5, `--t-text` 15, `--t-row` 17, `--t-head` 20, `--t-title` 28 (32 on desktop). Nothing smaller than 13.5. A single number may be larger.
@@ -22,6 +22,8 @@ From `[data-tint]` only: `--c-bright` / `--c-fill` with `--c-fill-ink` on it for
 - Quiet actions: `.text-btn`, accent text only. Icon buttons: 44px, no background until hovered or on a picture.
 
 ## Behavior
+- A tap on a tile marks it. On a finished tile the same tap opens its details, and only the circle takes the mark away.
+- Settings are one window with five rows (`src/SettingsMap.tsx`). A new switch needs a very good reason: a good default beats a choice.
 - Things open in place, under what was tapped. A window is the last choice.
 - One edge per column. No box inside a box. No empty boxes: an empty state is one warm sentence and the action that fills it.
 - Press feedback within 100ms, an opening within 260ms, and none of it with reduced motion.

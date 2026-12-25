@@ -4,19 +4,16 @@ import type { Preferences } from '../model.ts'
 export type CheckMark = { key: string }
 
 // UI-only marks can overlap when several activities are checked in quick succession.
-export function useCheckMotion(motion?: Preferences['motion']) {
+export function useCheckMotion() {
   const [marks, setMarks] = useState<CheckMark[]>([])
   const draw = (key: string, done: boolean) => {
-    if (!done || motion === 'reduce' || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (!done || matchMedia('(prefers-reduced-motion: reduce)').matches) {
       setMarks((active) => (active.some((m) => m.key === key) ? active.filter((m) => m.key !== key) : active))
       return
     }
     const current = { key }
     setMarks((active) => [...active.filter((m) => m.key !== key), current])
-    window.setTimeout(
-      () => setMarks((active) => active.filter((m) => m !== current)),
-      motion === 'soft' ? 210 : 640,
-    )
+    window.setTimeout(() => setMarks((active) => active.filter((m) => m !== current)), 640)
   }
   return [marks, draw] as const
 }
@@ -33,7 +30,7 @@ export function prepareFeedback() {
 
 // One language for touch and sound. The strength follows what happened, and each completion
 // plays the next note of the scale, so a day builds its own short melody.
-export type Beat = 'step' | 'done' | 'goal' | 'day'
+type Beat = 'step' | 'done' | 'goal' | 'day'
 export const soundNames = ['טיפות', 'פעמונים', 'עץ']
 const buzz: Record<Beat, number | number[]> = {
   step: 8,
@@ -78,7 +75,6 @@ export function play(set: Preferences['soundSet'], beat: Beat = 'done', nth = 1)
   }
 }
 export function feedback(p?: Preferences, beat: Beat = 'done', nth = 1) {
-  if (p?.quietMarks) return
   if (p?.vibrate && navigator.vibrate) navigator.vibrate(buzz[beat])
   if (p?.tones) play(p.soundSet, beat, nth)
 }

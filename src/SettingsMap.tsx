@@ -1,74 +1,60 @@
-import { proudDay } from './TodayGlow'
-import { useState, type ReactNode } from 'react'
+import { useState, type ComponentType, type ReactNode } from 'react'
 import {
   Archive,
-  Bell,
-  CalendarDays,
+  CalendarOff,
+  CalendarRange,
   ChevronDown,
   ChevronLeft,
   Clock3,
-  History,
   LayoutGrid,
   ListChecks,
+  ListOrdered,
   Lock,
   LogOut,
+  Palette,
   Pencil,
-  Plus,
-  SlidersHorizontal,
-  Smartphone,
   Sparkles,
-  Star,
   Target,
-  Timer,
   Trophy,
   Type,
   UserRound,
-  Vibrate,
   Volume2,
-  ChartNoAxesColumn,
-  Palette,
-  Zap,
 } from 'lucide-react'
-import { optionValues, type Feature } from '../model.ts'
-import { Unfolded, useLife, type Modal } from './common'
+import { optionValues, type Feature, type Preferences, type switches } from '../model.ts'
+import { Dialog, Unfolded, useLife, type Modal } from './common'
 import { ModePicker, useTheme } from './Appearance'
-import { WinScene } from './Achievements'
-import { DeviceSettings } from './Device'
-import { Settings } from './Dialogs'
-import { FeedbackPreview, FlowSettings } from './FlowSettings'
-import { InkStroke } from './Living'
-import { InstallButton } from './Install'
 import { LookGrid, useLookName } from './Looks'
 import { TextOptions } from './Personalize'
-import { Advanced, Picker, PrefSwitch, Reset } from './Preferences'
+import { WinScene } from './Achievements'
+import { InkStroke } from './Living'
 import { ReminderChoices } from './Reminders'
-import { play, prepareFeedback, soundNames } from './feedback'
-import { themeTitle } from './themeColors'
 import { TimeGoals, TimeSettings } from './Time'
-import { LayoutControls } from './VisualSettings'
+import { DeviceSettings } from './Device'
+import { Settings } from './Dialogs'
+import { themeTitle } from './themeColors'
+import { play, prepareFeedback, soundNames } from './feedback'
 
-type Icon = typeof Star
-export const groupIds = ['activities', 'look', 'clock', 'feel', 'account'] as const
-export type GroupId = (typeof groupIds)[number]
-export const groupNames: Record<GroupId, string> = {
-  activities: 'הפעילויות שלי',
-  look: 'המראה שלי',
-  clock: 'זמן ותזכורות',
-  feel: 'הישגים ומשוב',
-  account: 'חשבון וגיבוי',
-}
-const groupIcons: Record<GroupId, Icon> = {
-  activities: ListChecks,
-  look: Palette,
-  clock: Clock3,
-  feel: Sparkles,
-  account: UserRound,
-}
-// Coming back from a window finds the same row open.
-let lastFold = ''
+type Icon = ComponentType<{ size?: number }>
+type SwitchKey = (typeof switches)[number]
 
-export function FeatureToggle({ k, name }: { k: Feature; name: string }) {
-  const { act, user, busy } = useLife()
+// Every switch the app has. A new one needs a very good reason: a good default beats a choice.
+const names: Partial<Record<SwitchKey, string>> = {
+  plainTiles: 'הפעילויות כאריחי צבע',
+  fewNumbers: 'פחות מספרים',
+  hideEvening: 'הערב שלי',
+  hideMemories: 'רגעים שחוזרים',
+  tones: 'צליל בסימון',
+  vibrate: 'רטט עדין בסימון',
+  notifyActions: 'פעולות מהתזכורת',
+  smartReminders: 'תזכורות לפי ההרגל שלי',
+  eveningNote: 'סיכום הערב בהתראה',
+}
+// Stored as "without it", shown as the thing itself.
+const inverted: SwitchKey[] = ['plainTiles', 'hideEvening', 'hideMemories']
+const prefOn = (p: Preferences | undefined, key: SwitchKey) => inverted.includes(key) !== !!p?.[key]
+
+function Switch({ name, on, change }: { name: ReactNode; on: boolean; change: (on: boolean) => void }) {
+  const { busy } = useLife()
   return (
     <label className="tick">
       <span>{name}</span>
@@ -76,37 +62,95 @@ export function FeatureToggle({ k, name }: { k: Feature; name: string }) {
         type="checkbox"
         data-instant
         disabled={busy}
-        checked={!!user.features?.[k]}
-        onChange={(e) => act({ op: 'feature', key: k, enabled: e.target.checked })}
+        checked={on}
+        onChange={(e) => change(e.target.checked)}
       />
     </label>
   )
 }
-
-function Row({ name, icon: Icon, to, value }: { name: string; icon: Icon; to: Modal; value?: string }) {
-  const { open } = useLife()
+export function PrefSwitch({ name }: { name: SwitchKey }) {
+  const { user, act } = useLife()
   return (
-    <button className="setting-line" aria-label={name} onClick={() => open(to)}>
+    <Switch
+      name={names[name]}
+      on={prefOn(user.prefs, name)}
+      change={(on) => act({ op: 'pref', key: name, val: inverted.includes(name) ? !on : on })}
+    />
+  )
+}
+function FeatureSwitch({ k, name }: { k: Feature; name: string }) {
+  const { user, act } = useLife()
+  return (
+    <Switch
+      name={name}
+      on={!!user.features?.[k]}
+      change={(enabled) => act({ op: 'feature', key: k, enabled })}
+    />
+  )
+}
+
+const groupIds = ['activities', 'look', 'clock', 'feel', 'account'] as const
+export type GroupId = (typeof groupIds)[number]
+const groups: Record<GroupId, [string, Icon]> = {
+  activities: ['הפעילויות שלי', ListChecks],
+  look: ['המראה שלי', Palette],
+  clock: ['זמן ותזכורות', Clock3],
+  feel: ['הישגים ומשוב', Sparkles],
+  account: ['חשבון וגיבוי', UserRound],
+}
+
+function Line({
+  name,
+  icon: Icon,
+  open: on,
+  value,
+  onClick,
+}: {
+  name: string
+  icon: Icon
+  open?: boolean
+  value?: string
+  onClick: () => void
+}) {
+  return (
+    <button className="setting-line" aria-label={name} aria-expanded={on} onClick={onClick}>
       <i className="ve-symbol">
         <Icon size={18} />
       </i>
       <span>{name}</span>
       {value && <small>{value}</small>}
-      <ChevronLeft size={18} />
+      {on === undefined ? <ChevronLeft size={18} /> : <ChevronDown size={18} />}
     </button>
   )
 }
+// Opens a window of its own. What it needs is switched on by the same tap.
+function Row({ name, icon, to, needs }: { name: string; icon: Icon; to: Modal; needs?: Feature }) {
+  const { open, act, user } = useLife()
+  return (
+    <Line
+      name={name}
+      icon={icon}
+      onClick={async () => {
+        if (needs && !user.features?.[needs] && !(await act({ op: 'feature', key: needs, enabled: true })))
+          return
+        open(to)
+      }}
+    />
+  )
+}
+// Coming back from a window finds the same row open.
+let lastFold = ''
 // A short form opens inside its own row, and folds back once it is saved.
 function Fold({
   name,
-  icon: Icon,
+  icon,
   value,
   children,
 }: {
   name: string
   icon: Icon
   value?: string
-  children: (close: () => void) => ReactNode
+  children: ReactNode
 }) {
   const [on, set] = useState(lastFold === name)
   const change = (next: boolean) => {
@@ -115,37 +159,49 @@ function Fold({
   }
   return (
     <div className="nw-fold" data-open={on || undefined}>
-      <button className="setting-line" aria-label={name} aria-expanded={on} onClick={() => change(!on)}>
-        <i className="ve-symbol">
-          <Icon size={18} />
-        </i>
-        <span>{name}</span>
-        {value && <small>{value}</small>}
-        <ChevronDown size={18} />
-      </button>
-      {on && <div className="nw-fold-body">{children(() => change(false))}</div>}
+      <Line name={name} icon={icon} value={value} open={on} onClick={() => change(!on)} />
+      {on && (
+        <div className="nw-fold-body">
+          <Unfolded close={() => change(false)}>{children}</Unfolded>
+        </div>
+      )}
     </div>
   )
 }
-const windowed = (view: ReactNode) => (close: () => void) => <Unfolded close={close}>{view}</Unfolded>
-function More({ children, title = 'עוד אפשרויות' }: { children: ReactNode; title?: string }) {
+
+// Which clock stands above the activities. Each activity keeps its own play key either way.
+function ClockChoice() {
+  const { user, act, busy } = useLife()
+  const now = user.layout?.tool === 'countdown' ? 'countdown' : user.prefs?.watchCard ? 'timer' : 'none'
+  const choose = (key: string) => key !== now && act({ op: 'clock', key })
   return (
-    <details className="adv nw-more">
-      <summary>{title}</summary>
-      {children}
-    </details>
+    <div className="nw-clock">
+      <span id="clock-choice">השעון במסך היום</span>
+      <div className="segments" role="group" aria-labelledby="clock-choice">
+        {(
+          [
+            ['none', 'בלי'],
+            ['timer', 'סטופר'],
+            ['countdown', 'טיימר'],
+          ] as const
+        ).map(([id, label]) => (
+          <button key={id} disabled={busy} aria-pressed={now === id} onClick={() => choose(id)}>
+            {label}
+          </button>
+        ))}
+      </div>
+    </div>
   )
 }
 
 // Sound and touch together, with three sounds to try. Everything here is off until it is asked for.
-export function TouchAndSound() {
+function TouchAndSound() {
   const { user, act, busy } = useLife()
   const p = user.prefs
   const [note, next] = useState(1)
   const set = p?.soundSet ?? 'drops'
   return (
     <section className="nw-touch">
-      <h3>תחושה וצליל</h3>
       <PrefSwitch name="vibrate" />
       <PrefSwitch name="tones" />
       <div className="nw-sounds" role="group" aria-label="גוון הצליל">
@@ -181,52 +237,19 @@ export function TouchAndSound() {
   )
 }
 
-// Switches that bring back earlier designs. Together, closed, and last.
-export function EarlierVersions() {
-  return (
-    <details className="adv nw-more nw-earlier">
-      <summary>גרסאות קודמות של קצב</summary>
-      <small>הפעילויות והיומן נשארים כמו שהם בכל עיצוב. אפשר לחזור לכאן בכל רגע.</small>
-      <PrefSwitch name="plainGlow" />
-      <PrefSwitch name="plainFlow" />
-      <PrefSwitch name="horizon" />
-      <PrefSwitch name="previousLook" />
-      <PrefSwitch name="classicView" />
-      <PrefSwitch name="plainHub" />
-      <PrefSwitch name="wideSettings" />
-      <PrefSwitch name="legacyMenu" />
-    </details>
-  )
-}
-
-export function GroupBody({ id, live }: { id: GroupId; live?: number }) {
-  const { user, act, today, connection } = useLife()
-  const p = user.prefs || {}
+function GroupBody({ id }: { id: GroupId }) {
+  const { user, act, connection } = useLife()
   const count = user.activities.filter((a) => !a.archived).length
   if (id === 'activities')
     return (
       <>
         <Fold name="ניהול פעילויות" icon={Pencil} value={String(count)}>
-          {windowed(<Settings kind="manage" />)}
+          <Settings kind="manage" />
         </Fold>
-        <Row name="הוספת פעילות" icon={Plus} to={{ kind: 'activity' }} />
+        <Row name="סדר הפעילויות" icon={ListOrdered} to={{ kind: 'order' }} needs="order" />
+        <Row name="יעדים שבועיים" icon={CalendarRange} to={{ kind: 'weekly' }} needs="weekly" />
+        <Row name="חופשה ומנוחה" icon={CalendarOff} to={{ kind: 'rest' }} needs="vacation" />
         <Row name="תבניות מעקב" icon={LayoutGrid} to={{ kind: 'plans' }} />
-        <Row name="שגרת היום" icon={CalendarDays} to={{ kind: 'daily' }} />
-        <Row name="תוספות אישיות" icon={Star} to={{ kind: 'extras' }} />
-        <Row name="לחיצות וקיצורים" icon={Zap} to={{ kind: 'taps' }} />
-        <More>
-          <FeatureToggle k="quick" name="תפריט בלחיצה ארוכה על תא" />
-          <FeatureToggle k="undo" name="ביטול פעולה" />
-          <PrefSwitch name="directRows" />
-          <PrefSwitch name="tapGoal" />
-          <PrefSwitch name="timeDetails" />
-          <PrefSwitch name="staticProgress" />
-          <PrefSwitch name="fullEntry" />
-          <PrefSwitch name="fullAdd" />
-          <PrefSwitch name="manualIcons" />
-          <Advanced part="quickAdd" />
-          <Advanced part="personal" />
-        </More>
       </>
     )
   if (id === 'look')
@@ -234,64 +257,31 @@ export function GroupBody({ id, live }: { id: GroupId; live?: number }) {
       <>
         <LookGrid />
         <ModePicker />
-        {proudDay(user.prefs) && <PrefSwitch name="plainTiles" />}
+        <PrefSwitch name="plainTiles" />
+        <Switch name="תאריך עברי" on={!!user.layout?.hebrew} change={(val) => act({ op: 'hebrew', val })} />
         <Fold name="טקסט וגודל" icon={Type}>
-          {() => <TextOptions key={p.headlineText} />}
+          <TextOptions key={user.prefs?.headlineText} />
         </Fold>
         <Row name={themeTitle} icon={Palette} to={{ kind: 'themes' }} />
-        {!p.plainHub && !p.plainChoices && <LiveEditor start={live} />}
-        <Row name="התאמת המסך" icon={SlidersHorizontal} to={{ kind: 'studio' }} />
-        <More>
-          <Row name="תצוגה בנייד" icon={Smartphone} to={{ kind: 'visual' }} />
-          <Row name="הממשק שלי" icon={SlidersHorizontal} to={{ kind: 'interface' }} />
-          <Row name="נייד ומחוות" icon={Smartphone} to={{ kind: 'mobile' }} />
-          <Row name="תצוגת הטבלה" icon={LayoutGrid} to={{ kind: 'tablePrefs' }} />
-          <Row name="מסך הבית ומועדפים" icon={Star} to={{ kind: 'home' }} />
-          <Row name="סגנון שימוש" icon={ListChecks} to={{ kind: 'styles' }} />
-          <Row name="רגעים" icon={Sparkles} to={{ kind: 'momentOptions' }} />
-          <Picker name="start" />
-          <PrefSwitch name="smartNext" />
-          <PrefSwitch name="readingPrompt" />
-          <PrefSwitch name="phoneHome" />
-        </More>
-        <EarlierVersions />
       </>
     )
   if (id === 'clock')
     return (
       <>
-        <FeatureToggle k="reminders" name="תזכורות אישיות" />
+        <ClockChoice />
+        <Fold name="זמן ומדידה" icon={Clock3}>
+          <TimeSettings />
+        </Fold>
+        <Fold name="יעדי זמן" icon={Target}>
+          <TimeGoals />
+        </Fold>
+        <FeatureSwitch k="reminders" name="תזכורות אישיות" />
         {user.features?.reminders && (
           <>
-            <Row name="בחירת שעות ופעילויות" icon={Bell} to={{ kind: 'reminders' }} />
+            <Row name="בחירת שעות ופעילויות" icon={Clock3} to={{ kind: 'reminders' }} />
             <ReminderChoices />
           </>
         )}
-        <Fold name="זמן ומדידה" icon={Clock3}>
-          {windowed(<TimeSettings />)}
-        </Fold>
-        <Fold name="יעדי זמן" icon={Target}>
-          {windowed(<TimeGoals />)}
-        </Fold>
-        <Fold name="תצוגת השעון" icon={Timer}>
-          {() => (
-            <div className="visual-editor">
-              <LayoutControls part="clock" more={false} />
-            </div>
-          )}
-        </Fold>
-        <More>
-          <PrefSwitch name="watchCard" />
-          <PrefSwitch name="externalClock" />
-          <PrefSwitch name="dockWatch" />
-          {!p.dockWatch && <PrefSwitch name="floatTimer" />}
-          <PrefSwitch name="runs" />
-          {p.runs && <PrefSwitch name="runNotes" />}
-          <PrefSwitch name="parallel" />
-          {p.parallel ? <PrefSwitch name="switchSwipe" /> : <PrefSwitch name="autoSwitch" />}
-          {user.features?.reminders && <Advanced part="notifications" brief />}
-          <Reset category="watches" />
-        </More>
       </>
     )
   if (id === 'feel')
@@ -301,36 +291,18 @@ export function GroupBody({ id, live }: { id: GroupId; live?: number }) {
         <PrefSwitch name="hideEvening" />
         <PrefSwitch name="hideMemories" />
         <PrefSwitch name="fewNumbers" />
-        <Fold
-          name="אור בסימון"
-          icon={Sparkles}
-          value={p.quietMarks ? 'שקט' : p.plainArt ? 'סימון' : 'אור בנוף'}
-        >
-          {windowed(<FeedbackPreview />)}
-        </Fold>
-        <Row name="הרגעים שלי השבוע" icon={History} to={{ kind: 'moments', day: today }} />
+        <FeatureSwitch k="mood" name="מצב רוח ואנרגיה" />
         <Row name="מוטיבציה ומשחקיות" icon={Trophy} to={{ kind: 'motivation' }} />
-        <Fold name="מעקב וסטטיסטיקה" icon={ChartNoAxesColumn}>
-          {() => <ReportOptions />}
-        </Fold>
-        <More>
-          <Row name="משוב ותנועה" icon={Vibrate} to={{ kind: 'feedback' }} />
-          <PrefSwitch name="dayCheers" />
-          <PrefSwitch name="eveningRecap" />
-          <PrefSwitch name="quietUI" />
-          <Picker name="messages" />
-          <Picker name="motion" />
-        </More>
       </>
     )
   return (
     <>
       <Fold name="הפרופיל שלי" icon={UserRound} value={user.name}>
-        {windowed(<Settings kind="profile" />)}
+        <Settings kind="profile" />
       </Fold>
       {user.username ? (
         <Fold name="שינוי סיסמה" icon={Lock}>
-          {windowed(<Settings kind="password" />)}
+          <Settings kind="password" />
         </Fold>
       ) : (
         <>
@@ -349,14 +321,8 @@ export function GroupBody({ id, live }: { id: GroupId; live?: number }) {
               : 'גיבוי וסנכרון'
         }
       >
-        {windowed(<DeviceSettings />)}
+        <DeviceSettings />
       </Fold>
-      <More>
-        <PrefSwitch name="rememberQueries" />
-        <small>עד ארבעה חיפושים אחרונים נשמרים בדפדפן הזה.</small>
-        <PrefSwitch name="separate" />
-        <InstallButton />
-      </More>
       <button className="sign-out" onClick={() => act({}, '', 'logout')}>
         <LogOut size={17} />
         {user.username ? 'יציאה מהחשבון' : 'יציאה ממצב הדגמה'}
@@ -364,58 +330,14 @@ export function GroupBody({ id, live }: { id: GroupId; live?: number }) {
     </>
   )
 }
-function LiveEditor({ start }: { start?: number }) {
-  const [on, set] = useState(start !== undefined)
-  return (
-    <div className="nw-fold" data-open={on || undefined}>
-      <button
-        className="setting-line"
-        aria-label="עריכה בתצוגה חיה"
-        aria-expanded={on}
-        onClick={() => set(!on)}
-      >
-        <i className="ve-symbol">
-          <Pencil size={18} />
-        </i>
-        <span>עריכה בתצוגה חיה</span>
-        <ChevronDown size={18} />
-      </button>
-      {on && (
-        <div className="nw-fold-body">
-          <FlowSettings initial={start ?? 1} />
-        </div>
-      )}
-    </div>
-  )
-}
-function ReportOptions() {
-  const { user } = useLife()
-  return (
-    <>
-      <PrefSwitch name="coaching" />
-      <PrefSwitch name="suggestRoutine" />
-      <FeatureToggle k="review" name="סיכום שבועי חכם" />
-      <FeatureToggle k="mood" name="מצב רוח ואנרגיה" />
-      <PrefSwitch name="insights" />
-      {user.prefs?.insights &&
-        (['averages', 'comparison', 'popularHours', 'records', 'heatmap', 'forecast'] as const).map(
-          (name) => <PrefSwitch key={name} name={name} />,
-        )}
-      <Reset category="reports" />
-    </>
-  )
-}
 
 // Five rows, a value on each, and everything opens right here.
-export function SettingsMap({ section = -1 }: { section?: number }) {
-  const { user, connection, stats, today } = useLife()
+export function SettingsMap({ group }: { group?: GroupId }) {
+  const { user, connection, stats, today, open } = useLife()
   const { wallpaper } = useTheme()
   const look = useLookName()
   const p = user.prefs
-  const live = section >= 0 && section < 10 ? section : undefined
-  const [part, turn] = useState<GroupId | undefined>(
-    live !== undefined ? 'look' : section >= 10 ? groupIds[section - 10] : undefined,
-  )
+  const [part, turn] = useState(group)
   const active = user.activities.filter((a) => !a.archived).length
   const values: Record<GroupId, string> = {
     activities: active === 1 ? 'פעילות אחת' : active + ' פעילויות',
@@ -427,8 +349,8 @@ export function SettingsMap({ section = -1 }: { section?: number }) {
   }
   const { done, count } = stats.progress(today)
   return (
-    <div className="nw-map" data-hub-page={part ? 10 + groupIds.indexOf(part) : -1}>
-      {!p?.hideSample && (
+    <Dialog title="הגדרות" close={() => open(null)}>
+      <div className="nw-map nw-hub" data-part={part}>
         <button
           className="nw-map-scene flow-scene"
           data-paper={wallpaper === 'none' || undefined}
@@ -445,41 +367,41 @@ export function SettingsMap({ section = -1 }: { section?: number }) {
             <small>החלפת המראה</small>
           </span>
         </button>
-      )}
-      {groupIds.map((id) => {
-        const Icon = groupIcons[id],
-          on = part === id
-        return (
-          <section key={id} className="nw-group-row" data-group={id} data-open={on || undefined}>
-            <button
-              className="area-row"
-              aria-label={groupNames[id]}
-              aria-expanded={on}
-              onClick={(e) => {
-                lastFold = ''
-                turn(on ? undefined : id)
-                const row = e.currentTarget
-                // The row that was tapped stays in view when a longer one above it folds.
-                if (!on) requestAnimationFrame(() => row.scrollIntoView({ block: 'nearest' }))
-              }}
-            >
-              <i className="nw-group-icon">
-                <Icon size={21} />
-              </i>
-              <span>
-                <strong>{groupNames[id]}</strong>
-                <small>{values[id]}</small>
-              </span>
-              <ChevronDown size={20} />
-            </button>
-            {on && (
-              <div className="nw-group-body customize category-view">
-                <GroupBody id={id} live={id === 'look' ? live : undefined} />
-              </div>
-            )}
-          </section>
-        )
-      })}
-    </div>
+        {groupIds.map((id) => {
+          const [name, Icon] = groups[id],
+            on = part === id
+          return (
+            <section key={id} className="nw-group-row" data-group={id} data-open={on || undefined}>
+              <button
+                className="area-row"
+                aria-label={name}
+                aria-expanded={on}
+                onClick={(e) => {
+                  lastFold = ''
+                  turn(on ? undefined : id)
+                  const row = e.currentTarget
+                  // The row that was tapped stays in view when a longer one above it folds.
+                  if (!on) requestAnimationFrame(() => row.scrollIntoView({ block: 'nearest' }))
+                }}
+              >
+                <i className="nw-group-icon">
+                  <Icon size={21} />
+                </i>
+                <span>
+                  <strong>{name}</strong>
+                  <small>{values[id]}</small>
+                </span>
+                <ChevronDown size={20} />
+              </button>
+              {on && (
+                <div className="nw-group-body customize category-view">
+                  <GroupBody id={id} />
+                </div>
+              )}
+            </section>
+          )
+        })}
+      </div>
+    </Dialog>
   )
 }

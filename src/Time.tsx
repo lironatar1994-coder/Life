@@ -1,8 +1,7 @@
-import { PrefSwitch } from './Preferences'
 import { useState } from 'react'
-import { Clock3, Target, Check, Coffee } from 'lucide-react'
+import { Clock3, Target, Check, ChevronLeft, Coffee } from 'lucide-react'
 import { Badge, Dialog, LeaveButton, useLife } from './common'
-import { flowOn, timed, clock, pad, sum, range, type Activity, type Stats } from '../model.ts'
+import { timed, clock, pad, sum, range, type Activity, type Stats } from '../model.ts'
 export function TimeSettings() {
   const { user, open, busy, act } = useLife()
   const [duration, setDuration] = useState(String(user.countdown?.minutes || 25))
@@ -39,16 +38,6 @@ export function TimeSettings() {
             הגדרת יעדי זמן לפעילויות
           </LeaveButton>
           <small>אפשר לבחור דקות ליום או לשבוע לכל פעילות עם סטופר.</small>
-        </section>
-        <section>
-          <details className="clock-controls">
-            <summary>אפשרויות הסטופר והטיימר</summary>
-            <PrefSwitch name="floatTimer" />
-            <PrefSwitch name="timerEdit" />
-            <PrefSwitch name="extendTimer" />
-            <PrefSwitch name="highlightRun" />
-            <PrefSwitch name="finishChoice" />
-          </details>
         </section>
         <section>
           <label>
@@ -98,10 +87,7 @@ export function TimeSettings() {
               onChange={(e) => setDuration(e.target.value)}
             />
           </label>
-          <div
-            className="minute-choices"
-            data-dials={(flowOn(user.prefs) && !user.prefs?.plainChoices) || undefined}
-          >
+          <div className="minute-choices" data-dials={true}>
             {[5, 10, 15, 25, 30, 60].map((n) => (
               <button
                 type="button"
@@ -110,9 +96,8 @@ export function TimeSettings() {
                 aria-pressed={duration === String(n)}
                 onClick={() => setDuration(String(n))}
               >
-                {flowOn(user.prefs) && !user.prefs?.plainChoices && (
-                  <i style={{ background: 'conic-gradient(currentColor ' + n * 6 + 'deg,var(--line) 0)' }} />
-                )}
+                <i style={{ background: 'conic-gradient(currentColor ' + n * 6 + 'deg,var(--line) 0)' }} />
+
                 {n}
               </button>
             ))}
@@ -134,7 +119,7 @@ export function TimeSettings() {
               />
             </label>
           )}
-          <small>להפעלה בוחרים ״טיימר״ בהתאמת המסך. זמן הפסקה אינו נספר ביומן.</small>
+          <small>להפעלה בוחרים ״טיימר״ בשעון במסך היום. זמן הפסקה אינו נספר ביומן.</small>
         </section>
         <button className="primary" disabled={busy}>
           שמירת הגדרות זמן
@@ -198,7 +183,7 @@ export function TimeGoals() {
     </Dialog>
   )
 }
-export function timeScore(a: Activity, day: string, stats: Stats) {
+function timeScore(a: Activity, day: string, stats: Stats) {
   const g = a.timeGoal!
   const ms = sum(range(day, g.period).map((k) => stats.time(a.id, k)))
   const remaining = Math.max(0, Math.ceil(g.minutes - ms / 60000))
@@ -222,7 +207,7 @@ export function GoalProgress({ a, day }: { a: Activity; day: string }) {
   )
 }
 export function TimerPrompt({ close }: { close: () => void }) {
-  const { user, act, elapsed, busy, open } = useLife()
+  const { user, act, elapsed, busy } = useLife()
   const t = user.timer
   const [duration, setDuration] = useState(clock(elapsed))
   const [error, setError] = useState('')
@@ -236,17 +221,7 @@ export function TimerPrompt({ close }: { close: () => void }) {
               ? 'אפשר לחזור לסבב נוסף. זמן ההפסקה לא נספר ביומן.'
               : 'המדידה נעצרה בדיוק בזמן שנקבע · ' + clock(t.limit)}
           </p>
-          {user.prefs?.extendTimer && (
-            <button
-              className="secondary"
-              disabled={busy}
-              onClick={async () => {
-                if (await act({ op: 'extendTimer' })) close()
-              }}
-            >
-              הוספת חמש דקות
-            </button>
-          )}
+
           {t.pomodoro && (
             <button
               className="primary"
@@ -264,11 +239,6 @@ export function TimerPrompt({ close }: { close: () => void }) {
             className={t.pomodoro ? 'secondary' : 'primary'}
             disabled={busy}
             onClick={async () => {
-              if ((user.prefs?.finishChoice || user.prefs?.runNotes) && !t.rest) {
-                close()
-                open({ kind: 'finishTimer' })
-                return
-              }
               if (await act({ op: 'stop' }, t.rest ? 'ההפסקה הסתיימה' : 'הזמן נשמר ביומן')) close()
             }}
           >
@@ -310,10 +280,10 @@ export function TimerPrompt({ close }: { close: () => void }) {
   )
 }
 export function FinishTimer() {
-  const [runNote, setRunNote] = useState('')
+  const [runNote] = useState('')
   const { user, elapsed, act, open, busy } = useLife()
-  const [change, setChange] = useState(false)
-  const [duration, setDuration] = useState(clock(elapsed))
+  const [change] = useState(false)
+  const [duration] = useState(clock(elapsed))
   const [error, setError] = useState('')
   const close = () => open(null)
   const t = user.timer
@@ -345,54 +315,60 @@ export function FinishTimer() {
           <b>{a.name}</b>
           <bdi>{clock(elapsed)}</bdi>
         </div>
-        {user.prefs?.runNotes && (
-          <label>
-            הערה למדידה
-            <input
-              placeholder="לא חובה"
-              value={runNote}
-              maxLength={500}
-              onChange={(e) => setRunNote(e.target.value)}
-            />
-          </label>
-        )}
-        {user.prefs?.timerEdit && (
-          <label>
-            זמן לשמירה (שעות, דקות, שניות)
-            <input
-              aria-label="משך מתוקן"
-              dir="ltr"
-              value={change ? duration : clock(elapsed)}
-              onChange={(e) => {
-                setDuration(e.target.value)
-                setChange(true)
-              }}
-            />
-          </label>
-        )}
+
         {error && (
           <span role="alert" className="error">
             {error}
           </span>
         )}
-        {user.prefs?.finishChoice ? (
-          <>
-            <button className="primary" disabled={busy} onClick={() => save('both')}>
-              שמירת זמן וסימון ביצוע
-            </button>
-            <button className="secondary" disabled={busy} onClick={() => save('time')}>
-              שמירת זמן בלבד
-            </button>
-            <button className="text-btn center" disabled={busy} onClick={() => save('done')}>
-              סימון ביצוע בלבד ללא שמירת הזמן
-            </button>
-          </>
-        ) : (
-          <button className="primary" disabled={busy} onClick={() => save()}>
-            שמירה וסיום
-          </button>
-        )}
+
+        <button className="primary" disabled={busy} onClick={() => save()}>
+          שמירה וסיום
+        </button>
       </div>
+    </Dialog>
+  )
+}
+
+export function WatchInfo() {
+  const { user, open, elapsed, stats, today } = useLife()
+  const timer = user.timer
+  const item = user.activities.find((a) => a.id === timer?.id)
+  return (
+    <Dialog title={item?.name || 'פרטי המדידה'} close={() => open(null)}>
+      {timer && item ? (
+        <div className="form">
+          <div className="measure-total">
+            {timer.start === null ? 'בהשהיה' : 'זמן המדידה'}
+            <strong dir="ltr">{clock(elapsed)}</strong>
+          </div>
+          {timer.began && (
+            <p>
+              התחלה ·{' '}
+              <bdi>
+                {new Date(timer.began).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' })}
+              </bdi>
+            </p>
+          )}
+          {!timer.rest && (
+            <button className="setting-line" onClick={() => open({ kind: 'entry', id: item.id, day: today })}>
+              זמן שנשמר היום <bdi>{clock(stats.entry(item.id, today).ms)}</bdi>
+              <ChevronLeft size={17} />
+            </button>
+          )}
+
+          {!timer.rest && (
+            <button className="primary" onClick={() => open({ kind: 'finishTimer' })}>
+              סיום ושמירה
+            </button>
+          )}
+          <button className="text-btn center nw-danger" onClick={() => open({ kind: 'discard' })}>
+            {timer.rest ? 'סיום ההפסקה בלי לשמור' : 'סיום בלי לשמור את הזמן'}
+          </button>
+        </div>
+      ) : (
+        <p>המדידה הסתיימה</p>
+      )}
     </Dialog>
   )
 }

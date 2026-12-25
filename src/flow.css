@@ -19,13 +19,24 @@
 .flow.activity-colors .kc-check {
   --partial-color: var(--check-color);
 }
-.flow.hz.kc-shell.activity-colors:not(.dim-done) .kc-main .kc-grid .kc-rows .kc-check .kc-disk.full {
+.flow.hz.kc-shell.activity-colors:not(.dim-done)
+  .kc-main
+  .kc-grid
+  .kc-rows
+  .kc-check
+  .kc-disk.full {
   background: var(--check-color);
   color: white;
   border: none;
 }
-.flow.hz.kc-shell .kc-main .kc-grid .kc-rows .kc-check .kc-disk:not(.full, .partial) {
-  box-shadow: inset 0 0 0 1.35px color-mix(in srgb, var(--tone-sub) 52%, var(--tone-paper));
+.flow.hz.kc-shell
+  .kc-main
+  .kc-grid
+  .kc-rows
+  .kc-check
+  .kc-disk:not(.full, .partial) {
+  box-shadow: inset 0 0 0 1.35px
+    color-mix(in srgb, var(--tone-sub) 52%, var(--tone-paper));
 }
 .flow .kc-week .kc-disk.partial i {
   display: block;
@@ -33,35 +44,6 @@
   height: 70%;
   border-radius: inherit;
   background: var(--tone-paper);
-}
-.flow.kc-square .flow-sample i,
-.kc-square .flow-trial i[data-checked] {
-  border-radius: 6px;
-}
-.flow .kc-main .kc-date-point .kc-solo {
-  background: none;
-  display: flex;
-  justify-content: center;
-  height: 4px;
-  width: 26px;
-}
-.flow.hz .kc-main .kc-date-point .kc-solo i {
-  background: var(--tone-button);
-  border-radius: 6px;
-}
-.flow.hz .kc-main .kc-date-point[aria-current] .kc-solo i {
-  background: #ffd180;
-}
-.flow .kc-main .kc-date-point[aria-current] b {
-  color: inherit;
-}
-.flow .kc-week tfoot .complete b span,
-.flow .kc-week tfoot .complete > i {
-  display: none;
-}
-.flow .kc-main .kc-week .complete b {
-  font-size: 14px;
-  color: var(--tone-title);
 }
 .flow.hz .kc-main .kc-week thead .current-day .kc-week-label b:not(.ring-day) {
   background: none;
@@ -75,8 +57,7 @@
   color: var(--tone-on);
 }
 .flow .kc-heading .hz-scene[data-night],
-.flow-scene .hz-scene[data-night],
-.flow-tiles .hz-scene[data-night] {
+.flow-scene .hz-scene[data-night] {
   --paper: var(--near);
 }
 .flow .hz-scene .flow-buoys {
@@ -96,17 +77,13 @@
   gap: 4px;
   width: 100%;
 }
-.flow .flow-scene .hz-scene::after,
-.flow-tiles .hz-scene:after {
+.flow .flow-scene .hz-scene::after {
   background: linear-gradient(
     235deg,
     color-mix(in srgb, var(--tone-paper) 94%, transparent),
     color-mix(in srgb, var(--tone-paper) 67%, transparent) 29%,
     transparent 57%
   );
-}
-.flow .flow-tiles .hz-scene:after {
-  background: none;
 }
 .flow .flow-scene:has(.hz-scene[data-night]),
 .flow.hz.kc-shell .kc-main .win-period:has(.hz-scene[data-night]) {
@@ -165,36 +142,19 @@
   gap: 3px;
 }
 .flow.hz .kc-main .kc-board .kc-month[data-heat] button[data-active] {
-  background: color-mix(in srgb, var(--tone-button) var(--heat), var(--tone-paper));
-}
-.flow.hz .kc-main .kc-board .kc-month[data-heat] button[data-high] {
-  color: var(--tone-on);
+  background: color-mix(
+    in srgb,
+    var(--tone-button) var(--heat),
+    var(--tone-paper)
+  );
 }
 .flow.hz .kc-main .kc-board .kc-month[data-heat] button.now {
   box-shadow: none;
 }
-.flow.hz .kc-main .kc-board .kc-month[data-heat] button[aria-pressed='true'] {
+.flow.hz .kc-main .kc-board .kc-month[data-heat] button[aria-pressed="true"] {
   box-shadow:
     inset 0 0 0 2px var(--tone-title),
     inset 0 0 0 3px var(--tone-paper);
-}
-.flow-day-detail {
-  grid-column: 1/-1;
-  border-top: 1px solid var(--win-rule);
-  margin-top: 9px;
-}
-.flow .kc-main .kc-board .kc-month[data-heat] .flow-day-detail button {
-  display: flex;
-  flex-direction: row;
-  width: 100%;
-  justify-content: space-between;
-  align-items: center;
-  gap: 9px;
-}
-.flow .kc-main .kc-board .kc-month[data-heat] .flow-day-detail span {
-  font-size: 14px;
-  color: var(--tone-sub);
-  margin-inline-start: auto;
 }
 .flow.hz .kc-main .kc-board .kc-month[data-heat] .heat-dots {
   height: 3px;
@@ -212,35 +172,6 @@
   opacity: 0.48;
 }
 @media (max-width: 799px) {
-  .flow.hz.kc-shell .kc-heading[data-scene][data-achievements] .hz-scene::after {
-    background: linear-gradient(
-      237deg,
-      color-mix(in srgb, var(--tone-paper) 96%, transparent),
-      color-mix(in srgb, var(--tone-paper) 72%, transparent) 33%,
-      transparent 64%
-    );
-  }
-  .flow.hz.kc-shell .kc-heading[data-scene][data-achievements] .hz-scene[data-night]::after {
-    background: linear-gradient(235deg, #091b36be 3%, #091b3633 40%, transparent 64%);
-  }
-  .flow.hz
-    .kc-heading[data-achievements]:has(.hz-scene[data-night])
-    :is(.kc-letter, .kc-guest button, .look-trigger span) {
-    background: #ffffff20;
-    color: white;
-    box-shadow: inset 0 0 0 1px #ffffff45;
-    backdrop-filter: blur(7px);
-  }
-  .flow.hz .kc-main .kc-heading[data-achievements] .win-title {
-    font-size: calc(clamp(23px, 6.7vw, 30px) * var(--scale, 1));
-    line-height: 1.14;
-  }
-  .flow.hz .kc-main .kc-heading[data-achievements] .win-link {
-    gap: 3px;
-  }
-  .flow.hz .kc-heading[data-achievements] + .kc-panels {
-    padding-top: 10px;
-  }
   .flow.hz.kc-shell .kc-main .kc-heading[data-short] {
     min-height: 54px;
     margin-bottom: 10px;
@@ -271,33 +202,20 @@
     min-height: 22px;
     font-size: 14px;
   }
-  .flow .kc-main .kc-board:has(.flow-scene) .kc-browse {
-    background: var(--win-panel);
-    border-radius: 14px;
-    min-height: 44px;
-    min-width: 44px;
-  }
   .flow .kc-main .kc-board:has(.flow-scene) .kc-section {
     justify-content: space-between;
-  }
-  .flow .kc-board:has(.flow-scene) .kc-browse:last-child {
-    order: -1;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
   .flow:not(.motion-reduce) .kc-main {
     animation: flow-arrive 0.19s ease-out;
   }
-  .flow:not(.motion-reduce, .quiet-marks) .hz-scene[data-moving='true'] .flow-buoys g:last-child circle {
+  .flow:not(.motion-reduce, .quiet-marks)
+    .hz-scene[data-moving="true"]
+    .flow-buoys
+    g:last-child
+    circle {
     animation: flow-light 0.62s ease-out;
-  }
-  .flow-trial[data-animated='true'] .flow-next i[data-checked='true'] svg path {
-    stroke-dasharray: 1;
-    animation: flow-draw 0.32s ease-out;
-  }
-  .flow-trial[data-animated='true'] .flow-scene strong b {
-    display: inline-block;
-    animation: flow-bump 0.35s ease-out;
   }
   @keyframes flow-light {
     from {
@@ -308,53 +226,14 @@
       transform: scale(1.45);
     }
   }
-  @keyframes flow-draw {
-    from {
-      stroke-dashoffset: 1;
-    }
-  }
   @keyframes flow-arrive {
     from {
       opacity: 0.55;
       translate: 0 3px;
     }
   }
-  @keyframes flow-bump {
-    50% {
-      transform: scale(1.24);
-    }
-  }
 }
 /* Recaps and the time / completion breakdown */
-.flow .dialog-box:has(.daily-wins[data-flow]) {
-  padding-top: 0;
-  position: relative;
-}
-.flow .dialog-box:has(.daily-wins[data-flow]) .dialog-head {
-  position: absolute;
-  left: 10px;
-  top: 12px;
-  z-index: 2;
-  margin: 0;
-  border: none;
-  background: none;
-  padding: 0;
-  min-height: 42px;
-}
-.flow .dialog-box:has(.daily-wins[data-flow]) .dialog-head h2 {
-  position: absolute;
-  clip-path: inset(50%);
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-}
-.flow .dialog-box:has(.daily-wins[data-flow]) .dialog-head .icon {
-  border-radius: 50%;
-}
-.flow .daily-wins[data-flow] {
-  gap: 0;
-  padding-top: 0;
-}
 .flow .flow-recap {
   width: auto;
   min-height: 183px;
@@ -365,17 +244,6 @@
 .flow .flow-recap > strong {
   font: 730 calc(24px * var(--scale, 1))/1.28 var(--heading, sans-serif);
 }
-.flow .daily-wins[data-flow] .win-fact {
-  display: flex;
-  gap: 10px;
-  min-height: 55px;
-  width: 100%;
-}
-.flow .daily-wins[data-flow] .win-fact small {
-  margin-inline-start: auto;
-  max-width: 40%;
-}
-.flow .daily-wins[data-flow] .win-fact .badge,
 .flow .journal .journal-entry > .badge {
   width: 37px;
   height: 37px;
@@ -383,25 +251,6 @@
   border-radius: 14px;
   background: color-mix(in srgb, var(--accent) 10%, var(--tone-paper));
   color: var(--accent);
-}
-.flow .daily-wins .flow-insight {
-  margin: 16px 0 3px;
-}
-.flow .daily-wins .recap-days {
-  align-items: end;
-  margin-block: 10px 18px;
-}
-.flow .daily-wins .recap-days button {
-  justify-content: end;
-  height: 95px;
-}
-.flow .daily-wins .recap-days button i {
-  width: 21px;
-  background: color-mix(in srgb, var(--tone-button) 30%, var(--tone-paper));
-  border-radius: 6px 6px 3px 3px;
-}
-.flow .daily-wins .recap-days button[aria-pressed='true'] i {
-  background: var(--tone-button);
 }
 .flow .flow-line {
   display: flex;
@@ -417,9 +266,7 @@
   font-size: calc(17px * var(--scale, 1));
   font-weight: 720;
 }
-.flow .flow-line button,
-.flow .flow-chart,
-.flow .flow-detail {
+.flow .flow-line button {
   display: flex;
   align-items: center;
   color: var(--tone-button);
@@ -427,8 +274,7 @@
   gap: 5px;
   min-height: 44px;
 }
-.flow .flow-insight,
-.flow .flow-detail {
+.flow .flow-insight {
   width: 100%;
   padding: 9px 13px;
   min-height: 47px;
@@ -443,12 +289,10 @@
   gap: 9px;
   overflow-wrap: anywhere;
 }
-.flow-insight > svg,
-.flow-detail > svg {
+.flow-insight > svg {
   flex: none;
 }
-.flow-insight > svg:last-child,
-.flow-detail > svg:last-child {
+.flow-insight > svg:last-child {
   margin-inline-start: auto;
 }
 .flow-stats {
@@ -501,9 +345,6 @@
   letter-spacing: -1.5px;
   color: var(--tone-title);
 }
-.flow .flow-center strong[data-long='true'] {
-  font-size: 26px;
-}
 .flow-center bdi {
   margin-top: 6px;
   color: var(--tone-button);
@@ -539,16 +380,6 @@
   color: var(--tone-sub);
   font: 500 14px var(--numbers, sans-serif);
   text-align: end;
-}
-.flow .flow-chart {
-  margin: auto;
-  justify-content: center;
-}
-.flow .reports:has(.flow-wheel) > .report-links {
-  justify-content: center;
-}
-.flow .flow-detail {
-  margin-bottom: 7px;
 }
 @media (min-width: 800px) {
   .flow-stats {
@@ -675,7 +506,7 @@
     repeating-conic-gradient(#c68039 0 1deg, transparent 2deg 8deg);
 }
 .flow .book-cover:after {
-  content: '';
+  content: "";
   width: 27px;
   height: 1px;
   background: #25304f;
@@ -695,54 +526,9 @@
   align-items: center;
   gap: 8px;
 }
-.flow .journal .kc-log-date {
-  color: var(--tone-sub);
-  font-size: 14px;
-}
 /* Visual settings. Advanced options remain below, searchable and deep-linkable. */
-.flow.kc-shell .settings-sheet:has(.flow-editor) {
-  height: var(--usable, 100dvh);
-  max-height: 100dvh;
-  border-radius: 0;
-}
-.flow .settings-sheet:has(.flow-editor) .dialog-head {
-  border-bottom: none;
-  gap: 6px;
-  padding-top: max(9px, env(safe-area-inset-top));
-  margin-bottom: 0;
-  min-height: 66px;
-}
-.flow .settings-sheet:has(.flow-editor) .dialog-head h2 {
-  font-size: calc(25px * var(--scale, 1));
-  font-weight: 730;
-}
-.flow .settings-sheet:has(.flow-editor) .dialog-head button {
-  border-radius: 50%;
-  width: 42px;
-  height: 42px;
-}
-.flow .flow-editor.customize,
-.flow .flow-trial.customize {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-  color: var(--tone-title);
-}
-.flow .flow-editor {
-  min-height: calc(100dvh - 56px);
-  padding-bottom: 22px;
-}
-.flow.kc-shell .settings-sheet:has(.flow-editor) .dialog-box {
-  min-height: 100%;
-}
-.flow .flow-studio + .settings-hub .pref-search {
-  scroll-margin-top: 9px;
-}
 .flow .kc-main .kc-board:has(.flow-scene) .kc-section button:first-child {
   margin-inline: auto;
-}
-.flow .kc-board:has(.flow-scene) .kc-section .kc-browse {
-  margin-inline: 0;
 }
 .flow .flow-recap .hz-moon {
   transform: translate(-22px, -24px);
@@ -750,20 +536,16 @@
 .flow .kc-week .kc-check .kc-disk.partial {
   box-shadow: none;
 }
-.flow:not(.wide-touch, .density-roomy, .density-compact) .kc-main .kc-week .kc-rows tr :is(td, th) {
+.flow:not(.wide-touch, .density-roomy, .density-compact)
+  .kc-main
+  .kc-week
+  .kc-rows
+  tr
+  :is(td, th) {
   height: calc(47px * var(--scale, 1));
 }
 .flow .kc-main .kc-week .kc-rows tr :is(td, th) .kc-check {
   min-height: 44px;
-}
-.flow .flow-phone .flow-scene small {
-  margin-top: 0;
-}
-.flow .flow-phone .flow-scene strong {
-  line-height: 1.2;
-}
-.flow .flow-phone .flow-scene strong + small {
-  margin: 0;
 }
 .flow .flow-row bdi:last-child {
   color: var(--tone-sub);
@@ -772,12 +554,7 @@
 .flow .flow-row bdi:nth-child(3) {
   color: var(--tone-title);
 }
-.flow .flow-editor .visual-choices .ve-clock {
-  width: min(55%, 164px);
-  font-size: 15px;
-  height: 42px;
-}
-.flow .kc-main[data-view='journal'] {
+.flow .kc-main[data-view="journal"] {
   position: relative;
 }
 .flow .flow-find {
@@ -792,9 +569,6 @@
   background: var(--win-panel);
   color: var(--tone-title);
 }
-.flow.kc-shell .kc-main .journal .filters[data-collapsed] {
-  display: none;
-}
 @media (min-width: 800px) {
   .flow .flow-find {
     left: 32px;
@@ -802,36 +576,12 @@
   }
 }
 @media (max-width: 365px) {
-  .flow .flow-editor .visual-choices .ve-clock {
-    max-width: 50%;
-  }
   .flow.hz.kc-shell .kc-main .kc-heading[data-short] .kc-title h1 {
     font-size: 24px;
   }
 }
-.flow .flow-studio + .settings-hub {
-  min-height: calc(100dvh - 85px);
-}
-.flow .flow-studio[hidden] {
-  display: none;
-}
-.flow .report-grid {
-  scroll-margin-top: calc(16px + env(safe-area-inset-top));
-}
-.flow .flow-trial summary:focus-visible,
-.flow .flow-tiles button:focus-visible {
-  outline: 3px solid var(--tone-button);
-  outline-offset: 4px;
-}
 .flow .flow-scene strong {
   overflow-wrap: anywhere;
-}
-.flow .flow-phone .flow-scene i + strong {
-  padding-inline-end: 37px;
-}
-.flow .flow-editor .flow-sample button:nth-child(2) {
-  overflow-wrap: anywhere;
-  text-align: start;
 }
 @media (max-width: 360px) {
   .flow .flow-recap {
@@ -841,9 +591,6 @@
     font-size: calc(21px * var(--scale, 1));
   }
 }
-.flow .flow-studio:not([hidden]) + .settings-hub:focus-within {
-  scroll-margin-top: 8px;
-}
 .flow .hz-scene:not([data-night]) .flow-buoys circle:nth-child(2) {
   fill: #f28c30;
   stroke: #995515;
@@ -851,18 +598,6 @@
 }
 .flow .hz-scene:not([data-night]) .flow-buoys path {
   stroke: #bc7729;
-}
-.flow .kc-heading[data-achievements] .hz-scene:not([data-night]) .flow-buoys {
-  filter: drop-shadow(0 1px 1px #305a7175);
-}
-.flow .kc-heading[data-achievements] .hz-scene[data-land='orbit'] .hz-constellation {
-  transform: translate(-12px, 19px);
-}
-.flow .settings-sheet:has(.flow-editor) .dialog-head {
-  position: sticky;
-}
-.flow .flow-editor .visual-choices > div > b {
-  white-space: normal;
 }
 .flow .kc-main .kc-week .kc-check .kc-disk.partial i {
   width: 73%;
@@ -872,268 +607,14 @@
 .flow .hz-scene[data-lights] .sparkle {
   opacity: 0.25;
 }
-.flow .flow-recap .hz-scene[data-night]::after,
-.flow .flow-phone .hz-scene[data-night]::after {
+.flow .flow-recap .hz-scene[data-night]::after {
   background: linear-gradient(230deg, #081e3b99, transparent 48%);
 }
-.flow-phone {
-  overflow: hidden;
-  border-radius: 21px;
-  box-shadow: 0 4px 15px #23437509;
-  border: 1px solid var(--win-rule);
-  margin: 4px 0 0;
-}
-.flow .flow-phone > .flow-scene,
-.flow .flow-trial > .flow-scene {
-  min-height: clamp(109px, 15.6dvh, 148px);
-  padding: clamp(27px, 5.5dvh, 45px) 15px 27px;
-  gap: 1px;
-}
-.flow .flow-phone > .flow-scene strong,
-.flow .flow-trial > .flow-scene strong {
-  font-size: calc(20px * var(--scale, 1));
-  font-weight: 720;
-}
-.flow-phone .flow-scene > i {
-  position: absolute;
-  top: 12px;
-  left: 12px;
-  width: 35px;
-  height: 35px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: #ffffff28;
-  box-shadow: inset 0 0 0 1px currentColor;
-}
-.flow .flow-phone > .flow-scene small {
-  font-size: 14px;
-  font-weight: 570;
-  color: inherit;
-}
-.flow-phone .vp-nav,
-.flow-phone .vp-watch,
-.flow-sample {
-  display: flex;
-  width: calc(100% - 24px);
-  margin-inline: 12px;
-}
-.flow-phone .vp-nav {
-  height: 48px;
-  align-items: center;
-}
-.flow-phone .vp-add {
-  width: 33px;
-  height: 33px;
-}
-.flow-sample {
-  border-bottom: 1px solid var(--win-rule);
-  align-items: stretch;
-}
-.flow-sample button {
-  min-height: 49px;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 7px;
-  overflow: hidden;
-  font-size: calc(15px * var(--scale, 1));
-  font-weight: 600;
-  color: var(--tone-title);
-}
-.flow-phone[data-density='compact'] .flow-sample button {
-  min-height: 41px;
-}
-.flow-phone[data-density='roomy'] .flow-sample button {
-  min-height: 57px;
-}
-.flow-sample button:first-child {
-  width: 40px;
-  flex: none;
-}
-.flow-sample button:nth-child(2) {
-  flex: 1;
-  min-width: 0;
-  justify-content: flex-start;
-}
-.flow .flow-sample button:last-child {
-  min-width: 48px;
-  color: var(--tone-sub);
-  padding-inline: 6px;
-  font-size: 14px;
-}
-.flow-editor i[data-checked],
-.flow-trial i[data-checked] {
-  width: 24px;
-  height: 24px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--tone-button);
-  color: var(--tone-on);
-}
-.flow-editor i[data-checked='false'],
-.flow-trial i[data-checked='false'] {
-  background: none;
-  box-shadow: inset 0 0 0 1.5px var(--tone-sub);
-}
-.flow .flow-editor .flow-hint {
-  margin: 10px auto 13px;
-  color: var(--tone-sub);
-  font-size: 13px;
-  display: flex;
-  gap: 6px;
-  align-items: center;
-}
-.flow .flow-editor > .segments {
-  padding: 4px;
-  border-radius: 15px;
-  min-height: 44px;
-  display: flex;
-}
-.flow .flow-editor > .segments button {
-  flex: 1;
-  min-width: 0;
-  padding: 0 2px;
-  border-radius: 11px;
-  font-size: calc(14px * var(--scale, 1));
-}
-.flow .flow-controls {
-  padding: 7px 0 12px;
-  display: grid;
-  gap: 7px;
-  grid-template-columns: minmax(0, 1fr);
-}
-.flow .flow-controls .flow-line {
-  min-height: 36px;
-}
-.flow .flow-tiles {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-  margin: 0 0 4px;
-}
-.flow .flow-tiles button {
-  position: relative;
-  display: flex;
-  align-items: center;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 5px;
-  padding: 0 0 6px;
-  font-size: 14px;
-  color: var(--tone-title);
-  border-radius: 15px;
-  border: 1px solid var(--win-rule);
-}
-.flow .flow-tiles button[aria-pressed='true'] {
-  color: var(--tone-button);
-  outline: 2px solid currentColor;
-  outline-offset: 2px;
-  font-weight: 660;
-}
-.flow .flow-tiles button > span {
-  width: 100%;
-  position: relative;
-  isolation: isolate;
-  border-radius: 14px 14px 0 0;
-  overflow: hidden;
-  height: clamp(50px, 7.25dvh, 72px);
-  display: grid;
-  place-items: center;
-  background: var(--win-panel);
-}
-.flow-tiles button > i {
-  position: absolute;
-  top: 6px;
-  left: 6px;
-  border-radius: 50%;
-  background: var(--tone-paper);
-  display: grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-}
-.flow .flow-tiles button > span > b {
-  font-size: 25px;
-}
-.flow .flow-next {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  width: 100%;
-  font-size: calc(16px * var(--scale, 1));
-  min-height: 54px;
-  border-top: 1px solid var(--win-rule);
-  color: var(--tone-title);
-  font-weight: 560;
-}
-.flow .flow-next small {
-  margin-inline-start: auto;
-  color: var(--tone-sub);
-  font-size: 14px;
-  font-weight: 450;
-}
-.flow-next > svg:nth-child(2) {
-  margin-inline-start: auto;
-}
-.flow .settings-sheet .flow-controls .tick,
-.flow .flow-trial .tick {
-  min-height: 46px;
-  padding-block: 7px;
-  margin: 0;
-}
-.flow .flow-trial > .flow-scene {
-  border-radius: 19px;
-  padding-top: 16px;
-  min-height: 145px;
-  margin-bottom: 8px;
-}
-.flow .flow-trial .flow-next {
-  margin-bottom: 18px;
-}
-.flow .flow-trial > .flow-tiles {
-  margin-bottom: 16px;
-}
-.flow .flow-trial .flow-tiles span i[data-level='0'] {
-  background: var(--tone-sub);
-}
-.flow .flow-trial .flow-tiles span i[data-level='1'] {
-  box-shadow: 0 0 0 6px var(--tone-chart);
-}
-.flow .flow-trial details {
-  border-top: 1px solid var(--win-rule);
-  margin-bottom: 9px;
-}
-.flow .flow-trial summary {
-  min-height: 42px;
-  line-height: 42px;
-  cursor: pointer;
-  color: var(--tone-button);
-  font-size: 14px;
-}
-.flow .flow-trial .primary {
-  width: 100%;
-}
-.flow .flow-editor .visual-choices {
-  margin-top: 7px;
-}
-.flow .flow-editor .text-options {
-  display: grid;
-  gap: 10px;
-}
-.flow .flow-editor .look-sizes {
-  display: flex;
-}
-.flow .flow-activities,
-.flow .flow-account,
 .flow-presets {
   display: flex;
   gap: 8px;
   align-items: stretch;
 }
-.flow-activities > button,
-.flow-account > button,
 .flow-presets button {
   background: var(--win-panel);
   border-radius: 14px;
@@ -1147,14 +628,6 @@
   font-size: 14px;
   min-height: 48px;
   padding: 6px;
-}
-.flow-activities > button,
-.flow-account > button {
-  flex-direction: column;
-  overflow-wrap: anywhere;
-}
-.flow-activities > button > svg {
-  display: none;
 }
 .flow .minute-choices[data-dials] button {
   display: grid;
@@ -1190,13 +663,4 @@
 }
 .flow .plan-card:has(.flow-days) > small {
   display: none;
-}
-@media (min-width: 701px) {
-  .flow.kc-shell .settings-sheet:has(.flow-editor) {
-    border-radius: 25px;
-    max-height: 94dvh;
-  }
-  .flow .flow-editor {
-    min-height: 0;
-  }
 }

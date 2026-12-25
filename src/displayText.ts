@@ -28,7 +28,6 @@ export const displayOptions = {
 }
 
 export function titleChoice(p?: Preferences) {
-  if (p?.hideHello || p?.showGreeting === false) return 'today'
   return p?.headline === 'today' ? 'personal' : (p?.headline ?? 'personal')
 }
 
@@ -40,7 +39,6 @@ export function todayTitle(
   const choice = titleChoice(prefs)
   if (choice === 'custom' && prefs?.headlineText) return prefs.headlineText
   if (choice === 'weekday') return date.toLocaleDateString('he-IL', { weekday: 'long' })
-  if (choice === 'today') return sections.today
-  if (finished && !prefs?.hideDayProgress) return 'סיימת להיום'
+  if (finished) return 'סיימת להיום'
   return greeting(username ? name : '')
 }

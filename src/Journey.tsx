@@ -5,14 +5,12 @@ import {
   Check,
   ChevronLeft,
   ChevronDown,
-  Flame,
   Snowflake,
   Map,
   Lock,
   Star,
   Sun,
   Target,
-  Sparkles,
   Settings2,
   Trophy,
   CalendarDays,
@@ -21,7 +19,6 @@ import {
   type PlanKey,
   type Life,
   addDays,
-  weekStart,
   boardRows,
   blank,
   tableName,
@@ -30,10 +27,9 @@ import {
   counted,
   repetitions,
   remaining,
-  templates,
 } from '../model.ts'
 import { Dialog, useLife, Badge, shortDate } from './common'
-import { WorldArt, worlds } from './PlanWorld'
+import { WorldArt } from './PlanWorld'
 import {
   activeBusy,
   enabled,
@@ -56,7 +52,6 @@ import {
   suggestion,
   type Trail,
 } from './quests'
-import { ToolPicker } from './Tools'
 import { WeeklyGame } from './WeeklyGame'
 
 function useScope() {
@@ -139,7 +134,7 @@ function Options() {
       <p>{descriptions[mode]}</p>
       {mode !== 'clean' && <Route to="journey" />}
       {mode !== 'clean' && (
-        <details className="adv" open={mode === 'custom' || undefined}>
+        <details className="adv" open={mode === 'custom'}>
           <summary>בחירה אישית</summary>
           {(Object.keys(flags) as Flag[]).map((k) => (
             <label key={k} className="tick">
@@ -156,7 +151,7 @@ function Options() {
         </details>
       )}
       <Route to="challenges" />
-      <button className="text-btn center" onClick={() => open({ kind: 'feedback' })}>
+      <button className="text-btn center" onClick={() => open({ kind: 'settings', group: 'feel' })}>
         צליל, רטט ותנועה
       </button>
       <p>הנקודות מחושבות מהיומן שלך. אפשר לחזור למצב נקי בכל עת בלי לאבד נתונים.</p>
@@ -304,73 +299,10 @@ export function ScoreBadge() {
     </span>
   )
 }
-export function TravelBar() {
-  const { user, open, plan, today } = useLife()
-  const u = useScope()
-  if (
-    !gameOn(user) ||
-    (user.journey?.mode === 'custom' && !user.journey.options?.some((k) => k !== 'fx' && k !== 'mission'))
-  )
-    return null
-  const streak = enabled(user, 'streaks') && !enabled(user, 'world') ? points(user, today).streak : 0
-  const w = weekProgress(u, today)
-  const theme = plan ? tableWorld(user, plan) : 'general'
-  const level = enabled(user, 'levels')
-  const world = enabled(user, 'world')
-  const urgent = activeBusy(user, today)
-  const hasWeek = enabled(user, 'summary') && Object.keys(user.log).some((k) => k < weekStart(today))
-  const streaks = enabled(user, 'streaks')
-  const main = world ? (plan ? tableName(user, plan) : templates[theme]) : streaks ? 'רצף אישי' : 'המסע שלי'
-  const extra = streaks ? streak + ' ימי פעילות' : hasWeek ? 'סיכום שבועי' : w.done + ' מתוך ' + w.goal
-  return (
-    <div
-      className={'travel-bar' + (world ? ' with-world' : '')}
-      style={{ '--realm': worlds[theme].sky[5] } as CSSProperties}
-    >
-      <button aria-label="המסע שלי" className="world-open" onClick={() => open({ kind: 'journey' })}>
-        {world && <WakingWorld name={theme} rate={w.rate} />}
-        {level ? <ScoreBadge /> : streaks ? <Flame size={21} /> : <Sparkles size={20} />}
-        <span className="world-line">
-          <strong>{main}</strong>
-          <small>{world ? w.rate + '% השבוע' : extra}</small>
-        </span>
-        {world && (
-          <span className="route-meter">
-            <i style={{ width: w.rate + '%' }} />
-          </span>
-        )}
-      </button>
-      {hasWeek && [weekStart(today), addDays(weekStart(today), 6)].includes(today) && (
-        <button
-          className="busy-chip week-link"
-          aria-label="סיכום שבועי אישי"
-          onClick={() => open({ kind: 'weeklyGame' })}
-        >
-          <CalendarDays size={17} />
-        </button>
-      )}
-      {enabled(user, 'lightDay') && (
-        <button
-          className="busy-chip"
-          aria-pressed={urgent}
-          aria-label="יום עמוס"
-          onClick={() => open({ kind: 'busyDay' })}
-        >
-          <Sun size={16} />
-          יום עמוס
-        </button>
-      )}
-    </div>
-  )
-}
+
 export type Gain = { n: number; label: string; x: number; y: number; time: number }
 export function celebrate(before: Life, after: Life, day: string, pos?: DOMRect): Gain | null {
-  if (
-    !enabled(after, 'fx') ||
-    after.prefs?.motion === 'reduce' ||
-    matchMedia('(prefers-reduced-motion: reduce)').matches
-  )
-    return null
+  if (!enabled(after, 'fx') || matchMedia('(prefers-reduced-motion: reduce)').matches) return null
   const now = points(after, day),
     prev = points(before, day)
   const n = now.xp - prev.xp
@@ -525,7 +457,7 @@ function Dashboard() {
     </>
   )
 }
-export function Advice() {
+function Advice() {
   const { user, act, busy, today } = useLife()
   const s = suggestion(user, today)
   if (!s || !enabled(user, 'advice')) return null
@@ -563,15 +495,11 @@ export function Mission() {
           : 'צעד אחד לסיום המשימה'
   return (
     <section className="panel mission-panel">
-      {enabled(user, 'mission') ? (
-        <button className="mission-title" onClick={() => open({ kind: 'motivation' })}>
-          <Target size={18} />
-          משימה יומית
-          <ChevronDown size={15} />
-        </button>
-      ) : (
-        <ToolPicker tool="mission" />
-      )}
+      <button className="mission-title" onClick={() => open({ kind: 'motivation' })}>
+        <Target size={18} />
+        משימה יומית
+        <ChevronDown size={15} />
+      </button>
       <div>
         <strong>{a?.name || (dayProgress(u, today).perfect ? 'כל הכבוד, סיימת להיום!' : 'היום פנוי')}</strong>
         <p>{a ? nudge : 'אפשר להמשיך מחר בקצב שלך.'}</p>

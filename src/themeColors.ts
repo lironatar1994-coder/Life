@@ -31,24 +31,6 @@ export const paperNames: Record<Wallpaper, string> = {
   orbit: 'מסלולים',
 }
 export const themeTitle = 'צבעים, טפטים ותאורה'
-export const waterSearch = ['גלים חיים', 'טפט חי', 'טפט מונפש', 'ים בתנועה']
-export const themeSearch = [
-  ...waterSearch,
-  'מראה וערכות נושא',
-  'מראות',
-  'חוף רכס שחר גן ורדים גלקסיה נייר',
-  'צבע מוביל',
-  'טפט',
-  'טפטים',
-  'רקע',
-  'עוצמה',
-  'צבעים',
-  'מצב כהה',
-  'בהיר',
-  'אוטומטי',
-  ...Object.values(paletteNames),
-  ...Object.values(paperNames),
-].join(' ')
 
 // Paper, ink, secondary text, action, emphasis, wash, check, check background, week, curve.
 type Swatches = [string, string, string, string, string, string, string, string, string, string]

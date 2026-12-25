@@ -20,19 +20,10 @@ import {
   Volume2,
   X,
 } from 'lucide-react'
-import {
-  dateOf,
-  glowOn,
-  range,
-  remaining,
-  shortDays,
-  type Account,
-  type Preferences,
-  type Stats,
-} from '../model.ts'
+import { dateOf, range, remaining, shortDays, type Account, type Stats } from '../model.ts'
 import { Context, Dialog, useBack, InPlace, fullDate, hebrewDate, tinted, useLife } from './common'
 import { useTheme } from './Appearance'
-import { momentsOn, WinScene } from './Achievements'
+import { WinScene } from './Achievements'
 import { EveningCard, MemoryCard } from './Evening'
 import { InkRing } from './Finale'
 import { completions, dayWins, didTitle, fullDay, lastGoodDay, spoken, type Win } from './proud'
@@ -49,9 +40,7 @@ import { play, prepareFeedback } from './feedback'
 import { useDropdown } from './Dropdown'
 import { BoardPicker } from './Plans'
 
-export const proudDay = (p?: Preferences) => glowOn(p) && momentsOn(p)
 // The week stands inside the landscape, unless another strip was chosen.
-const weekInside = (p?: Preferences) => proudDay(p) && !p?.hideWeekStrip && !p?.ringStrip && !p?.previousLook
 
 const wideQuery = matchMedia('(min-width: 1180px)')
 export function useWide() {
@@ -158,7 +147,7 @@ export function KeepSentence({ day }: { day: string }) {
 
 // What happened on one day. The same story opens under the header, stands beside the list on a
 // wide screen, and fills the summary window when it is opened from another view.
-export function DayStory({
+function DayStory({
   day,
   change,
   children,
@@ -177,8 +166,7 @@ export function DayStory({
   const peak = Math.max(4, ...week.map((w) => w.length))
   const weekCount = week.reduce((n, w) => n + w.length, 0)
   const few = user.prefs?.fewNumbers
-  const longest =
-    !few && done.length > 1 && !user.prefs?.hideDailyTotal ? [...done].sort((a, b) => b.ms - a.ms)[0] : null
+  const longest = !few && done.length > 1 ? [...done].sort((a, b) => b.ms - a.ms)[0] : null
   return (
     <div className="day-story">
       {children}
@@ -233,7 +221,7 @@ export function DayStory({
         <ShareWin key={'share' + day} days={[day]} title={day === today ? 'היום שלי' : 'מה עשיתי'} />
       )}
       <div className="story-links">
-        {!user.prefs?.hideMoments && weekCount > 0 && (
+        {weekCount > 0 && (
           <button onClick={() => open({ kind: 'moments', day })}>
             <CalendarDays size={17} />
             הרגעים שלי השבוע
@@ -268,7 +256,7 @@ export function StoryWindow({ day }: { day: string }) {
           <strong>
             {!count ? 'היום הזה' : few ? 'מה שהשלמתי' : count === 1 ? 'פעילות שהשלמתי' : 'פעילויות שהשלמתי'}
           </strong>
-          {ms >= 60000 && !few && !user.prefs?.hideDailyTotal && <small>{spoken(ms)} שהקדשתי לעצמי</small>}
+          {ms >= 60000 && !few && <small>{spoken(ms)} שהקדשתי לעצמי</small>}
         </div>
       </DayStory>
     </Dialog>
@@ -282,7 +270,7 @@ function words(user: Account, stats: Stats, day: string, today: string, hour: nu
   const planned = dayProgress(user, stats, day).count
   const full = fullDay(user, stats, day, today)
   const few = user.prefs?.fewNumbers
-  const time = ms >= 60000 && !few && !user.prefs?.hideDailyTotal ? spoken(ms) : ''
+  const time = ms >= 60000 && !few ? spoken(ms) : ''
   const names = done.map((w) => w.a.name).join(', ')
   if (day > today)
     return {
@@ -461,7 +449,7 @@ export function DayFoot() {
             title={anchor === today ? 'היום שלי' : 'מה עשיתי'}
           />
         )}
-        {week && !user.prefs?.hideMoments && (
+        {week && (
           <button className="text-btn" onClick={() => open({ kind: 'moments', day: anchor })}>
             <CalendarDays size={17} />
             הרגעים שלי השבוע
@@ -502,7 +490,7 @@ export function TodayHero({
 }) {
   const life = useLife()
   const { user, anchor, today, marks } = life
-  const { wallpaper, intensity, wallBottom, reduced } = useTheme()
+  const { wallpaper, intensity, reduced } = useTheme()
   const calendar = useDropdown()
   const hour = useClockHour()
   const p = user.prefs
@@ -530,13 +518,13 @@ export function TodayHero({
     const timer = window.setTimeout(() => celebrate(false), 3200)
     return () => clearTimeout(timer)
   }, [finale])
-  const scene = wallpaper !== 'none' && intensity > 0 && !wallBottom
-  const art = p?.plainArt || p?.quietMarks
+  const scene = wallpaper !== 'none' && intensity > 0
+
   const { rate } = dayProgress(scope.user, scope.stats, day)
   const progress = {
-    rate: art ? 0 : rate,
-    lights: art ? 0 : count,
-    mark: art ? undefined : mark,
+    rate: rate,
+    lights: count,
+    mark: mark,
     source: user.uid + day,
   }
   const current = day === today
@@ -552,7 +540,7 @@ export function TodayHero({
   const storyDay = opened || (told.back ?? day)
   const canOpen = day <= today && (tokens.length > 0 || !!told.back || !!user.keeps?.[day])
   const isOpen = !!opened
-  const week = weekInside(p)
+  const week = true
   useBack(() => show(''), isOpen)
   const label = current ? 'מה עשיתי היום' : 'סיכום היום'
   const content = (
@@ -601,25 +589,22 @@ export function TodayHero({
         data-finale={finale || undefined}
         data-open={isOpen || undefined}
       >
-        {scene && <HorizonScene {...progress} finale={finale && !art} />}
+        {scene && <HorizonScene {...progress} finale={finale} />}
         <div className="hero-top">
           <div className="hero-kicker">
-            {!p?.hideHello && (
-              <h1 aria-label={greeting}>
-                <button aria-label="בחירת תאריך" title="בחירת תאריך" {...calendar.trigger}>
-                  {greeting}
-                  <InkStroke {...progress} />
-                </button>
-                {current && user.features?.mood && <MoodButton />}
-              </h1>
-            )}
-            {!p?.hideDate && (
-              <button className="hero-date" aria-label="מעבר לתאריך" {...calendar.trigger}>
-                {date}
-                {user.layout?.hebrew && ' · ' + hebrewDate(day).split(' ').slice(0, 2).join(' ')}
-                <ChevronDown size={14} />
+            <h1 aria-label={greeting}>
+              <button aria-label="בחירת תאריך" title="בחירת תאריך" {...calendar.trigger}>
+                {greeting}
+                <InkStroke {...progress} />
               </button>
-            )}
+              {current && user.features?.mood && <MoodButton />}
+            </h1>
+
+            <button className="hero-date" aria-label="מעבר לתאריך" {...calendar.trigger}>
+              {date}
+              {user.layout?.hebrew && ' · ' + hebrewDate(day).split(' ').slice(0, 2).join(' ')}
+              <ChevronDown size={14} />
+            </button>
           </div>
           {actions}
         </div>
@@ -630,11 +615,7 @@ export function TodayHero({
             aria-label={label}
             aria-expanded={isOpen}
             aria-controls={isOpen ? id : undefined}
-            onClick={() =>
-              p?.dayCards
-                ? life.open({ kind: 'wins', day: told.back ?? day })
-                : show(opened ? '' : (told.back ?? day))
-            }
+            onClick={() => show(opened ? '' : (told.back ?? day))}
           >
             {content}
           </button>
@@ -720,7 +701,7 @@ function WinBar({
             <Disc key={win.a.id} win={win} size={18} />
           ))}
       </span>
-      {time && !user.prefs?.hideDailyTotal && <small>{time}</small>}
+      {time && <small>{time}</small>}
     </button>
   )
 }
@@ -731,8 +712,7 @@ export function SenseOffer() {
   const { user, act, busy, stats, today, anchor } = useLife()
   const [gone, hide] = useState(() => !!localStorage.getItem(offerKey))
   const p = user.prefs
-  if (gone || p?.tones !== undefined || p?.quietMarks || anchor !== today || stats.progress(today).done < 3)
-    return null
+  if (gone || p?.tones !== undefined || anchor !== today || stats.progress(today).done < 3) return null
   const close = () => {
     localStorage.setItem(offerKey, '1')
     hide(true)

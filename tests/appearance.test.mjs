@@ -9,57 +9,30 @@ import {
   appearanceVersion,
   defaultLook,
   fresh,
-  horizonOn,
   sceneMotionOn,
   sceneModeFor,
-  applyProfile,
   resetLook,
-  displayProfile,
-  currentDesign,
   looks,
   optionValues,
 } from '../model.ts'
 
-test('Existing profiles and saved display layouts adopt Horizon once, preserving the diary and user choices made afterwards', () => {
+test('An older account adopts the current look once, with its diary untouched and its later choices kept', () => {
   const db = new DatabaseSync(':memory:')
   try {
     db.exec('CREATE TABLE users (id TEXT PRIMARY KEY, data TEXT, rev INTEGER, username TEXT)')
     const user = fresh('לירון', '2026-12-20', true)
     delete user.appearanceVersion
+    // Choices of options that are gone stay stored: nothing of an account is thrown away.
     user.prefs = {
       classicView: true,
-      previousLook: true,
-      horizon: false,
-      showLandscape: true,
       scheme: 'dark',
-      lighting: 'night',
-      wallpaper: 'orbit',
       palette: 'violet',
       font: 'larger',
-      typeface: 'frank',
       intensity: 0,
-      density: 'compact',
-      hideHello: true,
-      hideDate: true,
-      hideDayProgress: true,
-      hideWeekStrip: true,
-      ringStrip: true,
-      sceneMotion: true,
-      hideRowDetails: true,
-      motion: 'reduce',
-      separate: true,
-      oneHand: true,
-      runs: true,
       tones: true,
     }
-    user.layout.hebrew = true
     user.timer = { id: 'read', start: 123456, parts: {} }
-    user.features = { reminders: true, focus: true }
-    user.screens = { phone: displayProfile(user), desktop: displayProfile(user) }
-    user.screens.desktop.prefs.wallpaper = 'none'
-    user.scenes = [{ name: 'שלי', view: displayProfile(user) }]
-    user.originalDesign = currentDesign(user)
-    user.priorScreens = { phone: currentDesign(user) }
+    user.screens = { phone: { prefs: { palette: 'sky' }, layout: user.layout } }
     const add = db.prepare('INSERT INTO users VALUES(?,?,?,?)')
     const stored = JSON.parse(JSON.stringify(user))
     add.run('a', JSON.stringify(user), 12, 'test')
@@ -77,62 +50,20 @@ test('Existing profiles and saved display layouts adopt Horizon once, preserving
     assert.equal(saved.rev, 13)
     assert.equal(saved.username, 'test')
     assert.equal(next.appearanceVersion, appearanceVersion)
-    for (const key of [
-      'name',
-      'log',
-      'activities',
-      'timer',
-      'tasks',
-      'layout',
-      'features',
-      'autoDone',
-      'selected',
-    ])
-      assert.deepEqual(next[key], stored[key])
-    for (const p of [
-      next.prefs,
-      next.screens.phone.prefs,
-      next.screens.desktop.prefs,
-      next.scenes[0].view.prefs,
-    ]) {
-      assert.ok(horizonOn(p))
-      assert.equal(p.wallpaper, 'sea')
-      assert.equal(p.palette, 'marine')
-      assert.equal(p.scheme, 'light')
-      for (const key of [
-        'font',
-        'typeface',
-        'showLandscape',
-        'density',
-        'lighting',
-        'intensity',
-        'hideHello',
-        'hideDate',
-        'hideDayProgress',
-        'sceneMotion',
-      ])
-        assert.equal(p[key], undefined)
-      assert.equal(p.oneHand, true)
-      assert.equal(p.hideRowDetails, true)
-    }
-    assert.equal(next.prefs.motion, 'reduce')
-    assert.equal(next.prefs.runs, true)
-    assert.equal(next.scenes[0].name, 'שלי')
+    const { prefs, appearanceVersion: _, ...rest } = next
+    const { prefs: before, ...kept } = stored
+    assert.deepEqual(rest, kept)
+    assert.deepEqual(prefs, { classicView: before.classicView, tones: true, ...defaultLook })
     assert.deepEqual(JSON.parse(read.get('b').data).prefs, defaultLook)
     assert.equal(read.get('c').rev, 7)
     assert.equal(JSON.parse(read.get('c').data).prefs.palette, 'berry')
-    mutate(next, { op: 'look', screen: 'phone', key: 'garden' }, Date.now())
-    mutate(next, { op: 'headline', screen: 'phone', key: 'custom', text: 'בקצב שלי' }, Date.now())
+    mutate(next, { op: 'look', key: 'garden' }, Date.now())
+    mutate(next, { op: 'headline', key: 'custom', text: 'בקצב שלי' }, Date.now())
     db.prepare('UPDATE users SET data=? WHERE id=?').run(JSON.stringify(next), 'a')
     migrateAppearance(db)
     assert.equal(read.get('a').rev, 13)
     assert.deepEqual(JSON.parse(read.get('a').data), next)
-    assert.equal(next.screens.phone.prefs.palette, 'rosewood')
-    assert.equal(next.screens.phone.prefs.headlineText, 'בקצב שלי')
-    assert.equal(next.screens.desktop.prefs.headlineText, undefined)
-    assert.equal(next.screens.desktop.prefs.palette, 'marine')
-    mutate(next, { op: 'style', key: 'original', screen: 'phone' }, Date.now())
-    assert.equal(next.screens.phone.prefs.palette, 'rosewood')
+    assert.equal(next.prefs.palette, 'rosewood')
   } finally {
     db.close()
   }
@@ -161,7 +92,6 @@ test('Color presets and Hebrew text settings are validated, independent and rese
 test('Horizon artwork honors the same pause across all looks without changing other display choices', () => {
   const data = fresh('לירון', '2026-12-20', true)
   assert.equal(sceneMotionOn(data.prefs), true)
-  assert.equal(sceneMotionOn({ classicView: true }), false)
   mutate(data, { op: 'pref', key: 'sceneMotion', val: false })
   for (const key of Object.keys(looks)) {
     mutate(data, { op: 'look', key })
@@ -178,32 +108,28 @@ test('Shared display options and headings agree for personal, custom, private an
   const title = (prefs, done = true, username = 'liron') =>
     todayTitle({ name: 'לירון שם', username, prefs }, date, done)
   assert.equal(title({}), 'סיימת להיום')
-  assert.match(title({ hideDayProgress: true }), /, לירון$/)
+  assert.match(title({}, false), /, לירון$/)
   assert.doesNotMatch(title({}, false, null), /לירון/)
   assert.equal(title({ headline: 'weekday' }), 'יום ראשון')
   assert.equal(title({ headline: 'custom', headlineText: 'הדרך שלי' }), 'הדרך שלי')
-  assert.equal(title({ hideHello: true }), 'היום')
-  assert.equal(title({ showGreeting: false }), 'היום')
 })
 
-test('Scene modes respect paused accounts, separate layouts, reset and validation', () => {
+test('Scene modes respect a paused account, a reset and validation', () => {
   const data = fresh('לירון', '2026-12-20', true)
   assert.equal(sceneModeFor(data.prefs), 'live')
   assert.equal(sceneModeFor({ ...data.prefs, sceneMotion: false }), 'quiet')
-  const pref = (key, val) => mutate(data, { op: 'pref', key, val, screen: 'phone' })
+  const pref = (key, val) => mutate(data, { op: 'pref', key, val })
   assert.throws(() => pref('sceneMode', 'other'))
-  pref('separate', true)
   pref('sceneMode', 'dynamic')
-  const mode = () => sceneModeFor(data.screens.phone.prefs)
+  const mode = () => sceneModeFor(data.prefs)
   assert.equal(mode(), 'dynamic')
   pref('sceneMotion', false)
   assert.equal(mode(), 'quiet')
   pref('sceneMotion', true)
   assert.equal(mode(), 'dynamic')
-  assert.equal(sceneModeFor(resetLook(data.screens.phone.prefs)), 'live')
+  assert.equal(sceneModeFor(resetLook(data.prefs)), 'live')
   pref('sceneMode', 'quiet')
   assert.equal(mode(), 'quiet')
-  assert.equal(sceneModeFor(applyProfile(data, data.screens.desktop).prefs), 'live')
 })
 
 test('Local sky is continuous around midnight, clears morning mist and brings back stars gradually', () => {

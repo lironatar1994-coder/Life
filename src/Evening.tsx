@@ -11,7 +11,7 @@ import { completions, dayWins, spoken } from './proud'
 
 const doneKey = (uid: string) => 'life-evening-' + uid
 // From six in the evening until the day turns over, also after midnight for whoever ends later.
-export function isEvening(today: string, now = new Date()) {
+function isEvening(today: string, now = new Date()) {
   return now.getHours() >= 18 || dayAt(now.getTime()) !== today
 }
 
@@ -67,7 +67,7 @@ export function EveningCard() {
   }
   const { done, started, count, ms } = dayWins(user, stats, today)
   const few = user.prefs?.fewNumbers
-  const time = ms >= 60000 && !user.prefs?.hideDailyTotal && !few ? spoken(ms) : ''
+  const time = ms >= 60000 && !few ? spoken(ms) : ''
   const longest = !few && time && done.length > 1 ? [...done].sort((a, b) => b.ms - a.ms)[0] : null
   if (parting)
     return (

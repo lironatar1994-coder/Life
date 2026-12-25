@@ -1,22 +1,10 @@
-.checkcell {
-  user-select: none;
-  -webkit-touch-callout: none;
-}
-.focus-filter,
-.shortcuts .segments button,
-.day-list > div,
-.day-list button:first-child {
+.shortcuts .segments button {
   display: flex;
   align-items: center;
   gap: 6px;
 }
-.focus-filter[aria-pressed='true'],
-.previous summary,
 .shortcuts .segments button {
   color: var(--brand);
-}
-.focus-filter {
-  font-weight: 600;
 }
 .shortcuts .segments button {
   justify-content: center;
@@ -34,73 +22,13 @@
   font-size: 15px;
   margin-bottom: 7px;
 }
-.previous {
-  padding: 10px 14px;
-  border-radius: 12px;
-  background: var(--wash);
-  min-width: 0;
-  font-size: 14px;
-}
-.previous summary {
-  cursor: pointer;
-  font-weight: 550;
-}
-.previous span,
-.day-list span,
-.day-list small {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  text-align: start;
-}
-.previous span,
-.previous p {
-  color: var(--ink);
-  font-weight: 400;
-  margin-top: 4px;
-  overflow-wrap: anywhere;
-}
-.previous[open] span {
-  display: none;
-}
 .recent-rests {
   margin-top: 14px;
 }
-.recent-rests small,
-.day-list small {
+.recent-rests small {
   display: block;
   color: var(--muted);
   font-weight: 400;
-}
-.day-list {
-  overflow: auto;
-  flex: 1;
-}
-.day-list p {
-  text-align: center;
-  font-size: 15px;
-  color: var(--muted);
-  margin: 1.5em auto;
-}
-.day-list > div {
-  justify-content: space-between;
-  padding: 6px 0;
-  border-bottom: 1px solid var(--line);
-}
-.day-list button:first-child {
-  gap: 10px;
-  min-width: 0;
-  flex: 1;
-  font-weight: 530;
-}
-.day-list .text-btn {
-  min-width: 34px;
-  min-height: 34px;
-  justify-content: center;
-}
-.day-list > div:last-child {
-  border: 0;
 }
 .toast {
   max-width: calc(100vw - 18px);
@@ -110,36 +38,14 @@
   flex-shrink: 0;
   white-space: nowrap;
 }
-@media (max-width: 980px) and (min-width: 701px) {
-  .no-tool .chart {
-    grid-column: 1/-1;
-  }
-}
 @media (max-width: 700px) {
-  .focus-filter {
-    font-size: 12px;
-    gap: 3px;
-  }
   .toast {
     padding-inline: 11px;
     gap: 7px;
   }
-  .no-tool .board {
-    grid-row: 1;
-  }
-  .no-tool .chart {
-    grid-row: 2;
-  }
-  .day-tool .day-list {
-    font-size: 14px;
-  }
-  .tool-choices button {
-    font-size: 13px;
-  }
 }
 .time-goal-row,
-.goal-progress div,
-.daily-tip button {
+.goal-progress div {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -151,14 +57,14 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.time-goal-row input[type='number'] {
+.time-goal-row input[type="number"] {
   width: 66px;
 }
 .time-goal-row select {
   width: 78px;
 }
 .time-goal-row select,
-.time-goal-row input[type='number'] {
+.time-goal-row input[type="number"] {
   padding: 6px;
   font-size: 14px;
 }
@@ -178,46 +84,10 @@
 .goal-progress i i {
   background: var(--brand);
 }
-.day-list button > span:nth-child(2) {
-  flex: 1;
-}
-.day-list .goal-progress {
-  white-space: normal;
-}
-.day-list button > svg {
-  color: var(--brand);
-  flex-shrink: 0;
-}
-.day-list > small {
-  color: var(--muted);
-}
-.daily-tip {
-  background: var(--wash);
-  border-radius: 14px;
-  padding: 14px;
-  min-height: 0;
-  overflow: auto;
-}
-.daily-tip small,
 .time-switch small {
   display: block;
   color: var(--brand);
   font-size: 13px;
-}
-.daily-tip h3,
-.daily-tip p {
-  overflow-wrap: anywhere;
-  margin: 5px 0;
-}
-.daily-tip h3 {
-  font: 550 19px var(--heading);
-}
-.daily-tip p {
-  font-size: 15px;
-  line-height: 1.5;
-}
-.daily-tip button {
-  margin-top: 9px;
 }
 .edit-countdown {
   letter-spacing: inherit;
@@ -235,7 +105,7 @@
   padding: 10px;
   margin: 6px 0;
 }
-.by-day input[type='time'] {
+.by-day input[type="time"] {
   padding: 4px;
   font-size: 14px;
   min-height: 35px;
@@ -252,14 +122,5 @@
 @media (max-width: 420px) {
   .time-goal-row .badge {
     display: none;
-  }
-  .daily-tip {
-    padding: 10px 12px;
-  }
-  .daily-tip p {
-    font-size: 14px;
-  }
-  .daily-tip h3 {
-    font-size: 17px;
   }
 }

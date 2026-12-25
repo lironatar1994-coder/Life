@@ -1,32 +1,32 @@
 /* Signature pairs Rubik headings with Heebo copy. Keep clocks and counters tabular. */
 :root {
-  --heebo: 'Heebo Variable', sans-serif;
-  --rubik: 'Rubik Variable', sans-serif;
-  --frank: 'Frank Ruhl Libre Variable', serif;
-  --digits: 'DM Sans Variable';
+  --heebo: "Heebo Variable", sans-serif;
+  --rubik: "Rubik Variable", sans-serif;
+  --frank: "Frank Ruhl Libre Variable", serif;
+  --digits: "DM Sans Variable";
   --heading: var(--rubik);
   --numbers: var(--digits), var(--heebo);
   font: 16px/1.42 var(--heebo);
 }
-.appearance[data-face='heebo'],
-.font-picker [data-font='heebo'] {
+.appearance[data-face="heebo"],
+.font-picker [data-font="heebo"] {
   --face: var(--heebo);
 }
-.appearance[data-face='rubik'],
-.font-picker [data-font='rubik'],
-.font-picker [data-font='signature'] {
+.appearance[data-face="rubik"],
+.font-picker [data-font="rubik"],
+.font-picker [data-font="signature"] {
   --face: var(--rubik);
 }
-.appearance[data-face='frank'],
-.font-picker [data-font='frank'] {
+.appearance[data-face="frank"],
+.font-picker [data-font="frank"] {
   --face: var(--frank);
 }
-.appearance[data-face]:not([data-face='signature']) {
+.appearance[data-face]:not([data-face="signature"]) {
   --heading: var(--face);
   --numbers: var(--digits), var(--face);
   font-family: var(--numbers);
 }
-.appearance[data-face='frank'] .kc-main .kc-label strong {
+.appearance[data-face="frank"] .kc-main .kc-label strong {
   font-weight: 700;
   font-size: calc(19px * var(--scale, 1));
 }

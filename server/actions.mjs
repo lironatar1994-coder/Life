@@ -17,32 +17,15 @@ import {
   tableRows,
   matchRow,
   templates,
-  designKeys,
-  currentDesign,
-  styledDesign,
-  homeStyles,
-  addActions,
-  allSwipe,
-  displayProfile,
-  displayFields,
-  quickPrefs,
-  momentLinks,
-  momentViews,
-  applyProfile,
-  prefGroups,
-  defaultLook,
   resetLook,
   looks,
   activeTimer,
   available,
-  actionList,
   optionValues,
   setSceneMotion,
   wallpapers,
   colorSchemes,
   switches,
-  toolNames,
-  presetsUI,
   dayAt,
   addDays,
   freshColor,
@@ -95,18 +78,7 @@ function untouchedWish(data, item) {
   const linked = [data.boards, data.shortcuts, data.rests, data.journey, data.timer, data.others]
   return (
     !item.archived &&
-    [
-      'reminder',
-      'reminderDays',
-      'snooze',
-      'timeGoal',
-      'weeklyTargets',
-      'folder',
-      'slot',
-      'pinned',
-      'tap',
-      'hold',
-    ].every((key) => !item[key]) &&
+    ['reminder', 'reminderDays', 'snooze', 'timeGoal', 'weeklyTargets'].every((key) => !item[key]) &&
     data.selected !== id &&
     data.counterId !== id &&
     !linked.some((part) => JSON.stringify(part ?? null).includes(JSON.stringify(id)))
@@ -116,28 +88,6 @@ function perform(data, body, now, operationId) {
   // Stable IDs let later edits reference a task or activity created while disconnected.
   const randomUUID = () => operationId || globalThis.crypto.randomUUID()
   const { op, id, day } = body
-  const screen = body.screen
-  if (
-    data.prefs?.separate &&
-    (screen === 'phone' || screen === 'desktop') &&
-    (['look', 'headline', 'layout', 'scene', 'preset', 'counter', 'shortcuts', 'design', 'style'].includes(
-      op,
-    ) ||
-      (op === 'pref' && displayFields.includes(body.key)) ||
-      (op === 'resetPrefs' && ['home', 'appearance', 'tablePrefs', 'mobile'].includes(body.key)))
-  ) {
-    const view = applyProfile(data, data.screens?.[screen] || displayProfile(data))
-    view.originalDesign = data.priorScreens?.[screen]
-    mutate(view, { ...body, screen: null }, now, operationId)
-    if (op === 'design' || op === 'style') {
-      data.priorScreens ??= {}
-      data.priorScreens[screen] = view.originalDesign
-    }
-    data.screens ??= {}
-    data.screens[screen] = displayProfile(view)
-    for (const key of ['counterId', 'shortcuts', 'scenes', 'options']) if (view[key]) data[key] = view[key]
-    return
-  }
   const today = dayAt(now, data.boundary)
   const a = data.activities.find((item) => item.id === id)
   const t = data.timer
@@ -156,15 +106,8 @@ function perform(data, body, now, operationId) {
     data.timer = data.others?.pop() || null
     if (data.timer) data.selected = data.timer.id
   }
-  function finish(corrected, mode) {
-    check(mode === undefined || (data.prefs?.finishChoice && ['done', 'time', 'both'].includes(mode)))
+  function finish(corrected) {
     if (t.rest) {
-      data.timer = null
-      return
-    }
-    if (mode === 'done') {
-      const item = data.activities.find((x) => x.id === t.id)
-      saveEntry(data, t.id, today, nextSession(item, today))
       data.timer = null
       return
     }
@@ -182,25 +125,10 @@ function perform(data, body, now, operationId) {
     }
     const item = data.activities.find((x) => x.id === t.id)
     for (const [k, ms] of Object.entries(parts)) {
-      const measurement = {}
-      if (ms > 0 && data.prefs?.runs) {
-        const dayStart = dateOf(k),
-          dayEnd = dateOf(addDays(k, 1))
-        dayStart.setHours(0, t.boundary || 0, 0, 0)
-        dayEnd.setHours(0, t.boundary || 0, 0, 0)
-        const start = Math.max(t.began ?? t.start ?? now - ms, +dayStart)
-        const end = Math.min(t.pausedAt ?? now, +dayEnd)
-        const span = start < end ? { start, end: t.limit || corrected ? Math.min(end, start + ms) : end } : {}
-        measurement.runs = [
-          ...(data.log[k]?.[t.id]?.runs || []),
-          { key: randomUUID(), ...span, ms, note: value(body.runNote ?? '', 500) },
-        ]
-      }
       if (ms > 0)
         saveEntry(data, t.id, k, {
-          ...measurement,
           ms: (data.log[k]?.[t.id]?.ms || 0) + ms,
-          ...((mode ? mode === 'both' : data.autoDone)
+          ...(data.autoDone
             ? item.goal > 1 || item.repeatLimit
               ? nextSession(item, k)
               : { done: true, reps: data.log[k]?.[t.id]?.reps || 1 }
@@ -304,35 +232,6 @@ function perform(data, body, now, operationId) {
       saveEntry(data, id, day, { note })
       return
     }
-    case 'measurement': {
-      check(
-        data.prefs?.runs &&
-          a &&
-          typeof day === 'string' &&
-          keyOf(dateOf(day)) === day &&
-          day <= today &&
-          day >= '1900-01-01',
-      )
-      const prev = data.log[day]?.[id]
-      const runs = [...(prev?.runs || [])]
-      const idx = runs.findIndex((x) => x.key === body.key)
-      check(!body.key || idx >= 0, 'המדידה השתנתה. יש לפתוח מחדש')
-      const old = idx >= 0 ? runs[idx] : null
-      let ms = (prev?.ms || 0) - (old?.ms || 0)
-      if (body.remove) {
-        check(old)
-        runs.splice(idx, 1)
-      } else {
-        check(Number.isSafeInteger(body.ms) && body.ms > 0 && body.ms <= 86400000, 'משך המדידה אינו תקין')
-        const next = { ...old, key: old?.key || randomUUID(), ms: body.ms, note: value(body.note ?? '', 500) }
-        if (old?.start && old.ms !== next.ms) next.end = old.start + next.ms
-        if (idx < 0) runs.push(next)
-        else runs[idx] = next
-        ms += body.ms
-      }
-      saveEntry(data, id, day, { runs, ms })
-      return
-    }
     case 'timeSettings': {
       const { boundary, checkAfter, minutes, breakMinutes, pomodoro } = body
       check([boundary, checkAfter, minutes, breakMinutes].every(Number.isInteger))
@@ -421,11 +320,8 @@ function perform(data, body, now, operationId) {
         'התזכורת כבר טופלה או השתנתה',
       )
       if (body.action === 'play') {
-        check(
-          timed(a) && !activeTimer(data, id) && (!t || (data.prefs.parallel && !t.limit)),
-          'יש מדידה אחרת פעילה. אפשר לעבור אליה מהסטופר',
-        )
-        mutate(data, { op: 'start', id, parallel: !!t }, now, operationId)
+        check(timed(a) && !activeTimer(data, id) && !t, 'יש מדידה אחרת פעילה. אפשר לעבור אליה מהסטופר')
+        mutate(data, { op: 'start', id }, now, operationId)
       } else {
         check(body.action === 'check')
         const reps = (data.log[day]?.[id]?.reps || 0) + 1
@@ -529,45 +425,7 @@ function perform(data, body, now, operationId) {
     }
     case 'choice': {
       const { key, val } = body
-      if (key === 'momentLinks')
-        check(
-          Array.isArray(val) &&
-            val.length <= 3 &&
-            new Set(val).size === val.length &&
-            val.every((k) => momentLinks.includes(k)),
-          'אפשר לבחור עד שלושה קיצורים שונים',
-        )
-      else if (key === 'add')
-        check(
-          Array.isArray(val) &&
-            val.length > 0 &&
-            new Set(val).size === val.length &&
-            val.every((x) => addActions.includes(x)),
-        )
-      else if (key === 'primary') check(val === 'menu' || addActions.includes(val))
-      else if (key === 'right' || key === 'left') check(allSwipe.includes(val))
-      else if (key === 'times' || key === 'amounts')
-        check(
-          Array.isArray(val) &&
-            val.length > 0 &&
-            val.length <= 4 &&
-            val.every((n) => Number.isInteger(n) && n > 0 && n <= (key === 'times' ? 1440 : 999999)),
-          'יש לבחור עד ארבעה מספרים חיוביים',
-        )
-      else if (key === 'quickPrefs')
-        check(
-          Array.isArray(val) &&
-            val.length === 4 &&
-            new Set(val).size === 4 &&
-            val.every((k) => quickPrefs.includes(k)),
-          'יש לבחור ארבע הגדרות שונות',
-        )
-      else if (key === 'pins')
-        check(
-          Array.isArray(val) && val.length <= 5 && val.every((x) => typeof x === 'string' && x.length <= 48),
-          'אפשר לנעוץ עד חמש הגדרות',
-        )
-      else if (key === 'silence')
+      if (key === 'silence')
         check(
           Array.isArray(val) &&
             val.length === 2 &&
@@ -597,18 +455,7 @@ function perform(data, body, now, operationId) {
       }
       check(typeof key === 'string' && Object.hasOwn(looks, key))
       const { palette, wallpaper, lighting } = looks[key]
-      data.prefs = {
-        ...data.prefs,
-        horizon: true,
-        previousLook: false,
-        classicView: false,
-        showLandscape: false,
-        palette,
-        wallpaper,
-        lighting,
-        wallBottom: false,
-        intensity: 55,
-      }
+      data.prefs = { ...data.prefs, palette, wallpaper, lighting, intensity: 55 }
       return
     }
     case 'headline': {
@@ -620,257 +467,52 @@ function perform(data, body, now, operationId) {
         prefs.headlineText = text
       }
       prefs.headline = body.key
-      prefs.hideHello = body.key === 'today'
-      prefs.showGreeting = !prefs.hideHello
-      return
-    }
-    case 'resetPrefs': {
-      check(typeof body.key === 'string' && Object.hasOwn(prefGroups, body.key))
-      if (body.key === 'watches') check(!data.others?.length, 'יש לסיים את המדידות הנוספות')
-      for (const key of prefGroups[body.key]) if (data.prefs) delete data.prefs[key]
-      if (body.key === 'home') {
-        data.layout = { ...defaultLayout }
-        data.prefs = { ...data.prefs, horizon: true }
-      }
-      if (body.key === 'appearance') {
-        data.prefs = { ...data.prefs, ...defaultLook }
-        delete data.prefs.hideHello
-        delete data.prefs.showGreeting
-      }
-      for (const key of {
-        notifications: ['later', 'silence', 'evening', 'habitSince'],
-        mobile: ['left', 'right'],
-        quickAdd: ['add', 'primary', 'times', 'amounts'],
-      }[body.key] || [])
-        if (data.options) delete data.options[key]
-      return
-    }
-    case 'scene': {
-      const name = value(body.name, 32, true)
-      data.scenes ??= []
-      const item = data.scenes.find((x) => x.name === name)
-      if (body.save === true) {
-        check(!item && data.scenes.length < 12, 'יש לבחור שם חדש. אפשר לשמור עד 12 פריסות')
-        data.scenes.push({ name, view: displayProfile(data) })
-      } else {
-        check(item)
-        if (body.remove) data.scenes = data.scenes.filter((x) => x !== item)
-        else Object.assign(data, applyProfile(data, item.view))
-      }
-      return
-    }
-    case 'momentViews': {
-      check(typeof body.enabled === 'boolean')
-      for (const key of momentViews) mutate(data, { op: 'pref', key, val: body.enabled, screen }, now)
       return
     }
     case 'pref': {
       const { key, val } = body
       check(typeof key === 'string')
-      if (key === 'autoSwitch' && val) check(!data.others?.length, 'יש לסיים את המדידות הנוספות')
-      if (key === 'parallel' && !val) check(!data.others?.length, 'יש לסיים קודם את המדידות הנוספות')
       if (key === 'headline')
         return mutate(data, { op: 'headline', key: val, text: data.prefs?.headlineText }, now)
-      if (key === 'favorites')
-        check(
-          Array.isArray(val) &&
-            val.length <= 4 &&
-            new Set(val).size === val.length &&
-            val.every((x) => toolNames.includes(x) && x !== 'none'),
-        )
-      else if (key === 'wallpaper') check(wallpapers.includes(val))
+      if (key === 'wallpaper') check(wallpapers.includes(val))
       else if (key === 'scheme') check(colorSchemes.includes(val))
-      else if (key === 'liveWaves') check(typeof val === 'boolean')
       else if (key === 'intensity') check(Number.isInteger(val) && val >= 0 && val <= 100)
       else if (switches.includes(key)) check(typeof val === 'boolean')
       else check(Object.hasOwn(optionValues, key) && optionValues[key].includes(val))
       data.prefs ??= {}
       if (key === 'sceneMotion' || key === 'sceneMode') setSceneMotion(data.prefs, key, val)
       else data.prefs[key] = val
-      // The three preview levels combine check feedback and scene response in one revision.
-      if (key === 'plainArt' && (!val || typeof body.quietMarks === 'boolean'))
-        data.prefs.quietMarks = !!val && body.quietMarks === true
-      if (key === 'quietMarks' && val) data.prefs.plainArt = true
-      if (key === 'dayChart' && val) data.prefs.hideChart = false
-      if (key === 'hideChart') data.prefs.dayChart = !val
-      if (key === 'showGreeting') data.prefs.hideHello = !val
-      if (key === 'hideHello') data.prefs.showGreeting = !val
-      if (key === 'watchCard' && val) {
-        data.prefs.hideTool = false
-        delete data.prefs.rowCountdown
-      }
       if (key === 'smartReminders' && val) data.options = { ...data.options, habitSince: now }
-      if (key === 'runNotes' && val) data.prefs.runs = true
-      if (key === 'runs' && !val) data.prefs.runNotes = false
-      if (key === 'autoSwitch' && val && data.prefs.parallel) data.prefs.parallel = false
-      if (key === 'parallel' && val) data.prefs.autoSwitch = false
-      if (val && ['averages', 'comparison', 'popularHours', 'records', 'heatmap', 'forecast'].includes(key))
-        data.prefs.insights = true
       return
     }
-    case 'design':
-    case 'style': {
-      const restore = op === 'style' && body.key === 'original'
-      if (op === 'style') check(restore ? data.originalDesign : homeStyles.includes(body.key))
-      const view =
-        op === 'design'
-          ? body.view
-          : restore
-            ? data.originalDesign
-            : styledDesign(body.key, data.prefs?.classicView)
-      check(view?.layout && view.prefs && typeof view.prefs === 'object' && !Array.isArray(view.prefs))
-      const draft = { ...data, prefs: { ...data.prefs } }
-      for (const key of designKeys) delete draft.prefs[key]
-      for (const [key, val] of Object.entries(view.prefs)) {
-        check(designKeys.includes(key))
-        mutate(draft, { op: 'pref', key, val }, now)
-      }
-      const { tool, summary, streak, graph, hebrew } = view.layout
-      mutate(draft, { op: 'layout', tool, summary, streak, graph, hebrew }, now)
-      check(
-        !draft.prefs.hideBoard ||
-          draft.prefs.bare ||
-          !draft.prefs.hideChart ||
-          (!draft.prefs.hideTool && tool !== 'none'),
-        'צריך להשאיר לפחות רכיב אחד במסך',
-      )
-      if (restore) delete data.originalDesign
-      else data.originalDesign ??= currentDesign(data)
-      data.layout = draft.layout
-      data.prefs = draft.prefs
+    case 'hebrew': {
+      check(typeof body.val === 'boolean')
+      data.layout = { ...(data.layout ?? defaultLayout), hebrew: body.val }
       return
     }
-    case 'preset': {
-      check(typeof body.key === 'string' && Object.hasOwn(presetsUI, body.key))
-      const { tool, start, summary, hideChart, hideHello, hideDate } = presetsUI[body.key]
-      const full = body.key === 'full'
-      const minimal = body.key === 'minimal'
-      const layout = data.layout ?? defaultLayout
-      data.prefs = {
-        ...data.prefs,
-        start,
-        dayChart: !hideChart,
-        watchCard: full || body.key === 'measure',
-        hideChart,
-        hideHello,
-        hideDate,
-        order: 'default',
-        hideBoard: false,
-        hideTool: false,
-        bare: false,
-      }
+    // Which clock stands above the activities: none, a stopwatch or a timer. Never starts or stops one.
+    case 'clock': {
+      check(['none', 'timer', 'countdown'].includes(body.key))
       data.layout = {
-        ...layout,
-        tool: full && layout.tool !== 'none' ? layout.tool : tool,
-        summary,
-        streak: full || (!minimal && layout.streak),
-        graph: body.key === 'daily' ? 'progress' : body.key === 'measure' ? 'time' : layout.graph,
+        ...(data.layout ?? defaultLayout),
+        tool: body.key === 'countdown' ? 'countdown' : 'timer',
       }
+      data.prefs = { ...data.prefs, watchCard: body.key === 'timer' }
       return
     }
-    case 'layout': {
-      const { tool, summary, streak, graph, hebrew } = body
-      check(toolNames.includes(tool) && ['time', 'progress'].includes(graph))
-      check([summary, streak, hebrew].every((v) => typeof v === 'boolean'))
-      // One atomic choice, scoped to the current display profile. Never
-      // start, stop or switch a running measurement when editing layout.
-      if (body.clockView !== undefined) {
-        const row = body.clockView === 'row'
-        check(row || ['compact', 'full', 'auto'].includes(body.clockView))
-        check(row || tool === 'timer' || tool === 'countdown')
-        data.prefs ??= {}
-        const p = data.prefs
-        p.watchCard = !row && tool === 'timer'
-        p.rowCountdown = row && tool === 'countdown'
-        p.dockWatch = false
-        if (row) {
-          p.externalClock = false
-          p.hideActions = false
-          p.hideBoard = false
-        } else {
-          p.watchSize = body.clockView
-          p.hideTool = false
-        }
-        data.layout = { tool, summary, streak, graph, hebrew }
-        return
-      }
-      if (
-        !data.prefs?.classicView &&
-        (body.pickTool === true || tool !== (data.layout ?? defaultLayout).tool)
-      ) {
-        data.prefs ??= {}
-        data.prefs.hideTool = false
-        delete data.prefs.rowCountdown
-        data.prefs.watchCard = tool === 'timer'
-      }
-      data.layout = { tool, summary, streak, graph, hebrew }
-      return
-    }
-    case 'tap': {
-      check(a && !a.archived)
-      if (body.action !== undefined) {
-        check(actionList(a).includes(body.action))
-        a.tap = body.action
-      }
-      if (body.hold !== undefined) {
-        const base = ['quick', 'entry', 'note', 'edit']
-        if (tracksCount(a)) base.push('amount', 'plus')
-        if (timed(a)) base.push('start', 'minutes')
-        check(base.includes(body.hold))
-        if (body.hold === 'plus') {
-          check(Number.isInteger(body.step) && body.step > 0 && body.step <= 999999)
-          a.step = body.step
-        }
-        a.hold = body.hold
-      }
-      if (body.distance !== undefined) {
-        check(typeof body.distance === 'boolean')
-        a.distance = body.distance
-      }
-      return
-    }
-    case 'shortcuts': {
-      const list = body.items
-      check(Array.isArray(list) && list.length <= 3 && new Set(list.map((x) => x?.id)).size === list.length)
-      data.shortcuts = list.map((row) => {
-        const a = data.activities.find((x) => x.id === row?.id && !x.archived)
-        check(a && actionList(a).includes(row.action))
-        return { id: a.id, action: row.action }
-      })
-      if (body.show && list.length) data.layout = { ...(data.layout ?? defaultLayout), tool: 'shortcuts' }
-      return
-    }
-    case 'counter':
-      check(a && !a.archived && tracksCount(a))
-      data.counterId = id
-      if (body.show === true) data.layout = { ...(data.layout ?? defaultLayout), tool: 'count' }
-      return
+    // Tasks have no screen of their own any more. A change that waited on a device is still kept.
     case 'task': {
       data.tasks ??= []
+      const index = data.tasks.findIndex((x) => x.id === id)
+      check(!id || index >= 0)
       if (!id) {
         check(data.tasks.length < 100, 'הרשימה מלאה. אפשר להסיר משימות שהושלמו')
         data.tasks.unshift({ id: randomUUID(), text: value(body.text, 120, true), done: false })
-      } else {
-        const index = data.tasks.findIndex((x) => x.id === id)
-        check(index >= 0)
-        if (body.remove === true) data.tasks.splice(index, 1)
-        else {
-          if (body.text !== undefined) {
-            data.tasks[index].text = value(body.text, 120, true)
-            if (body.postponed !== undefined) {
-              check(
-                data.prefs?.taskEditing &&
-                  typeof body.postponed === 'string' &&
-                  (!body.postponed ||
-                    (body.postponed >= today && keyOf(dateOf(body.postponed)) === body.postponed)),
-              )
-              data.tasks[index].postponed = body.postponed
-            }
-          } else {
-            check(typeof body.done === 'boolean')
-            data.tasks[index].done = body.done
-          }
-        }
+      } else if (body.remove === true) data.tasks.splice(index, 1)
+      else if (body.text !== undefined) data.tasks[index].text = value(body.text, 120, true)
+      else {
+        check(typeof body.done === 'boolean')
+        data.tasks[index].done = body.done
       }
       return
     }
@@ -910,8 +552,6 @@ function perform(data, body, now, operationId) {
           changes.ms = body.ms
         }
       }
-      const delta = changes.reps - (data.log[day]?.[id]?.reps || 0)
-      if (data.prefs?.typical && tracksCount(a) && delta > 0) a.doses = [...(a.doses || []).slice(-29), delta]
       saveEntry(data, id, day, changes)
       if (data.log[day]?.[id] && !a.archived) data.lastActivity = id
       return
@@ -1128,36 +768,14 @@ function perform(data, body, now, operationId) {
         check(typeof body.once === 'boolean' && (!body.once || (!monthly && (!a || a.once))))
         props.once = body.once ? a?.once || today : undefined
       }
-      if (body.folder !== undefined) props.folder = value(body.folder, 32)
-      if (body.slot !== undefined) {
-        check(['all', 'morning', 'noon', 'night'].includes(body.slot))
-        props.slot = body.slot
-      }
-      if (body.pinned !== undefined) {
-        check(typeof body.pinned === 'boolean')
-        props.pinned = body.pinned
-      }
-      if (a && a.tracking !== tracking) {
-        delete a.hold
-        delete a.step
-      }
       if (a) {
         // Once it is edited it is an activity like any other.
         delete a.wish
         Object.assign(a, props)
       } else {
         const item = { ...props, id: randomUUID(), since: today }
-        if (body.copyFrom) {
-          const source = data.activities.find((x) => x.id === body.copyFrom)
-          check(data.features?.duplicate && source)
-          for (const prop of ['weeklyTargets', 'reminder', 'reminderDays', 'timeGoal', 'tap', 'distance']) {
-            if (source[prop] !== undefined) item[prop] = structuredClone(source[prop])
-          }
-          item.reminderSince = now
-        }
         data.activities.push(item)
         if (body.board) data.boards[body.board]['extra-' + item.id] = item.id
-        if (tracking === 'count') data.counterId = item.id
       }
       if (!data.activities.some((x) => x.id === data.selected && !x.archived && timed(x)))
         data.selected = data.activities.find((x) => !x.archived && timed(x))?.id || ''
@@ -1192,14 +810,8 @@ function perform(data, body, now, operationId) {
       check(a && !a.archived && timed(a))
       if (t) {
         check(!activeTimer(data, id), 'המדידה כבר פעילה')
-        if (body.parallel === true) {
-          check(data.prefs?.parallel && !t.limit && !body.countdown, 'יש לסיים את הספירה לאחור תחילה')
-          data.others ??= []
-          data.others.push(t)
-        } else {
-          check(body.replace === true && (!body.countdown || !data.others?.length), 'כבר יש מדידה פעילה')
-          finish()
-        }
+        check(body.replace === true && (!body.countdown || !data.others?.length), 'כבר יש מדידה פעילה')
+        finish()
       }
       data.selected = id
       data.lastActivity = id
@@ -1236,19 +848,9 @@ function perform(data, body, now, operationId) {
       }
       return
     }
-    case 'extendTimer': {
-      check(data.prefs?.extendTimer && t?.limit && t.limit < 24 * 3600000)
-      const parts = partsAt(t, now)
-      if (sum(Object.values(parts)) >= t.limit) {
-        t.parts = parts
-        if (t.start !== null) t.start = now
-      }
-      t.limit += 300000
-      return
-    }
     case 'stop':
       check(t)
-      finish(body.ms, body.mode)
+      finish(body.ms)
       promote()
       return
     case 'discard':

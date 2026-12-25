@@ -7,18 +7,15 @@ import {
   Maximize2,
   Minimize2,
   Play,
-  Pause,
   Plus,
   Timer,
   Undo2,
 } from 'lucide-react'
 import { TextOptions } from './Personalize'
-import { sections, titleChoice, todayTitle } from './displayText'
+import { titleChoice, todayTitle } from './displayText'
 import {
   counted,
   dateOf,
-  glowOn,
-  horizonOn,
   looks,
   planned,
   optionValues,
@@ -33,8 +30,7 @@ import { LookGrid, useLookName } from './Looks'
 import { didTitle, spoken } from './proud'
 import { HorizonScene, SceneControls, useScene, MotionChoice, MotionButton } from './HorizonScene'
 import { InkStroke } from './Living'
-import { PrefSwitch } from './Preferences'
-import { homeTabs, SunMark } from './CleanHome'
+import { homeTabs } from './CleanHome'
 import { WeekLine, markerHeight } from './WeekLine'
 import { ModePicker, useTheme } from './Appearance'
 import { useCheckMotion } from './feedback'
@@ -105,11 +101,11 @@ function Sample({
 }) {
   const life = useLife()
   const { user, stats, today } = life
-  const { wallpaper, intensity, liveWaves } = useTheme()
+  const { wallpaper, intensity } = useTheme()
   const scene = useScene()
   const [{ rows: activities, own }] = useState(() => sampleDay(life))
   const [done, mark] = useState(() => activities.map((a) => a.done))
-  const [marks, drawCheck] = useCheckMotion(user.prefs?.motion)
+  const [marks, drawCheck] = useCheckMotion()
   const left = done.filter((v) => !v).length
   const total = activities.length
   const spent = activities.reduce((sum, a) => sum + (a.ms ?? 0), 0)
@@ -157,26 +153,20 @@ function Sample({
         {scene && <HorizonScene rate={1 - left / total} lights={total - left} mark={marks.at(-1)} studio />}
         {!scene && wallpaper !== 'none' && (
           <div className="demo-wall">
-            <WallpaperArt key={wallpaper} name={wallpaper} intensity={intensity} live={liveWaves} centered />
+            <WallpaperArt key={wallpaper} name={wallpaper} intensity={intensity} centered />
           </div>
         )}
         <div className="demo-heading">
           <div>
             <strong>
-              {horizonOn(user.prefs) ? (
-                <>
-                  {example}
-                  <InkStroke rate={1 - left / total} mark={marks.at(-1)} />
-                </>
-              ) : (
-                <>
-                  {sections.today} <SunMark sample />
-                </>
-              )}
+              <>
+                {example}
+                <InkStroke rate={1 - left / total} mark={marks.at(-1)} />
+              </>
             </strong>
             <span>
               {exampleDate.toLocaleDateString('he-IL', {
-                weekday: horizonOn(user.prefs) && titleChoice(user.prefs) === 'weekday' ? undefined : 'long',
+                weekday: titleChoice(user.prefs) === 'weekday' ? undefined : 'long',
                 day: 'numeric',
                 month: 'long',
               })}{' '}
@@ -211,13 +201,7 @@ function Sample({
             שגרה יומית <ChevronDown size={14} />
           </strong>
           <span aria-live="polite">
-            {left === total
-              ? total === 1
-                ? 'פעילות אחת'
-                : total + ' פעילויות'
-              : glowOn(user.prefs)
-                ? didTitle(total - left)
-                : 'השלמת ' + (total - left) + ' מתוך ' + total}
+            {left === total ? (total === 1 ? 'פעילות אחת' : total + ' פעילויות') : didTitle(total - left)}
           </span>
         </div>
         {activities.map(({ name, color, cups, ms = 0, detail }, i) => {
@@ -226,12 +210,7 @@ function Sample({
             <button
               type="button"
               key={name}
-              className={
-                'demo-task' +
-                (i === Math.min(2, total - 1) || i === (horizonOn(user.prefs) ? 1 : 5)
-                  ? ' demo-featured'
-                  : '')
-              }
+              className={'demo-task' + (i === Math.min(2, total - 1) || i === 1 ? ' demo-featured' : '')}
               {...tinted({ color })}
               aria-label={'דוגמה · ' + name}
               aria-pressed={finished}
@@ -346,16 +325,14 @@ export function Themes({
   startOnWalls?: boolean
   startOnText?: boolean
 }) {
-  const { open, user, act, busy } = useLife()
-  const horizon = horizonOn(user.prefs)
+  const { open, act, busy } = useLife()
+
   const [tab, turn] = useState<(typeof parts)[number][0]>(
-    startOnText ? 'text' : startOnWalls ? 'walls' : horizon ? 'looks' : 'colors',
+    startOnText ? 'text' : startOnWalls ? 'walls' : 'looks',
   )
   const look = useLookName()
-  const { palette, wallpaper, intensity, liveWaves, wallBottom, choose, saving } = useTheme()
-  const header = horizonOn(user.prefs) && !user.prefs?.showLandscape && !wallBottom
-  const waves = !header && wallpaper === 'sea'
-  const showMotion = header && (wallpaper === 'none' ? palette === 'mono' : intensity > 0)
+  const { palette, wallpaper, intensity, choose, saving } = useTheme()
+  const showMotion = wallpaper === 'none' ? palette === 'mono' : intensity > 0
   const [full, expand] = useState(false)
   const [more, showMore] = useState(palette !== 'classic' && moreChoices.includes(palette))
   const [prior, remember] = useState<Wallpaper>()
@@ -391,17 +368,11 @@ export function Themes({
         <div className="tone-settings">
           <ModePicker />
           <div className="tone-tabs" role="group" aria-label="עיצוב">
-            {parts
-              .filter(
-                ([key]) =>
-                  (key !== 'looks' || horizon || key === tab) &&
-                  (key !== 'light' || (!user.prefs?.classicView && !user.prefs?.previousLook)),
-              )
-              .map(([key, label]) => (
-                <button key={key} aria-pressed={tab === key} onClick={() => turn(key)}>
-                  {label}
-                </button>
-              ))}
+            {parts.map(([key, label]) => (
+              <button key={key} aria-pressed={tab === key} onClick={() => turn(key)}>
+                {label}
+              </button>
+            ))}
           </div>
           {tab === 'looks' ? (
             <div className="tone-options nw-look-options">
@@ -413,12 +384,7 @@ export function Themes({
             </div>
           ) : tab === 'light' ? (
             <div className="tone-options hz-land-options">
-              <PrefSwitch name="horizon" />
-              {!user.prefs?.horizon ? (
-                <p>עיצוב אופק מציג את ההתקדמות שלך בנוף של הטפט שבחרת.</p>
-              ) : user.prefs?.showLandscape ? (
-                <p>כדי לראות את הנוף בראש המסך, אפשר לכבות את נוף המסע בהגדרות.</p>
-              ) : wallpaper === 'none' ? (
+              {wallpaper === 'none' ? (
                 <>
                   <button className="text-btn" onClick={() => turn('walls')}>
                     בחירת טפט לנוף היומי
@@ -456,25 +422,10 @@ export function Themes({
                 {prior !== undefined && (
                   <button onClick={() => select(prior)} aria-label="חזרה לטפט הקודם" title="חזרה לטפט הקודם">
                     <Undo2 size={17} />
-                    {!waves && !showMotion && 'הקודם'}
+                    {!showMotion && 'הקודם'}
                   </button>
                 )}
                 {showMotion && <MotionButton toolbar />}
-                {waves && (
-                  <button
-                    type="button"
-                    className="live-waves"
-                    aria-pressed={liveWaves}
-                    onClick={() => choose({ key: 'liveWaves', val: !liveWaves })}
-                  >
-                    {liveWaves ? (
-                      <Pause size={15} fill="currentColor" />
-                    ) : (
-                      <Play size={15} fill="currentColor" />
-                    )}
-                    גלים חיים
-                  </button>
-                )}
               </div>
               {wallpaper === 'none' ? (
                 <span className="wall-hint">אפשר להחליק על התצוגה להחלפת טפט</span>
@@ -497,20 +448,7 @@ export function Themes({
             </div>
           )}
           <div className="theme-state" role="status" data-saving={saving}>
-            {saving ? (
-              'שומר…'
-            ) : waves && liveWaves ? (
-              <>
-                <span className="waves-status">
-                  {intensity ? paletteNames[palette] + ' · גלים חיים' : 'הגבירו את העוצמה כדי לראות את הגלים'}
-                </span>
-                <span className="waves-reduced">התנועה מושהית בגלל הגדרת הפחתת תנועה</span>
-              </>
-            ) : look.whole ? (
-              'המראה שלי · ' + look.name
-            ) : (
-              'שילוב אישי · ' + look.detail
-            )}
+            {saving ? 'שומר…' : look.whole ? 'המראה שלי · ' + look.name : 'שילוב אישי · ' + look.detail}
           </div>
         </div>
       </div>

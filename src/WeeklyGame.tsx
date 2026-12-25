@@ -207,11 +207,11 @@ export function WeeklyGame() {
         )}
       </div>
       <small>{note || 'התמונה כוללת רק את הנתונים שמופיעים על גבי האיור.'}</small>
-      {!user.prefs?.hideMoments && (
-        <button className="text-btn center" onClick={() => open({ kind: 'moments', day: end })}>
-          הרגעים שלי השבוע <ChevronLeft size={17} />
-        </button>
-      )}
+
+      <button className="text-btn center" onClick={() => open({ kind: 'moments', day: end })}>
+        הרגעים שלי השבוע <ChevronLeft size={17} />
+      </button>
+
       <button className="text-btn center" onClick={() => open({ kind: 'review', day: end })}>
         דוח הפעילויות המלא
       </button>

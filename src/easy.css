@@ -1,18 +1,4 @@
 /* Compact tracking and forms. All sizes still respect the user's font and spacing settings. */
-.kc-shell .kc-section .kc-remaining {
-  color: var(--deep);
-  flex: none;
-  font-size: calc(14px * var(--scale, 1));
-  font-weight: 530;
-  gap: 4px;
-}
-.kc-shell .kc-section .kc-remaining:disabled {
-  opacity: 1;
-  cursor: default;
-}
-.kc-shell .kc-section .kc-remaining svg {
-  color: #e8a021;
-}
 .kc-shell .kc-again {
   gap: 5px;
   font-weight: 520;
@@ -20,10 +6,6 @@
 }
 .kc-again svg {
   color: var(--brand);
-}
-.kc-shell .kc-total {
-  margin-top: 2px;
-  font-size: calc(15px * var(--scale, 1));
 }
 .kc-shell .kc-feedback {
   color: var(--deep);
@@ -46,34 +28,6 @@
 .kc-shell .kc-month button.now span {
   color: var(--deep);
 }
-.kc-shell .kc-log-date {
-  font-size: calc(18px * var(--scale, 1));
-  text-align: start;
-  padding-top: 16px;
-  margin-bottom: 0;
-  color: var(--ink);
-}
-.kc-shell .kc-log-date ~ .journal-entry {
-  padding-block: 17px;
-}
-.kc-shell .kc-log-date ~ .journal-entry > span {
-  font-size: 14px;
-  max-width: 95px;
-  text-align: left;
-}
-.kc-shell .kc-log-date ~ .journal-entry bdi {
-  white-space: normal;
-}
-.kc-shell .kc-log-date ~ .journal-entry p {
-  margin-top: 4px;
-  color: var(--muted);
-}
-.kc-shell .kc-log-date ~ .journal-entry strong {
-  font-weight: 480;
-}
-.kc-shell .kc-section:has(.kc-game) .kc-remaining {
-  flex-shrink: 1;
-}
 .kc-shell .kc-section:has(.kc-game) button:first-child {
   min-width: 26%;
 }
@@ -92,31 +46,16 @@
 .kc-shell:not(.floating-notices) .toast:not(.danger) > svg {
   display: none;
 }
-.kc-shell .kc-create,
 .kc-shell .kc-brief {
   gap: 12px;
 }
-.kc-shell .dialog-box:has(.kc-create) .dialog-head .icon {
-  border-radius: 50%;
-  width: 42px;
-  height: 42px;
-}
-.kc-shell .dialog-box:has(.kc-create) .dialog-head {
-  margin-bottom: 16px;
-}
-.kc-shell .dialog-box:has(.kc-create) h2 {
-  font-size: 23px;
-}
-.kc-shell .kc-create label,
-.kc-shell .kc-brief label,
-.kc-create .method > span {
+.kc-shell .kc-brief label {
   font-size: calc(15px * var(--scale, 1));
   font-weight: 500;
   color: var(--muted);
   gap: 5px;
 }
-.kc-shell .kc-create :is(input:not([type='checkbox']), select),
-.kc-shell .kc-brief :is(input:not([type='checkbox']), textarea) {
+.kc-shell .kc-brief :is(input:not([type="checkbox"]), textarea) {
   font-size: max(16px, calc(16px * var(--scale, 1)));
   min-height: 46px;
   background: color-mix(in srgb, var(--brand) 5%, var(--paper));
@@ -131,53 +70,7 @@
   outline-offset: 0;
   box-shadow: none;
 }
-.kc-create .input-icon {
-  position: relative;
-}
-.kc-create .input-icon .badge {
-  position: absolute;
-  inset-inline-start: 7px;
-  pointer-events: none;
-}
-.kc-create .input-icon input {
-  padding-inline-start: 48px;
-}
-.kc-shell .kc-create .method .segments {
-  min-height: 50px;
-  padding: 4px;
-  border-radius: 13px;
-  gap: 3px;
-}
-.kc-shell .kc-create .method .segments button {
-  display: flex;
-  gap: 5px;
-  align-items: center;
-  justify-content: center;
-  min-height: 42px;
-  font-size: calc(15px * var(--scale, 1));
-  font-weight: 550;
-  border-radius: 10px;
-}
-.kc-shell .kc-create .kc-frequency {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-}
-.kc-shell .kc-create .kc-frequency select {
-  width: auto;
-  max-width: 73%;
-  background: var(--paper);
-  color: var(--deep);
-  padding-inline: 3px;
-  cursor: pointer;
-  text-align: end;
-}
-.kc-create .kc-frequency + .kc-more {
-  margin-top: -10px;
-}
-.kc-more > summary,
-.kc-fast > summary {
+.kc-more > summary {
   list-style: none;
   cursor: pointer;
   display: flex;
@@ -187,15 +80,13 @@
   color: var(--muted);
   font-size: 15px;
 }
-.kc-more > summary::-webkit-details-marker,
-.kc-fast > summary::-webkit-details-marker {
+.kc-more > summary::-webkit-details-marker {
   display: none;
 }
 .kc-more[open] > summary svg {
   transform: rotate(180deg);
 }
-.kc-more[open] > summary,
-.kc-fast[open] > summary {
+.kc-more[open] > summary {
   color: var(--deep);
 }
 .kc-more .form {
@@ -245,7 +136,7 @@
 .session-total .segments {
   background: var(--paper);
 }
-.form .session-total .segments button[aria-pressed='true'] {
+.form .session-total .segments button[aria-pressed="true"] {
   background: var(--brand);
   color: var(--tone-on, white);
 }
@@ -258,7 +149,7 @@
   color: var(--tone-button, var(--deep));
 }
 .session-counter::before {
-  content: '';
+  content: "";
   position: absolute;
   inset: 5px 0;
   background: var(--tone-chart, var(--wash));
@@ -328,80 +219,10 @@
 .kc-stepper input::-webkit-inner-spin-button {
   appearance: none;
 }
-.kc-book {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  text-align: right;
-  gap: 9px;
-  min-height: 40px;
-  overflow-wrap: anywhere;
-}
-.kc-book svg {
-  color: var(--muted);
-  flex: none;
-}
-.kc-book svg:last-child {
-  margin-inline-start: auto;
-}
 .kc-shell .kc-brief .kc-extra-actions .text-btn.center,
 .kc-shell .kc-brief .kc-entry-date summary {
   min-height: 44px;
   line-height: 44px;
-}
-.kc-fast {
-  border-block: 1px solid var(--line);
-}
-.kc-fast > summary {
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--deep);
-  min-height: 48px;
-}
-.kc-fast[open] > summary svg {
-  transform: rotate(-90deg);
-}
-.kc-shell :is(.kc-fast, .kc-options) .tick {
-  min-height: 46px;
-  margin: 0;
-  padding: 7px 0;
-}
-.kc-shell .kc-fast .tick {
-  display: flex;
-  justify-content: space-between;
-}
-.kc-fast .text-btn {
-  min-height: 44px;
-}
-.kc-fast .choice-line select {
-  max-width: 65%;
-}
-.kc-show-all {
-  min-height: 46px;
-  text-align: center;
-  width: 100%;
-  justify-content: center;
-}
-.kc-sample {
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  padding: 11px 13px;
-  display: grid;
-  gap: 8px;
-  font-size: calc(16px * var(--scale, 1));
-  background: var(--paper);
-  color: var(--ink);
-  line-height: 1.3;
-}
-.kc-sample :is(.sample-row, .sample-days, small) {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.kc-sample .sample-days {
-  justify-content: space-between;
-  color: var(--muted);
-  font-size: 13px;
 }
 .sample-days span {
   display: grid;
@@ -409,16 +230,10 @@
   height: 24px;
   width: 24px;
 }
-.kc-sample .selected,
 .sample-row i {
   background: var(--brand);
   color: var(--paper);
   border-radius: 50%;
-}
-.kc-sample .sample-row {
-  border-block: 1px solid var(--line);
-  min-height: calc(var(--kc-rows) - 8px);
-  font-weight: 550;
 }
 .sample-row i {
   width: 20px;
@@ -426,26 +241,6 @@
   display: grid;
   place-items: center;
   flex: none;
-}
-.kc-square .sample-row i {
-  border-radius: 6px;
-}
-.kc-sample .sample-row bdi {
-  font-size: 13px;
-  margin-inline-start: auto;
-  color: var(--deep);
-}
-.kc-shell .kc-sample small {
-  font-size: calc(13px * var(--scale, 1));
-  color: var(--muted);
-  font-weight: 400;
-  margin: 0;
-}
-.kc-shell .kc-hub:has(.kc-fast[open]) :is(.area-list, .pref-bar, .pins) {
-  display: none;
-}
-.kc-shell .kc-hub:has(.kc-fast[open]) .kc-fast {
-  border-top: 0;
 }
 .kc-shell:not(.floating-notices) .toast:not(:has(span)) button {
   padding-inline-start: 0;
@@ -457,51 +252,6 @@
     transform: none;
     bottom: calc(var(--kc-floor) + var(--kc-timer) + 4px);
     font-size: 13px;
-  }
-  .kc-shell .kc-fast .kc-sample {
-    min-height: 123px;
-  }
-  .kc-shell .kc-fast .choice-line {
-    min-height: 45px;
-  }
-}
-.kc-shell .kc-hub .area-row {
-  padding-block: 7px;
-}
-.kc-shell .kc-sample {
-  min-height: 132px;
-  align-content: center;
-}
-.kc-shell .kc-fast .kc-sample {
-  margin-bottom: 4px;
-}
-@media (max-height: 680px) {
-  .kc-shell .settings-sheet:has(.kc-hub.settings-hub) {
-    height: min(544px, 93dvh);
-  }
-  .kc-shell .kc-hub .area-list .area-row {
-    min-height: 47px;
-    padding-block: 3px;
-  }
-  .kc-shell .kc-hub .kc-fast .tick {
-    min-height: 44px;
-  }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .kc-shell:not(.motion-reduce) .kc-success {
-    animation: kc-pop 0.56s ease-out;
-  }
-  @keyframes kc-pop {
-    0% {
-      opacity: 0;
-      transform: scale(0.5) rotate(-20deg);
-    }
-    55% {
-      transform: scale(1.26) rotate(10deg);
-    }
-    100% {
-      transform: none;
-    }
   }
 }
 @media (max-width: 799px) {
@@ -533,38 +283,10 @@
   .kc-shell:not(.fixed-spacing) .kc-list .kc-rows tbody tr:not(.group-row) {
     gap: 7px;
   }
-  .kc-shell.plus-right .kc-add {
-    order: -2;
-  }
-  .kc-shell.kc-thumb .kc-nav .kc-profile {
-    display: flex;
-    order: 1;
-  }
-  .kc-shell.kc-thumb:not(.plus-right) .kc-nav .kc-profile {
-    order: -1;
-  }
-  .kc-shell.kc-thumb .kc-actions .kc-profile {
-    display: none;
-  }
-  .kc-shell.kc-thumb .kc-nav .kc-tabs button {
-    min-width: 44px;
-  }
-  .kc-shell.kc-thumb .kc-nav {
-    gap: 2px;
-  }
-  .kc-shell.kc-thumb .kc-add {
-    margin-inline: 2px;
-  }
   .kc-shell.mobile-sheets dialog.typing:has(.kc-brief, .kc-create) {
     bottom: var(--keyboard, 0px);
     max-height: var(--usable, 93dvh);
     scroll-padding-bottom: 66px;
-  }
-  .kc-shell.mobile-sheets dialog:not(.leave-prompt):has(.kc-create) {
-    width: min(89.5%, 500px);
-  }
-  .kc-shell.mobile-sheets dialog:has(.kc-create) .dialog-box {
-    padding-inline: clamp(16px, 5vw, 22px);
   }
   .kc-shell .kc-month button strong {
     font-size: calc(15px * var(--scale, 1));
@@ -579,25 +301,6 @@
   }
   .kc-shell:not(.fixed-spacing) .kc-heading {
     margin-bottom: 12px;
-  }
-  .kc-shell .kc-section .kc-remaining {
-    font-size: calc(13.5px * var(--scale, 1));
-  }
-  .kc-shell .kc-create .segments button {
-    padding-inline: 2px;
-  }
-  .kc-shell .kc-create .choices {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    justify-items: center;
-    gap: 7px;
-  }
-  .kc-shell .kc-create .choices:has(.swatch) {
-    grid-template-columns: repeat(8, minmax(0, 1fr));
-    gap: 3px;
-  }
-  .kc-shell .kc-create .swatch {
-    width: 26px;
-    height: 26px;
   }
   .kc-shell .kc-again {
     gap: 3px;

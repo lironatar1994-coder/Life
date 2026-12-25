@@ -1,7 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mutate } from '../server/actions.mjs'
-import { addDays, fresh, blank, statsFor, displayProfile, defaultLayout, weeklyReview } from '../model.ts'
+import { addDays, fresh, blank, statsFor, weeklyReview } from '../model.ts'
 import {
   achievements,
   continuation,
@@ -110,53 +109,4 @@ test('Daily totals include active time but only completed activities, with board
   assert.equal(week.prior.count, 1)
   assert.equal(week.record, true)
   assert.deepEqual(weekFacts(scoped, stats, '2027-01-02', today).days, week.days)
-})
-
-test('Clock layout and achievement switches stay in the phone profile and preserve measurements', () => {
-  const user = fresh('בדיקה', '2026-12-21', true)
-  user.prefs.separate = true
-  user.screens = { phone: displayProfile(user), desktop: displayProfile(user) }
-  const desktop = structuredClone(user.screens.desktop)
-  const log = structuredClone(user.log)
-  user.timer = { id: user.activities[1].id, start: Date.now(), parts: {} }
-  const timer = structuredClone(user.timer)
-  const change = (clockView) =>
-    mutate(user, { op: 'layout', ...defaultLayout, screen: 'phone', tool: 'countdown', clockView })
-  change('row')
-  assert.equal(user.screens.phone.prefs.rowCountdown, true)
-  assert.equal(user.screens.phone.prefs.watchCard, false)
-  change('compact')
-  assert.equal(user.screens.phone.prefs.rowCountdown, false)
-  assert.equal(user.screens.phone.prefs.watchSize, 'compact')
-  assert.throws(() => change('mistake'))
-  for (const key of [
-    'plainDay',
-    'plainStats',
-    'plainArt',
-    'plainNotes',
-    'plainChoices',
-    'hideMoments',
-    'plainFlow',
-    'plainHub',
-    'plainRing',
-    'plainBooks',
-    'plainCalendar',
-    'plainColors',
-    'eveningRecap',
-  ]) {
-    mutate(user, { op: 'pref', screen: 'phone', key, val: true })
-    assert.equal(user.screens.phone.prefs[key], true)
-  }
-  for (const [val, quietMarks] of [
-    [true, true],
-    [true, false],
-    [false, false],
-  ]) {
-    mutate(user, { op: 'pref', screen: 'phone', key: 'plainArt', val, quietMarks })
-    assert.equal(user.screens.phone.prefs.plainArt, val)
-    assert.equal(user.screens.phone.prefs.quietMarks, quietMarks)
-  }
-  assert.deepEqual(user.screens.desktop, desktop)
-  assert.deepEqual(user.log, log)
-  assert.deepEqual(user.timer, timer)
 })

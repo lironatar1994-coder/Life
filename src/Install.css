@@ -1,5 +1,4 @@
-.life-installed .install-action,
-.phone-home .top-inner .account .install-small {
+.life-installed .install-action {
   display: none;
 }
 .install-action {
@@ -94,14 +93,6 @@
 }
 @media (min-width: 701px) and (max-width: 1090px) {
   .account:has(.install-small) .demo {
-    display: none;
-  }
-}
-@media (max-width: 380px) {
-  .top-inner .account:has(.install-small) {
-    gap: 5px;
-  }
-  .account:has(.install-small) .rule {
     display: none;
   }
 }

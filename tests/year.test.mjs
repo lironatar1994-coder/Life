@@ -34,9 +34,6 @@ test('the numbers of a year count what happened, and only in that year', () => {
   )
   assert.deepEqual(facts.keeps, [{ day: '2026-03-03', text: 'יום טוב' }])
   assert.equal(facts.began, undefined)
-  user.prefs = { ...user.prefs, hideDailyTotal: true }
-  const quiet = yearFacts(user, stats, 2026, '2026-12-25')
-  assert.deepEqual([quiet.ms, quiet.split.length], [0, 0])
   // The card is there around the new year. In January it still tells the year that ended.
   assert.deepEqual(yearEntry(user, stats, '2026-12-14'), { year: 2026, season: false })
   assert.deepEqual(yearEntry(user, stats, '2026-12-15'), { year: 2026, season: true })

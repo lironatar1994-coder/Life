@@ -39,10 +39,18 @@
   margin-bottom: 12px;
   padding: 12px 14px;
   border-radius: var(--round-m, 18px);
-  background: color-mix(in srgb, var(--gold, #f0b03f) 13%, var(--sheet, var(--tone-paper, transparent)));
+  background: color-mix(
+    in srgb,
+    var(--gold, #f0b03f) 13%,
+    var(--sheet, var(--tone-paper, transparent))
+  );
 }
 .night .nt-evening {
-  background: color-mix(in srgb, var(--tone-button) 12%, var(--sheet, var(--tone-paper, transparent)));
+  background: color-mix(
+    in srgb,
+    var(--tone-button) 12%,
+    var(--sheet, var(--tone-paper, transparent))
+  );
 }
 .glow dialog:not(#_) .nt-hour {
   display: flex;
@@ -100,7 +108,7 @@
   flex: none;
   color: var(--c, var(--brand));
 }
-.nt-habit[aria-pressed='true'] > svg {
+.nt-habit[aria-pressed="true"] > svg {
   display: block;
 }
 .nt-habit > small {

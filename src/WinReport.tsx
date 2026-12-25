@@ -10,7 +10,7 @@ import {
   TrendingUp,
   X,
 } from 'lucide-react'
-import { addDays, counted, dateOf, range, repetitions, shortDays, sum, type Activity } from '../model.ts'
+import { counted, dateOf, range, repetitions, shortDays, sum, type Activity } from '../model.ts'
 import { Badge, fullDate, tinted, useLife } from './common'
 import { compactTime, WinScene } from './Achievements'
 import { DayPanel, Here } from './DayPanel'
@@ -19,22 +19,14 @@ import { achievements, highlightFor, pagesLabel, weekFacts, inDays } from './ach
 import { activeDay, completions, fullDay, spoken, amountOf } from './proud'
 
 // One picture of the period and one list. Every completion is a brick in the color of its activity.
-export function WinReport({
-  rollingStart,
-  selectWeek,
-}: {
-  rollingStart?: string
-  selectWeek: (day: string) => void
-}) {
+export function WinReport({ selectWeek }: { selectWeek: (day: string) => void }) {
   const { user, stats, today, anchor, period, go, setDate } = useLife()
-  const showTime = !user.prefs?.hideDailyTotal
-  const interval = rollingStart
-    ? Array.from({ length: 7 }, (_, i) => addDays(rollingStart, i))
-    : range(anchor, period)
+
+  const interval = range(anchor, period)
   const days = interval.filter((k) => k <= today)
   const data = achievements(user, stats, days)
-  const measured = showTime && data.ms >= 60000
-  const scope = period + anchor + rollingStart
+  const measured = data.ms >= 60000
+  const scope = period + anchor
   const [timeWanted, wantTime] = useState(false)
   const [round, showRound] = useState(false)
   // What is open belongs to the period on screen.
@@ -167,7 +159,7 @@ export function WinReport({
         onClick={() => set({ id: '' })}
       >
         <strong dir="ltr">
-          {byTime ? compactTime(focus?.value ?? total, user.prefs?.preciseTotal) : (focus?.value ?? total)}
+          {byTime ? compactTime(focus?.value ?? total, undefined) : (focus?.value ?? total)}
         </strong>
         <span>{focus?.a.name || (byTime ? 'שעות פעילות' : 'השלמות')}</span>
         {focus && <bdi>{Math.round((focus.value / total) * 100)}%</bdi>}
@@ -250,7 +242,7 @@ export function WinReport({
         </div>
         {rows.map(({ a, times, ms, pages, value }) => {
           const reps = counted(a) ? sum(days.map((d) => repetitions(stats.entry(a.id, d)))) : 0
-          const time = showTime && ms >= 60000 ? spoken(ms) : ''
+          const time = ms >= 60000 ? spoken(ms) : ''
           const shown =
             byTime && time ? time : times ? (period === 'day' ? 'הושלם' : completions(times)) : time
           const detail = [
@@ -300,7 +292,7 @@ export function WinReport({
           )
         })}
       </div>
-      {!user.prefs?.hideMoments && days.length > 0 && week.count > 0 && (
+      {days.length > 0 && week.count > 0 && (
         <div className="report-moments">
           {now.moments ? (
             <Here modal={{ kind: 'moments', day: anchor }} close={() => set({ moments: false })} />

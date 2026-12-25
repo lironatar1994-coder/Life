@@ -92,7 +92,7 @@ export function dayWins(user: Life, stats: Stats, day: string) {
     const e = stats.entry(a.id, day),
       ms = stats.time(a.id, day),
       // With "fewer numbers", names and colors tell the day on their own.
-      facts = user.prefs?.fewNumbers ? [] : factsOf(a, e, ms, user.prefs?.hideDailyTotal)
+      facts = user.prefs?.fewNumbers ? [] : factsOf(a, e, ms, undefined)
     if (!e.done && ms < 60000 && !repetitions(e) && !e.km && !e.page && !e.note) return []
     const part = e.done ? 1 : counted(a) ? Math.min(1, repetitions(e) / (a.goal || 1)) : 0
     return [{ a, e, ms, done: e.done, at: e.at, part, facts }]
@@ -126,7 +126,7 @@ export function fullDay(user: Life, stats: Stats, day: string, today: string) {
 export const activeDay = (user: Life, stats: Stats, day: string) =>
   user.activities.some((a) => stats.entry(a.id, day).done || stats.time(a.id, day) >= 60000)
 // Days on which an activity was completed, up to a given day. A total like this only grows.
-export function totalDone(user: Life, id: string, through = '9999-12-31') {
+function totalDone(user: Life, id: string, through = '9999-12-31') {
   return Object.entries(user.log).filter(([day, entries]) => day <= through && entries[id]?.done).length
 }
 const rounds = [10, 25, 50, 100, 200, 365, 500, 1000]

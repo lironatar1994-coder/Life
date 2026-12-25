@@ -7,12 +7,12 @@ export function EditNote({ id, day }: { id: string; day: string }) {
   const item = user.activities.find((a) => a.id === id)
   const e = stats.entry(id, day)
   const key = draftKey(user, day, 'note-' + id)
-  const [text, setText] = useState(() => (user.prefs?.drafts ? localStorage.getItem(key) : null) ?? e.note)
+  const [text, setText] = useState(() => e.note)
   return (
     <Dialog title={item?.name + ' · ' + shortDate(day)} close={() => open(null)}>
       <form
         className="form"
-        data-draft={user.prefs?.drafts ? key : undefined}
+
         onSubmit={async (event) => {
           event.preventDefault()
           if (
@@ -45,7 +45,6 @@ export function EditNote({ id, day }: { id: string; day: string }) {
             value={text}
             onChange={(event) => {
               setText(event.target.value)
-              if (user.prefs?.drafts) localStorage.setItem(key, event.target.value)
             }}
           />
         </label>

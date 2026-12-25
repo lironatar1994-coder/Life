@@ -3,7 +3,7 @@ import { milestones, pagesRead } from './achievementData.ts'
 import { activeDay, fullDay } from './proud.ts'
 
 // Every number of "my year". Only what happened is counted, and a missing day is never a number.
-export type YearRow = {
+type YearRow = {
   a: Activity
   times: number
   ms: number
@@ -14,7 +14,7 @@ export type YearRow = {
 }
 type Peak = { a: Activity; day: string; n: number }
 
-export const yearDays = (user: Life, stats: Stats, year: number, today: string) =>
+const yearDays = (user: Life, stats: Stats, year: number, today: string) =>
   [...new Set([...Object.keys(user.log), today])]
     .filter((k) => k <= today && k.startsWith(year + '-') && activeDay(user, stats, k))
     .sort()
@@ -87,7 +87,7 @@ export function yearFacts(user: Life, stats: Stats, year: number, today: string)
     })
     .filter((r) => r.times || r.ms >= 60000 || r.pages || r.km)
   const often = rows.filter((r) => r.times).sort((x, y) => y.times - x.times || y.ms - x.ms)
-  const ms = user.prefs?.hideDailyTotal ? 0 : sum(rows.map((r) => r.ms))
+  const ms = sum(rows.map((r) => r.ms))
   // One light for every day.
   const lights = days.flatMap((day) => leading(user, stats, day) ?? [])
   const share = (list: string[]) =>

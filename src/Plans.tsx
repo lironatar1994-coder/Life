@@ -11,11 +11,9 @@ import {
   Sparkles,
   Star,
   Trophy,
-  X,
 } from 'lucide-react'
 import {
   allDays,
-  flowOn,
   matchRow,
   planKeys,
   tableRows,
@@ -99,30 +97,28 @@ export function PlanGallery() {
                       .map((a) => a.name)
                       .join(' · ')}
                   </small>
-                  {!user.prefs?.plainChoices && !user.prefs?.classicView && (
-                    <span className="plan-sketch" aria-hidden="true">
-                      {flowOn(user.prefs) && (
-                        <span className="flow-days">
-                          <b>השבוע שלי</b>
-                          {shortDays.map((label) => (
-                            <em key={label}>{label[0]}</em>
-                          ))}
-                        </span>
-                      )}
-                      {rows.slice(0, 3).map((row, i) => (
-                        <span key={i}>
-                          <b>{row.name}</b>
-                          {shortDays.map((_, j) => (
-                            <i
-                              key={j}
-                              data-on={row.days.includes(j) || undefined}
-                              style={{ '--dot': tint(row) } as CSSProperties}
-                            />
-                          ))}
-                        </span>
+
+                  <span className="plan-sketch" aria-hidden="true">
+                    <span className="flow-days">
+                      <b>השבוע שלי</b>
+                      {shortDays.map((label) => (
+                        <em key={label}>{label[0]}</em>
                       ))}
                     </span>
-                  )}
+
+                    {rows.slice(0, 3).map((row, i) => (
+                      <span key={i}>
+                        <b>{row.name}</b>
+                        {shortDays.map((_, j) => (
+                          <i
+                            key={j}
+                            data-on={row.days.includes(j) || undefined}
+                            style={{ '--dot': tint(row) } as CSSProperties}
+                          />
+                        ))}
+                      </span>
+                    ))}
+                  </span>
                 </button>
                 <LibraryActions source={key} />
               </div>
@@ -133,7 +129,7 @@ export function PlanGallery() {
     </Dialog>
   )
 }
-export function BoardPicker({ classic = false }: { classic?: boolean }) {
+export function BoardPicker() {
   const { user, plan, savedBoards, showPlan, open } = useLife()
   const menu = useDropdown()
   const gallery = () => open({ kind: 'plans' })
@@ -148,9 +144,8 @@ export function BoardPicker({ classic = false }: { classic?: boolean }) {
         aria-label={savedBoards.length ? 'החלפת טבלה · ' + title : 'תבניות מעקב'}
         {...(savedBoards.length ? menu.trigger : { onClick: gallery })}
       >
-        {classic && plan && <Medal name={tableWorld(user, plan)} book={user.books?.[plan]} />}
-        <span className={classic ? 'board-title' : undefined}>{title}</span>
-        <ChevronDown size={classic ? 15 : 16} />
+        <span>{title}</span>
+        <ChevronDown size={16} />
       </button>
       {menu.shown &&
         menu.panel(
@@ -192,18 +187,6 @@ export function BoardPicker({ classic = false }: { classic?: boolean }) {
   )
 }
 
-export function BoardLabel() {
-  const { showPlan } = useLife()
-  return (
-    <div className="board-label">
-      <BoardPicker classic />
-      <button onClick={() => showPlan(null)}>
-        כל הפעילויות
-        <X size={15} />
-      </button>
-    </div>
-  )
-}
 function trackingLabel(a: Activity) {
   if (a.tracking === 'count') return (a.goal || 1) + ' ' + (a.unit || 'פעמים')
   return a.tracking === 'check' ? 'סימון ביצוע' : 'סטופר'
@@ -231,10 +214,7 @@ export function PlanWorkshop({ template, registered, cancel, difficulty }: Props
       days: row.days,
     })),
   )
-  const reduced =
-    user.prefs?.skipBuild ||
-    user.prefs?.motion === 'reduce' ||
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   const total = entries.length
   const [step, move] = useState(reduced ? total : 0)
   const [skipped, skip] = useState(false)

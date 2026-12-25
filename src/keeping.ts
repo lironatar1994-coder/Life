@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 
 // Typed text survives closing a row, switching days or tabs, and a change made elsewhere.
 // `base` is what was saved when typing began, `opened` is what the field showed at that moment.
-export type Field = { text: string; opened: string; base: string }
+type Field = { text: string; opened: string; base: string }
 export const touched = (f: Field) => f.text !== f.opened
 
 // What to save, given what is stored right now.
@@ -31,7 +31,7 @@ export function useField(current: string, { start = current, kept, restored, bot
   return { ...field, write: (text: string) => set((f) => ({ ...f, text })) }
 }
 
-export type Pending = { note: Field; page: Field; book: Field; km: Field; minutes: Field }
+type Pending = { note: Field; page: Field; book: Field; km: Field; minutes: Field }
 // In this tab only, until it is saved or cleared.
 export const pending = new Map<string, Pending>()
 

@@ -322,11 +322,7 @@ export function createApp(file = process.env.KETZEV_DB || dbPath) {
         let updated = data
         if (body.op === 'undo') {
           check(
-            data.features?.undo &&
-              previous &&
-              previous.rev === user.rev &&
-              previous.expires > now &&
-              body.expected === user.rev,
+            previous && previous.rev === user.rev && previous.expires > now && body.expected === user.rev,
             'הפעולה כבר אינה זמינה לביטול',
           )
           updated = JSON.parse(previous.data)
@@ -354,25 +350,8 @@ export function createApp(file = process.env.KETZEV_DB || dbPath) {
         }
         recent.delete(token)
         if (
-          data.features?.undo &&
-          [
-            'tick',
-            'entry',
-            'measurement',
-            'jot',
-            'alertAction',
-            'memo',
-            'rating',
-            'activity',
-            'task',
-            'rest',
-            'archive',
-            'stop',
-            'discard',
-            'start',
-            'pause',
-            'resume',
-          ].includes(body.op)
+          // Only what takes something away can be undone.
+          ['tick', 'archive', 'discard'].includes(body.op)
         ) {
           if (recent.size >= 100) recent.delete(recent.keys().next().value)
           const snapshot = { rev: user.rev + 1, data: user.data, expires: now + 16000 }

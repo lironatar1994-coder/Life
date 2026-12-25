@@ -1,9 +1,9 @@
-import { allDays, flowOn, timed, counted, type AlertItem, weekdays } from '../model.ts'
+import { allDays, timed, counted, type AlertItem, weekdays } from '../model.ts'
 import { useEffect, useRef, useState, Fragment, type ReactNode } from 'react'
 import { Bell, BellOff, Check, History, X, Sunrise, Sun, Moon } from 'lucide-react'
 import { Badge, Dialog, tinted, useLife } from './common'
 import { minutesOf, quietAt, remindBefore, reminderTime, usualTime } from './habits'
-import { PrefSwitch } from './Preferences'
+import { PrefSwitch } from './SettingsMap'
 
 function Device() {
   const { user, act, busy } = useLife()
@@ -180,7 +180,7 @@ export function Reminders() {
       String(custom[a.id] ?? '') !== String(a.reminderDays ?? ''),
   )
   return (
-    <Dialog title="תזכורות אישיות" changed={changed} close={() => open({ kind: 'extras' })}>
+    <Dialog title="תזכורות אישיות" changed={changed} close={() => open({ kind: 'settings', group: 'clock' })}>
       <form
         className="form reminder-form"
         onSubmit={async (e) => {
@@ -250,17 +250,16 @@ export function Reminders() {
                 </button>
                 {!custom[a.id] && (
                   <>
-                    {flowOn(user.prefs) && !user.prefs?.plainChoices && (
-                      <button
-                        type="button"
-                        className="icon flow-alert"
-                        aria-expanded={target === a.id}
-                        aria-label={'שעות מוצעות · ' + a.name}
-                        onClick={() => pick(target === a.id ? '' : a.id)}
-                      >
-                        <Bell size={17} />
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      className="icon flow-alert"
+                      aria-expanded={target === a.id}
+                      aria-label={'שעות מוצעות · ' + a.name}
+                      onClick={() => pick(target === a.id ? '' : a.id)}
+                    >
+                      <Bell size={17} />
+                    </button>
+
                     <input
                       type="time"
                       aria-label={'שעת תזכורת · ' + a.name}

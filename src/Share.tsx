@@ -45,12 +45,12 @@ export const timeSaid = (ms: number) => spoken(ms >= 36e6 ? Math.floor(ms / 36e5
 const fullDays = (n: number) => (n === 1 ? 'יום מלא' : n === 2 ? 'יומיים מלאים' : n + ' ימים מלאים')
 
 // Everything that can be put on the picture. What is private stays apart until it is asked for.
-export function shareStory(user: Life, stats: Stats, days: string[], today: string, long = false) {
+function shareStory(user: Life, stats: Stats, days: string[], today: string, long = false) {
   const p = user.prefs
   const past = days.filter((k) => k <= today)
   const active = past.filter((k) => activeDay(user, stats, k))
   const data = achievements(user, stats, past)
-  const ms = p?.hideDailyTotal || p?.fewNumbers || data.ms < 60000 ? 0 : data.ms
+  const ms = p?.fewNumbers || data.ms < 60000 ? 0 : data.ms
   const single = days.length === 1
   const rows = single
     ? dayWins(user, stats, days[0]).done.map((w) => ({ a: w.a, fact: w.facts.join(' · ') }))
@@ -391,10 +391,9 @@ function Sheet({ days, title, year, scope }: Props) {
 
 // The sheet itself, for a place that has its own button.
 export function SharePanel({ close, ...props }: Props & { close: () => void }) {
-  const { user } = useLife()
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    const calm = user.prefs?.motion === 'reduce' || matchMedia('(prefers-reduced-motion: reduce)').matches
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
     ref.current?.scrollIntoView({ block: 'nearest', behavior: calm ? 'instant' : 'smooth' })
   }, [])
   return (

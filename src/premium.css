@@ -251,10 +251,6 @@
 }
 
 /* A search field is one well: its icon and its button lie inside it. */
-.glow .pref-search input:not(#_) {
-  background: none;
-  box-shadow: none;
-}
 
 /* Navigation -------------------------------------------------------------------------------- */
 @media (min-width: 800px) {

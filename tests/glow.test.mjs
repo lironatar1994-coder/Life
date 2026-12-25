@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { mutate } from '../server/actions.mjs'
-import { fresh, keyOf, addDays, statsFor, glowOn, saveEntry } from '../model.ts'
+import { fresh, keyOf, addDays, statsFor, saveEntry } from '../model.ts'
 import { agoText, pickMemory } from '../src/memory.ts'
 import { dayWins, lastGoodDay, milestone, rangeText, spoken } from '../src/proud.ts'
 
@@ -55,8 +55,6 @@ test('the day lists finished work first and partial work without calling it miss
     [['water', '5 כוסות', 0.625]],
   )
   assert.deepEqual(lastGoodDay(user, stats, today), { day: addDays(today, -1), count: 5, ago: 1 })
-  assert.equal(glowOn(user.prefs), true)
-  assert.equal(glowOn({ ...user.prefs, plainGlow: true }), false)
 })
 
 test('time and dates are written the way they are said', () => {
@@ -191,6 +189,5 @@ test('tiles or lines is a choice of the screen and never touches the diary', () 
   const log = structuredClone(user.log)
   mutate(user, { op: 'pref', key: 'plainTiles', val: true }, noon)
   assert.equal(user.prefs.plainTiles, true)
-  assert.equal(glowOn(user.prefs), true)
   assert.deepEqual(user.log, log)
 })

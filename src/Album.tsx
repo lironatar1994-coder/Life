@@ -1,13 +1,12 @@
 import { useId, useMemo, type CSSProperties } from 'react'
 import { CalendarDays, LayoutGrid } from 'lucide-react'
-import { dateOf, glowOn, shortDays, type Activity, type Preferences } from '../model.ts'
+import { dateOf, shortDays, type Activity } from '../model.ts'
 import { useTheme } from './Appearance'
 import { fullDate, tinted, useLife } from './common'
 import { activeDays, completions, fullDay } from './proud'
 import { localSceneHour, skyAt, type Place } from './sceneTime'
 
-export const albumReady = (p?: Preferences) =>
-  glowOn(p) && !p?.classicView && !p?.monthTimes && !p?.plainCalendar && !p?.plainStats && !p?.hideDayProgress
+export const albumReady = () => true
 
 export function AlbumSwitch() {
   const { user, act } = useLife()
@@ -155,7 +154,7 @@ function Land({ place, tone, id }: { place: Place; tone: Tones; id: string }) {
 }
 
 // The day's lights in soft rows, the first ones nearest. Every completion has its own.
-export function lightSpots(n: number) {
+function lightSpots(n: number) {
   const rows = n <= 5 ? 1 : n <= 10 ? 2 : 3
   const per = Math.ceil(n / rows)
   const r = n <= 3 ? 3.7 : n <= 5 ? 3.2 : n <= 10 ? 2.8 : 2.2

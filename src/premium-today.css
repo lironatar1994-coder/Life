@@ -717,10 +717,6 @@ html:not(.night)
   content: "";
   box-shadow: inset 0 0 0 3px var(--c);
 }
-.glow .kc-main .kc-rows:is([data-tiles], [data-lines]) .group-row {
-  grid-column: 1 / -1;
-  display: block;
-}
 
 /* A finished tile is safe from a stray tap: only the circle takes the mark away, and the rest of it
    opens what was recorded. */
@@ -740,18 +736,10 @@ html:not(.night)
   inset: -9px;
   border-radius: 50%;
 }
-.glow
-  .kc-main
-  .kc-rows:is([data-tiles], [data-lines])
-  .completed-row
-  .kc-text {
+.glow .kc-main .kc-rows:is([data-tiles], [data-lines]) .completed-row .kc-text {
   position: static;
 }
-.glow
-  .kc-main
-  .kc-rows:is([data-tiles], [data-lines])
-  .completed-row
-  .kc-name {
+.glow .kc-main .kc-rows:is([data-tiles], [data-lines]) .completed-row .kc-name {
   position: static;
   filter: none;
 }

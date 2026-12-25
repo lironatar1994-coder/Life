@@ -35,7 +35,7 @@ export function ActivityStory({ id, close }: { id: string; close: () => void }) 
   const week = range(today, 'week').filter((k) => stats.entry(id, k).done).length
   const run = runFor(user, a, today, today)
   const logged = Object.keys(user.log).filter((k) => user.log[k][id])
-  const ms = user.prefs?.hideDailyTotal ? 0 : sum(logged.map((k) => stats.time(id, k)))
+  const ms = sum(logged.map((k) => stats.time(id, k)))
   const pages = sum(logged.map((k) => pagesRead(user.log[k][id].page)))
   const km = sum(logged.map((k) => user.log[k][id].km || 0))
   const reps = counted(a) ? sum(logged.map((k) => repetitions(user.log[k][id]))) : 0
@@ -138,7 +138,7 @@ export function ActivityStory({ id, close }: { id: string; close: () => void }) 
         {words.length > 0 && (
           <div className="story-days">
             {(all ? words : words.slice(0, 5)).map(({ k, e, ms }) => {
-              const line = factsOf(a, e, ms, user.prefs?.hideDailyTotal)
+              const line = factsOf(a, e, ms, undefined)
               const text = [e.book, e.note, ...(e.runs?.map((r) => r.note) || [])].filter(Boolean).join(' · ')
               return (
                 <button key={k} onClick={() => choose(k === chosen ? '' : k)}>

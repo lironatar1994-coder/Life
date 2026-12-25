@@ -724,9 +724,6 @@
   padding-inline-start: 18px;
   min-height: 76px;
 }
-.appearance .report-row .line[data-empty] {
-  visibility: hidden;
-}
 
 .win-report .day-panel {
   margin: 10px 0 14px;
@@ -1696,11 +1693,6 @@
   }
 }
 /* A tap leaves no hover behind on a phone. */
-@media (hover: none) {
-  .appearance .reports .breakdown .report-row:hover {
-    background: none;
-  }
-}
 
 /* A day opened by a tap stops above the bottom bar. */
 :is(.day-panel, .here) {

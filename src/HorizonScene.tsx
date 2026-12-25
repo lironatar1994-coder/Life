@@ -1,6 +1,6 @@
 import { useEffect, useId, useState, type CSSProperties } from 'react'
 import { Pause, Play } from 'lucide-react'
-import { horizonOn, flowOn, optionValues, type looks } from '../model.ts'
+import { optionValues, type looks } from '../model.ts'
 import { useTheme } from './Appearance'
 import { useLife } from './common'
 import { displayLabels, displayOptions } from './displayText'
@@ -10,15 +10,8 @@ import { AfterCheck, Constellation, Guest, flowers, stemAngle, stemLength, useVi
 import { localSceneHour, skyAt, visits } from './sceneTime'
 
 export function useScene() {
-  const { user } = useLife()
   const t = useTheme()
-  return (
-    horizonOn(user.prefs) &&
-    !user.prefs?.showLandscape &&
-    !t.wallBottom &&
-    t.wallpaper !== 'none' &&
-    t.intensity > 0
-  )
+  return t.wallpaper !== 'none' && t.intensity > 0
 }
 
 export function MotionButton({ toolbar = false }: { toolbar?: boolean }) {
@@ -62,35 +55,19 @@ export function MotionChoice() {
 }
 
 export function SceneControls() {
-  const { wallpaper, wallBottom, lighting, choose } = useTheme()
-  const { user } = useLife()
-  if (!horizonOn(user.prefs) || wallpaper === 'none' || user.prefs?.showLandscape) return null
+  const { wallpaper, lighting, choose } = useTheme()
+
+  if (wallpaper === 'none') return null
   return (
     <div className="hz-controls">
-      <div className="segments" role="group" aria-label="מיקום הטפט">
-        <button aria-pressed={!wallBottom} onClick={() => choose({ key: 'wallBottom', val: false })}>
-          נוף התקדמות
-        </button>
-        <button aria-pressed={wallBottom} onClick={() => choose({ key: 'wallBottom', val: true })}>
-          רקע תחתון
-        </button>
+      <div className="segments" role="group" aria-label={displayLabels.lighting}>
+        {optionValues.lighting.map((val, i) => (
+          <button key={val} aria-pressed={lighting === val} onClick={() => choose({ key: 'lighting', val })}>
+            {displayOptions.lighting[i]}
+          </button>
+        ))}
       </div>
-      {!wallBottom && (
-        <>
-          <div className="segments" role="group" aria-label={displayLabels.lighting}>
-            {optionValues.lighting.map((val, i) => (
-              <button
-                key={val}
-                aria-pressed={lighting === val}
-                onClick={() => choose({ key: 'lighting', val })}
-              >
-                {displayOptions.lighting[i]}
-              </button>
-            ))}
-          </div>
-          <MotionChoice />
-        </>
-      )}
+      <MotionChoice />
     </div>
   )
 }
@@ -168,12 +145,9 @@ export function HorizonScene({
       clearInterval(interval)
     }
   }, [auto, demo])
-  const rich = !!user.prefs?.momentLight && flowOn(user.prefs)
-  const sky = auto ? skyAt(hour ?? clock, dark, name, rich) : null
-  const twilight =
-    auto && rich
-      ? Math.max(0, 1 - Math.min(Math.abs((hour ?? clock) - 18.5), Math.abs((hour ?? clock) - 6.5)) / 2)
-      : 0
+
+  const sky = auto ? skyAt(hour ?? clock, dark, name, false) : null
+  const twilight = 0
   const stars = sky?.stars ?? (lighting === 'night' ? 1 : 0)
   const moon = Math.max(0, (stars - 0.22) / 0.78)
   const sailPeriod = dynamic ? 11 : 16
@@ -248,19 +222,7 @@ export function HorizonScene({
           </linearGradient>
         </defs>
         <rect width="400" height="155" fill={url('sky')} />
-        {rich && stars > 0 && (
-          <g fill="#e6f4ff" opacity={stars * 0.84}>
-            {Array.from({ length: 49 }, (_, i) => (
-              <circle
-                key={i}
-                cx={(i * 93.2 + i * i * 3.17) % 400}
-                cy={(i * 43.7 + i * i * 7.1) % 82}
-                r={i % 8 === 0 ? 1 : 0.57}
-                opacity={0.28 + (i % 5) * 0.17}
-              />
-            ))}
-          </g>
-        )}
+
         {name !== 'orbit' && (
           <g
             className="hz-rise"
@@ -364,7 +326,7 @@ export function HorizonScene({
                     ? harborLight(i, lights)
                     : {
                         x: 362 - (i % 6) * 19 - row * 5,
-                        y: (rich ? 141 : 133) + row * 12 + Math.sin(i) * (rich ? 4 : 2),
+                        y: 133 + row * 12 + Math.sin(i) * 2,
                         size: 1,
                         big: false,
                       }
@@ -380,7 +342,7 @@ export function HorizonScene({
                         (place.size === 1 ? '' : ' scale(' + place.size + ')')
                       }
                     >
-                      <circle r={place.big ? 15 : rich ? 11 : 9} fill={url('light-marker')} />
+                      <circle r={place.big ? 15 : 9} fill={url('light-marker')} />
                       <circle r={place.big ? 3.4 : 2.25} fill="#fff9da" stroke="#fbb656" strokeWidth=".45" />
                       <path d="M-2 5h4m-3 3h2" stroke="#ffdc80" strokeLinecap="round" />
                     </g>

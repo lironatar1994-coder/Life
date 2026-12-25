@@ -50,37 +50,6 @@ export function freshColor(activities: Pick<Activity, 'color' | 'archived'>[]): 
   return colors.slice(0, 7).reduce((best, c) => (score(c) < score(best) ? c : best))
 }
 export type Period = 'day' | 'week' | 'month'
-export type Tool =
-  | 'timer'
-  | 'count'
-  | 'tasks'
-  | 'progress'
-  | 'pending'
-  | 'resume'
-  | 'none'
-  | 'countdown'
-  | 'targets'
-  | 'insight'
-  | 'recap'
-  | 'suggest'
-  | 'mission'
-  | 'shortcuts'
-export const toolNames: Tool[] = [
-  'timer',
-  'count',
-  'tasks',
-  'progress',
-  'pending',
-  'resume',
-  'none',
-  'countdown',
-  'targets',
-  'insight',
-  'recap',
-  'suggest',
-  'mission',
-  'shortcuts',
-]
 export const newPalettes = [
   'clementine',
   'marine',
@@ -101,181 +70,41 @@ export const optionValues = {
   headline: ['personal', 'today', 'weekday', 'custom'],
   sceneMode: ['live', 'quiet', 'dynamic'],
   lighting: ['auto', 'morning', 'day', 'sunset', 'night'],
-  start: ['week', 'day', 'month', 'last'],
-  order: ['default', 'board', 'chart', 'mirror', 'toolChart', 'chartTool', 'boardChart'],
-  watchSize: ['full', 'compact', 'auto'],
-  density: ['normal', 'compact', 'roomy'],
   palette: ['classic', 'blue', 'violet', 'peach', 'sky', 'graphite', ...newPalettes],
   font: ['normal', 'large', 'larger'],
-  motion: ['system', 'soft', 'reduce'],
-  messages: ['all', 'useful', 'quiet'],
   soundSet: ['drops', 'bells', 'wood'],
 } as const
-export const momentViews = [
-  'momentLight',
-  'dayCards',
-  'compactBoard',
-  'journalSteps',
-  'inlineCharts',
-  'momentHub',
-] as const
-export const momentLinks = ['land', 'reward', 'time', 'activities', 'rows', 'navigation'] as const
-export type MomentLink = (typeof momentLinks)[number]
+// Every switch there is. Older accounts may still hold others: they are kept and ignored.
 export const switches = [
-  ...momentViews,
-  'hideEvening',
-  'hideMemories',
+  'plainTiles',
   'fewNumbers',
   'monthAlbum',
-  'smartReminders',
-  'eveningNote',
-  'plainGlow',
-  'plainTiles',
-  'plainFlow',
-  'plainColors',
-  'plainHub',
-  'plainRing',
-  'plainBooks',
-  'plainCalendar',
-  'quietMarks',
-  'eveningRecap',
-  'plainDay',
-  'plainArt',
-  'plainStats',
-  'hideMoments',
-  'plainNotes',
-  'plainChoices',
-  'rowCountdown',
-  'horizon',
-  'wallBottom',
-  'sceneMotion',
-  'externalClock',
-  'smartNext',
-  'readingPrompt',
-  'coaching',
-  'suggestRoutine',
-  'staticProgress',
-  'preciseTotal',
-  'flatJournal',
-  'monthTimes',
-  'fullSearch',
-  'hideQuickPrefs',
-  'hideSample',
-  'tapGoal',
-  'timeDetails',
-  'bookNotes',
-  'fixedSpacing',
-  'plusRight',
-  'manualFocus',
-  'fullAdd',
-  'fullEntry',
-  'manualIcons',
-  'dayCheers',
-  'fullToasts',
-  'classicView',
-  'previousLook',
-  'ringStrip',
-  'hideWeekStrip',
-  'hideDayProgress',
-  'hideRowDetails',
-  'showActivityIcons',
-  'hideDailyTotal',
+  'hideEvening',
+  'hideMemories',
   'watchCard',
-  'dayChart',
-  'showLandscape',
-  'detailedWeek',
-  'topNavigation',
-  'showGreeting',
-  'squareMarks',
-  'wideSettings',
-  'hideChart',
-  'hideHello',
-  'hideDate',
-  'today',
-  'future',
-  'soften',
-  'sticky',
-  'swipe',
-  'spacious',
-  'hideActions',
-  'taskEditing',
+  'sceneMotion',
   'vibrate',
   'tones',
-  'floatTimer',
-  'timerEdit',
-  'extendTimer',
-  'highlightRun',
-  'finishChoice',
-  'oneHand',
-  'bottomNav',
-  'sheets',
-  'pullClose',
-  'stickySave',
-  'guardEdits',
-  'keepScroll',
-  'legacyMenu',
-  'phoneHome',
-  'dockWatch',
-  'directRows',
-  'switchSwipe',
-  'skipBuild',
-  'quietUI',
-  'rememberQueries',
-  'hideTool',
-  'hideBoard',
-  'separate',
-  'backNav',
-  'retap',
-  'shrink',
-  'launch',
-  'fastAdd',
-  'autofill',
-  'typical',
-  'dayParts',
-  'yesterday',
-  'drafts',
-  'ring',
-  'bars',
-  'moreIcons',
-  'groups',
-  'pinRows',
-  'sortDone',
-  'delayDone',
-  'bare',
-  'swipeRows',
-  'preview',
   'notifyActions',
+  'smartReminders',
+  'eveningNote',
+  'snoozeCustom',
   'bundle',
   'quietHours',
-  'snoozeCustom',
-  'increments',
-  'runs',
-  'runNotes',
-  'parallel',
-  'autoSwitch',
-  'insights',
-  'averages',
-  'comparison',
-  'popularHours',
-  'records',
-  'heatmap',
-  'forecast',
 ] as const
 export type Preferences = Partial<
   Record<(typeof switches)[number], boolean> & {
     [K in keyof typeof optionValues]: (typeof optionValues)[K][number]
   } & {
-    favorites: Tool[]
     wallpaper: (typeof wallpapers)[number]
     intensity: number
-    liveWaves: boolean
     headlineText: string
     scheme: (typeof colorSchemes)[number]
   }
 >
 // The appearance migration is independent of tasks, schedules, measurements and navigation.
 export const appearanceVersion = 1
-export const defaultLook = { horizon: true, palette: 'marine', wallpaper: 'sea', scheme: 'light' } as const
+export const defaultLook = { palette: 'marine', wallpaper: 'sea', scheme: 'light' } as const
 export const looks = {
   coast: { title: 'חוף', palette: 'marine', wallpaper: 'sea', lighting: 'auto' },
   violetHills: { title: 'רכס', palette: 'lavender', wallpaper: 'peaks', lighting: 'sunset' },
@@ -284,12 +113,10 @@ export const looks = {
   galaxy: { title: 'גלקסיה', palette: 'cosmos', wallpaper: 'orbit', lighting: 'night' },
   paper: { title: 'נייר', palette: 'mono', wallpaper: 'none', lighting: 'auto' },
 } as const
-export const appearanceFields = [
+const appearanceFields = [
   'palette',
   'scheme',
   'wallpaper',
-  'wallBottom',
-  'liveWaves',
   'lighting',
   'intensity',
   'sceneMode',
@@ -298,21 +125,6 @@ export const appearanceFields = [
   'font',
   'headline',
   'headlineText',
-  'density',
-  'classicView',
-  'previousLook',
-  'horizon',
-  'showLandscape',
-  'hideHello',
-  'showGreeting',
-  'hideDate',
-  'squareMarks',
-  'ringStrip',
-  'showActivityIcons',
-  'hideDayProgress',
-  'hideWeekStrip',
-  'soften',
-  'fixedSpacing',
 ] as const
 export function resetLook(prefs: Preferences = {}) {
   const next = { ...prefs }
@@ -323,30 +135,14 @@ export function resetLook(prefs: Preferences = {}) {
 export function adoptHorizon(data: Life) {
   if ((data.appearanceVersion ?? 0) >= appearanceVersion) return false
   data.prefs = resetLook(data.prefs)
-  for (const profile of [
-    ...Object.values(data.screens ?? {}),
-    ...(data.scenes ?? []).map((scene) => scene.view),
-  ]) {
-    if (profile) profile.prefs = resetLook(profile.prefs)
-  }
-  // Undo snapshots may contain only design keys. Preserve the saved tools and layout.
-  for (const design of [data.originalDesign, ...Object.values(data.priorScreens ?? {})]) {
-    if (!design) continue
-    const p: Preferences = design.prefs
-    for (const key of appearanceFields) delete p[key]
-  }
   data.appearanceVersion = appearanceVersion
   return true
 }
-export const horizonOn = (p?: Preferences) => !!p?.horizon && !p.classicView && !p.previousLook
-export const flowOn = (p?: Preferences) => horizonOn(p) && !p?.plainFlow
-// The proud layer: completed work leads every screen. plainGlow returns the previous design.
-export const glowOn = (p?: Preferences) => flowOn(p) && !p?.plainGlow
 // Motion is part of Horizon artwork. Never override a saved pause or enable legacy wallpapers.
 export type SceneMode = (typeof optionValues.sceneMode)[number]
 export function sceneModeFor(p?: Preferences): SceneMode {
   if (p?.sceneMotion === false) return 'quiet'
-  return p?.sceneMode ?? (p?.sceneMotion || horizonOn(p) ? 'live' : 'quiet')
+  return p?.sceneMode ?? 'live'
 }
 export const sceneMotionOn = (p?: Preferences) => sceneModeFor(p) !== 'quiet'
 
@@ -364,21 +160,9 @@ export function setSceneMotion(
     if (val && p.sceneMode === 'quiet') p.sceneMode = 'live'
   }
 }
-export const presetsUI = {
-  minimal: { tool: 'none', start: 'week', hideChart: true, hideHello: true, hideDate: true, summary: false },
-  daily: { tool: 'tasks', start: 'day', hideChart: false, hideHello: false, hideDate: false, summary: true },
-  measure: {
-    tool: 'timer',
-    start: 'week',
-    hideChart: false,
-    hideHello: false,
-    hideDate: false,
-    summary: true,
-  },
-  full: { tool: 'timer', start: 'week', hideChart: false, hideHello: false, hideDate: false, summary: true },
-} as const
 export type Layout = {
-  tool: Tool
+  // 'countdown' is a timer. Any other word, also one kept from an older version, is a stopwatch.
+  tool: string
   summary: boolean
   streak: boolean
   graph: 'time' | 'progress'
@@ -392,16 +176,7 @@ export const defaultLayout: Layout = {
   hebrew: true,
 }
 export type Tracking = 'timer' | 'count' | 'check'
-export type Tap = 'toggle' | 'add' | 'start' | 'entry'
 export type Activity = {
-  folder?: string
-  pinned?: boolean
-  slot?: string
-  doses?: number[]
-  hold?: 'quick' | 'amount' | 'entry' | 'start' | 'note' | 'plus' | 'edit' | 'minutes'
-  step?: number
-  tap?: Tap
-  distance?: boolean
   tracking?: Tracking
   unit?: string
   id: string
@@ -451,310 +226,16 @@ export type Timer = {
   start: number | null
   parts: Record<string, number>
 }
-export const featureNames = [
-  'order',
-  'weekly',
-  'mood',
-  'review',
-  'reminders',
-  'focus',
-  'quick',
-  'vacation',
-  'undo',
-  'duplicate',
-  'continue',
-  'snooze',
-] as const
+export const featureNames = ['order', 'weekly', 'mood', 'reminders', 'vacation', 'snooze'] as const
 export type Feature = (typeof featureNames)[number]
 export type Rest = { key: string; id: string; from: string; to: string }
-export const addActions = ['check', 'play', 'amount', 'note', 'minutes', 'task', 'activity'] as const
-export type AddAction = (typeof addActions)[number]
-export const allSwipe = ['none', 'check', 'play', 'note', 'amount', 'minutes'] as const
-export const quickPrefs = [
-  'hideWeekStrip',
-  'hideRowDetails',
-  'hideDailyTotal',
-  'density',
-  'hideDayProgress',
-  'hideDate',
-  'squareMarks',
-  'showActivityIcons',
-  'watchCard',
-  'dayChart',
-  'plusRight',
-  'swipe',
-  'vibrate',
-  'keepScroll',
-  'stickySave',
-  'dayCheers',
-] as const
-export type QuickPref = (typeof quickPrefs)[number]
 export type Settings = {
-  momentLinks?: MomentLink[]
-  quickPrefs?: QuickPref[]
-  add?: AddAction[]
-  primary?: AddAction | 'menu'
-  right?: (typeof allSwipe)[number]
-  left?: (typeof allSwipe)[number]
-  times?: number[]
-  amounts?: number[]
-  pins?: string[]
   silence?: string[]
   later?: number
   // When the kind evening note arrives, if it was asked for.
   evening?: string
   // When reminders started to follow the habit.
   habitSince?: number
-}
-export const prefGroups = {
-  home: [
-    ...momentViews,
-    'hideEvening',
-    'hideMemories',
-    'fewNumbers',
-    'monthAlbum',
-    'plainGlow',
-  'plainTiles',
-    'plainFlow',
-    'plainColors',
-    'plainHub',
-    'plainRing',
-    'plainBooks',
-    'plainCalendar',
-    'quietMarks',
-    'eveningRecap',
-    'plainDay',
-    'plainArt',
-    'plainStats',
-    'hideMoments',
-    'plainNotes',
-    'plainChoices',
-    'rowCountdown',
-    'horizon',
-    'externalClock',
-    'smartNext',
-    'readingPrompt',
-    'staticProgress',
-    'preciseTotal',
-    'flatJournal',
-    'monthTimes',
-    'fullSearch',
-    'hideQuickPrefs',
-    'hideSample',
-
-    'classicView',
-    'previousLook',
-    'ringStrip',
-    'hideWeekStrip',
-    'hideDayProgress',
-    'hideRowDetails',
-    'showActivityIcons',
-    'hideDailyTotal',
-    'watchCard',
-    'dayChart',
-    'showLandscape',
-    'detailedWeek',
-    'topNavigation',
-    'showGreeting',
-    'squareMarks',
-    'wideSettings',
-    'hideTool',
-    'hideBoard',
-    'watchSize',
-    'dockWatch',
-    'start',
-    'order',
-    'hideHello',
-    'hideDate',
-    'hideChart',
-    'favorites',
-  ],
-  appearance: [
-    'typeface',
-    'headline',
-    'headlineText',
-    'wallBottom',
-    'sceneMotion',
-    'sceneMode',
-    'lighting',
-    'palette',
-    'scheme',
-    'wallpaper',
-    'intensity',
-    'liveWaves',
-    'font',
-    'preview',
-    'moreIcons',
-  ],
-  tablePrefs: [
-    'tapGoal',
-    'timeDetails',
-    'bookNotes',
-
-    'directRows',
-    'density',
-    'spacious',
-    'hideActions',
-    'today',
-    'future',
-    'soften',
-    'sticky',
-    'swipe',
-    'ring',
-    'bars',
-    'bare',
-  ],
-  mobile: [
-    'fixedSpacing',
-    'plusRight',
-    'manualFocus',
-
-    'phoneHome',
-    'switchSwipe',
-    'oneHand',
-    'bottomNav',
-    'sheets',
-    'stickySave',
-    'pullClose',
-    'guardEdits',
-    'keepScroll',
-    'backNav',
-    'retap',
-    'shrink',
-    'swipeRows',
-    'launch',
-  ],
-  feedback: [
-    'dayCheers',
-    'fullToasts',
-    'skipBuild',
-    'quietUI',
-    'messages',
-    'motion',
-    'vibrate',
-    'tones',
-    'soundSet',
-  ],
-  watches: [
-    'floatTimer',
-    'timerEdit',
-    'extendTimer',
-    'highlightRun',
-    'finishChoice',
-    'runs',
-    'runNotes',
-    'autoSwitch',
-    'parallel',
-  ],
-  quickAdd: ['fullAdd', 'fullEntry', 'manualIcons', 'fastAdd', 'typical', 'increments'],
-  personal: ['autofill', 'yesterday', 'dayParts', 'drafts', 'pinRows', 'groups', 'sortDone', 'delayDone'],
-  notifications: ['notifyActions', 'bundle', 'quietHours', 'snoozeCustom', 'smartReminders', 'eveningNote'],
-  reports: [
-    'coaching',
-    'suggestRoutine',
-    'averages',
-    'comparison',
-    'popularHours',
-    'records',
-    'heatmap',
-    'forecast',
-    'insights',
-  ],
-} as const
-export const designKeys = [
-  'dayChart',
-  'watchCard',
-  'rowCountdown',
-  'showGreeting',
-  'phoneHome',
-  'hideChart',
-  'hideBoard',
-  'hideTool',
-  'hideDate',
-  'hideHello',
-  'bare',
-  'density',
-  'watchSize',
-  'dockWatch',
-  'order',
-  'directRows',
-  'spacious',
-  'ring',
-  'hideActions',
-  'start',
-] as const
-export type Design = { layout: Layout; prefs: Pick<Preferences, (typeof designKeys)[number]> }
-export const blockOrders = {
-  default: ['tool', 'board', 'chart'],
-  mirror: ['tool', 'board', 'chart'],
-  board: ['board', 'tool', 'chart'],
-  chart: ['chart', 'board', 'tool'],
-  toolChart: ['tool', 'chart', 'board'],
-  chartTool: ['chart', 'tool', 'board'],
-  boardChart: ['board', 'chart', 'tool'],
-} as const
-export function currentDesign(user: Life): Design {
-  const prefs = Object.fromEntries(
-    designKeys.flatMap((k) => (user.prefs?.[k] === undefined ? [] : [[k, user.prefs[k]]])),
-  )
-  return { layout: { ...(user.layout ?? defaultLayout) }, prefs }
-}
-export const homeStyles = ['simple', 'everyday', 'measure', 'pro'] as const
-export type HomeStyle = (typeof homeStyles)[number]
-// Every style opens on today, where the completed work is. The classic interface keeps its week.
-export function styledDesign(style: HomeStyle, classic = false): Design {
-  const simple = style === 'simple',
-    daily = style === 'everyday',
-    measure = style === 'measure'
-  return {
-    layout: {
-      ...defaultLayout,
-      tool: simple ? 'none' : measure ? 'countdown' : 'timer',
-      streak: style === 'pro',
-      summary: !simple,
-      hebrew: false,
-    },
-    prefs: {
-      phoneHome: true,
-      watchCard: !simple,
-      dayChart: !simple && !daily,
-      density: 'compact',
-      start: classic ? 'week' : 'day',
-      watchSize: measure ? 'full' : daily ? 'compact' : 'auto',
-      dockWatch: daily,
-      hideChart: simple || daily,
-      bare: simple,
-      hideHello: simple,
-      hideDate: simple,
-      order: measure ? 'default' : 'board',
-      directRows: !simple,
-      ring: daily,
-    },
-  }
-}
-export type DisplayProfile = { layout: Layout; prefs: Preferences }
-export const displayFields: string[] = [
-  ...prefGroups.home,
-  ...prefGroups.appearance,
-  ...prefGroups.tablePrefs,
-  ...prefGroups.mobile,
-]
-export function displayProfile(data: Life): DisplayProfile {
-  return {
-    layout: { ...(data.layout ?? defaultLayout) },
-    prefs: Object.fromEntries(Object.entries(data.prefs || {}).filter(([k]) => displayFields.includes(k))),
-  }
-}
-export function applyProfile<T extends Life>(data: T, profile?: DisplayProfile): T {
-  if (!profile) return data
-  return {
-    ...data,
-    layout: profile.layout,
-    prefs: {
-      ...Object.fromEntries(Object.entries(data.prefs || {}).filter(([k]) => !displayFields.includes(k))),
-      ...profile.prefs,
-    },
-  }
 }
 export type Life = {
   // One personal sentence a day, written in the day summary.
@@ -765,12 +246,8 @@ export type Life = {
   journey?: import('./src/quests.ts').Journey
   books?: Record<string, Recipe>
   boards?: Partial<Record<BoardKey, Record<string, string>>>
-  originalDesign?: Design
-  priorScreens?: Partial<Record<'phone' | 'desktop', Design>>
   notes?: { id: string; day: string; text: string }[]
   options?: Settings
-  scenes?: { name: string; view: DisplayProfile }[]
-  screens?: Partial<Record<'phone' | 'desktop', DisplayProfile>>
   prefs?: Preferences
   boundary?: number
   checkAfter?: number
@@ -780,8 +257,6 @@ export type Life = {
   ratings?: Record<string, { mood: number; energy: number }>
   features?: Partial<Record<Feature, boolean>>
   layout?: Layout
-  counterId?: string
-  shortcuts?: { id: string; action: Tap }[]
   tasks?: { id: string; text: string; done: boolean; postponed?: string }[]
   name: string
   activities: Activity[]
@@ -978,16 +453,6 @@ export function timed(a: Activity) {
 }
 export function counted(a: Activity) {
   return a.tracking === 'count' || (a.goal || 1) > 1
-}
-export function actionList(a: Activity): Tap[] {
-  const choices: Tap[] = [counted(a) || a.repeatLimit ? 'add' : 'toggle']
-  if (timed(a)) choices.push('start')
-  choices.push('entry')
-  return choices
-}
-export function tapFor(a: Activity, choice = a.tap): Tap {
-  const valid = actionList(a)
-  return choice && valid.includes(choice) ? choice : valid[0]
 }
 export function frozenWeek(data: Life, a: Activity, k: string, done: number, target: number) {
   return (

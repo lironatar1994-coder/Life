@@ -51,7 +51,7 @@ function quietStory(user: Life, stats: Stats, data: ReturnType<typeof weekFacts>
 }
 
 // What the week was made of, strongest first. Every line is something that happened.
-export function weekStory(user: Life, stats: Stats, data: ReturnType<typeof weekFacts>, today: string) {
+function weekStory(user: Life, stats: Stats, data: ReturnType<typeof weekFacts>, today: string) {
   const facts: Fact[] = []
   const { days, bars, peak, prior, count } = data
   if (user.prefs?.fewNumbers) return quietStory(user, stats, data, today)
@@ -99,7 +99,7 @@ export function weekStory(user: Life, stats: Stats, data: ReturnType<typeof week
       more: book || read.a.name,
     })
   }
-  const showTime = !user.prefs?.hideDailyTotal && data.ms >= 60000
+  const showTime = data.ms >= 60000
   if (showTime) {
     const top = [...data.rows].sort((a, b) => b.ms - a.ms)[0]
     facts.push({
@@ -123,7 +123,7 @@ export function weekStory(user: Life, stats: Stats, data: ReturnType<typeof week
 }
 
 // Seven columns, one brick for each thing that was done.
-export function DayStacks({
+function DayStacks({
   rows,
   days,
   chosen,
@@ -163,7 +163,7 @@ export function DayStacks({
   )
 }
 
-export function FactRow({ fact }: { fact: Fact }) {
+function FactRow({ fact }: { fact: Fact }) {
   const Icon = fact.icon || (fact.a ? pictures[fact.a.icon] : Star)
   return (
     <li data-gold={fact.gold || undefined} {...(fact.a ? tinted(fact.a) : {})}>

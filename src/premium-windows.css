@@ -304,7 +304,7 @@
 }
 
 /* Sharing: the three backgrounds are one choice */
-.glow .share-win [role='group'] button:not([aria-pressed='true']) {
+.glow .share-win [role="group"] button:not([aria-pressed="true"]) {
   background: var(--well);
   color: var(--tone-title);
 }

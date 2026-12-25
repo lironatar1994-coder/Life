@@ -54,7 +54,7 @@
   text-align: right;
   overflow-wrap: anywhere;
 }
-.picker-list button[aria-pressed='true'] {
+.picker-list button[aria-pressed="true"] {
   background: var(--wash);
   color: var(--deep);
   font-weight: 600;
@@ -82,7 +82,7 @@
   position: relative;
 }
 .picker-footer::before {
-  content: '';
+  content: "";
   position: absolute;
   inset: -3px 8px auto;
   height: 1px;
@@ -122,7 +122,7 @@
     .board-label button,
     .kc-section button,
     .activity-filter
-  )[aria-expanded='true']
+  )[aria-expanded="true"]
   > svg.lucide-chevron-down:last-child {
   transform: rotate(180deg);
 }
@@ -136,7 +136,7 @@
     transform-origin: top right;
     animation: picker-open 140ms ease-out;
   }
-  .smart-popup[data-side='above'] {
+  .smart-popup[data-side="above"] {
     transform-origin: bottom right;
   }
   :is(
@@ -169,22 +169,6 @@
 .picker-list button > small {
   flex: none;
 }
-.smart-popup .picker-info {
-  padding: 5px 10px;
-  color: var(--muted);
-}
-.tool-popup {
-  width: 300px;
-}
-.tool-popup .picker-list button {
-  padding-block: 8px;
-}
-.tool-popup.compact-tools .picker-list button > span small {
-  display: none;
-}
-.tool-popup.compact-tools {
-  width: 256px;
-}
 .picker-list button > svg:first-child {
   color: var(--deep);
   margin-inline: 4px;
@@ -192,13 +176,11 @@
 .board-popup .plan-medal {
   --size: 26px;
 }
-.quick-actions,
-.cell-popup {
+.quick-actions {
   overflow-y: auto;
   overscroll-behavior: contain;
 }
 .quick-actions button,
-.picker-back,
 .quick-title {
   display: flex;
   align-items: center;
@@ -216,46 +198,13 @@
   margin-inline-start: auto;
   color: var(--muted);
 }
-.picker-back,
 .quick-title {
   font-weight: 600;
   flex: none;
   overflow-wrap: anywhere;
 }
-.picker-back {
-  color: var(--deep);
-}
-.quick-actions button:hover,
-.picker-back:hover {
+.quick-actions button:hover {
   background: var(--wash);
-}
-.cell-popup {
-  width: 270px;
-}
-.cell-popup .shortcuts section {
-  padding: 6px 9px;
-}
-.cell-popup .shortcuts .segments {
-  flex-wrap: wrap;
-}
-.cell-popup .shortcuts h3 {
-  color: var(--muted);
-  font-weight: 500;
-  font-size: 14px;
-}
-.cell-popup .menu {
-  border-top: 1px solid var(--line);
-  margin-top: 4px;
-  padding-top: 4px;
-}
-.cell-popup .menu button > svg:only-child {
-  margin-inline-start: 0;
-  width: 20px;
-}
-.cell-popup .menu button {
-  font-size: 15px;
-  min-height: 44px;
-  padding: 8px 11px;
 }
 .filter-popup .picker-list button > svg:first-child {
   margin-inline: 5px;

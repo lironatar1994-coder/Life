@@ -20,12 +20,11 @@ import { inARow } from './proud.ts'
 export const tint = (a: Pick<Activity, 'color'>) => 'var(--flow-' + a.color + ',var(--' + a.color + '))'
 
 // Journal and manual entry share the same counter goal and measured-run semantics.
-export function incrementCommand(a: Activity, e: Entry, n: number, quantity: boolean, runs?: boolean) {
+export function incrementCommand(a: Activity, e: Entry, n: number, quantity: boolean) {
   if (quantity) {
     const reps = repetitions(e) + n
     return { op: 'tick', reps, done: reps >= (a.goal || 1) }
   }
-  if (runs) return { op: 'measurement', ms: n * 60000 }
   return {
     op: 'entry',
     reps: repetitions(e),
@@ -81,7 +80,7 @@ export function cardFigures(data: ReturnType<typeof achievements>, stats: Stats,
   return figures.slice(0, 3)
 }
 
-export type Highlight = { a: Activity; text: string; streak?: number; record?: boolean }
+type Highlight = { a: Activity; text: string; streak?: number; record?: boolean }
 
 // How long an activity has been going on, up to a day. Days it was not planned for are bridged,
 // and today never breaks it while it is still in progress. A run is a record only when it passed
@@ -151,7 +150,7 @@ export function momentHighlight(
         record: best.run.record,
       }
   }
-  if (user.prefs?.hideDailyTotal) return
+
   return highlightFor(user, stats, days, today)
 }
 
@@ -198,7 +197,7 @@ export function highlightFor(
 }
 
 // Totals only grow. The round ones that were reached, each with the day it happened.
-export const roundTotals = [10, 25, 50, 100, 200, 365, 500, 1000]
+const roundTotals = [10, 25, 50, 100, 200, 365, 500, 1000]
 export function milestones(user: Life, id: string) {
   const days = Object.keys(user.log)
     .filter((k) => user.log[k][id]?.done)

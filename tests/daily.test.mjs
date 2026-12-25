@@ -50,24 +50,22 @@ test('extra timers retain every minute while respecting auto-completion and the 
   mutate(u, { ...a, op: 'activity', repeatLimit: 3 }, now)
   saveEntry(u, id, day, { done: true })
   let start = now
-  const run = (mode) => {
+  const run = () => {
     mutate(u, { op: 'start', id }, start)
     start += 60000
-    mutate(u, { op: 'stop', mode }, start)
+    mutate(u, { op: 'stop' }, start)
     return u.log[day][id]
   }
   assert.equal(run().reps, 2)
   u.autoDone = false
   assert.equal(run().reps, 2)
-  u.prefs.finishChoice = true
-  assert.equal(run('time').reps, 2)
-  assert.equal(run('both').reps, 3)
-  assert.equal(run('done').reps, 3)
-  assert.equal(run('both').reps, 3)
-  assert.equal(u.log[day][id].ms, 5 * 60000)
+  u.autoDone = true
+  assert.equal(run().reps, 3)
+  assert.equal(run().reps, 3)
+  assert.equal(u.log[day][id].ms, 4 * 60000)
   assert.equal(weekScore(u, a, day).done, 1)
 })
-test('rest and focus skip days without erasing work, support entire weeks', () => {
+test('rest skips days without erasing work, support entire weeks', () => {
   const u = fresh('Test', '2026-12-01'),
     a = u.activities[1],
     id = a.id

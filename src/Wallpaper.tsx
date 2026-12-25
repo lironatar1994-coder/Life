@@ -1,69 +1,11 @@
 import type { Wallpaper } from './themeColors'
-import { useEffect, useId, useRef, type CSSProperties } from 'react'
+import { useId } from 'react'
 
 // Three identical cycles cover the viewport, including the wrap at either end
 // of the animation. A crest and its highlight move as a single layer.
-function Swell({
-  x,
-  y,
-  w,
-  h,
-  seconds,
-  fill,
-  glint,
-}: {
-  x: number
-  y: number
-  w: number
-  h: number
-  seconds: number
-  fill: string
-  glint?: string
-}) {
-  const cycle = `c${w * 0.2} 0 ${w * 0.3} ${h} ${w * 0.5} ${h}s${w * 0.3} ${-h} ${w * 0.5} ${-h}`
-  const edge = `M${x - w} ${y}` + cycle.repeat(3)
-  return (
-    <g
-      className="sea-swell"
-      style={
-        {
-          '--travel': -w + 'px',
-          '--period': Math.abs(seconds) + 's',
-          animationDirection: seconds < 0 ? 'reverse' : 'normal',
-        } as CSSProperties
-      }
-    >
-      <path d={edge + `V230H${x - w}Z`} fill={fill} />
-      {glint && (
-        <path
-          d={edge}
-          transform="translate(0 4)"
-          fill="none"
-          stroke="var(--tone-paper)"
-          strokeWidth="1.55"
-          strokeLinecap="round"
-          opacity=".74"
-          pathLength={300}
-          strokeDasharray={glint}
-          strokeDashoffset={9}
-        />
-      )}
-    </g>
-  )
-}
-
-function Sunlight() {
-  return (
-    <g fill="none" stroke="var(--wall-sun)" strokeLinecap="round" strokeWidth={2}>
-      <path className="sea-glint" d="M85 90h48m-40 15h18" />
-      <path className="sea-glint" d="M98 95h46m-24 10h7" />
-      <path className="sea-glint" d="M77 100h46m6 0h9" />
-    </g>
-  )
-}
 
 // The same artwork is used for the picker, live sample and full screen.
-function Landscape({ name, moving }: { name: Wallpaper; moving: boolean }) {
+function Landscape({ name }: { name: Wallpaper }) {
   const id = useId()
   const sun = 'var(--wall-sun)',
     mist = 'var(--wall-mist)',
@@ -109,43 +51,24 @@ function Landscape({ name, moving }: { name: Wallpaper; moving: boolean }) {
                 </g>
               </g>
             </g>
-            <path
-              d={
-                moving
-                  ? 'M0 92C60 100 134 94 188 93S282 99 328 97S373 94 400 96V225H0Z'
-                  : 'M0 91Q65 107 180 94T400 99V225H0Z'
-              }
-              fill={far}
-            />
+            <path d="M0 91Q65 107 180 94T400 99V225H0Z" fill={far} />
           </g>
-          {moving ? (
-            <>
-              <Sunlight />
-              <Swell x={76} y={105} w={450} h={28} seconds={62} fill={mid} glint="24 76" />
-              <Swell x={331} y={117} w={405} h={38} seconds={-49} fill={near} glint="19 81" />
-              <Swell x={45} y={140} w={426} h={39} seconds={39} fill={far} glint="14 2 2 82" />
-              <Swell x={84} y={166} w={465} h={33} seconds={-36} fill={mid} />
-              <Swell x={381} y={181} w={425} h={30} seconds={30} fill={near} glint="12 1 6 81" />
-            </>
-          ) : (
-            <>
-              <path
-                d="M83 91h47m-32 5h46m-65 7h44m-15 5h14m19 2h9"
-                fill="none"
-                stroke={sun}
-                strokeWidth="2"
-                strokeLinecap="round"
-              />
-              <path d="M0 115Q55 77 180 123T400 88V225H0Z" fill={mid} />
-              <path d="M0 149C175 218 246 72 400 138V225H0Z" fill={near} />
-              <path d="M0 142C154 117 293 240 400 153V225H0Z" fill={far} />
-              <path d="M0 177C137 118 238 259 400 168V225H0Z" fill={mid} />
-              <path d="M0 204Q88 159 210 202T400 171V225H0Z" fill={near} />
-              <g stroke="var(--tone-paper)" opacity=".68" fill="none" strokeLinecap="round">
-                <path d="M0 122Q48 93 138 121M251 132Q333 112 400 145M70 154q43 5 91 20m7 2 14 4M175 196q48 25 109 21" />
-              </g>
-            </>
-          )}
+
+          <path
+            d="M83 91h47m-32 5h46m-65 7h44m-15 5h14m19 2h9"
+            fill="none"
+            stroke={sun}
+            strokeWidth="2"
+            strokeLinecap="round"
+          />
+          <path d="M0 115Q55 77 180 123T400 88V225H0Z" fill={mid} />
+          <path d="M0 149C175 218 246 72 400 138V225H0Z" fill={near} />
+          <path d="M0 142C154 117 293 240 400 153V225H0Z" fill={far} />
+          <path d="M0 177C137 118 238 259 400 168V225H0Z" fill={mid} />
+          <path d="M0 204Q88 159 210 202T400 171V225H0Z" fill={near} />
+          <g stroke="var(--tone-paper)" opacity=".68" fill="none" strokeLinecap="round">
+            <path d="M0 122Q48 93 138 121M251 132Q333 112 400 145M70 154q43 5 91 20m7 2 14 4M175 196q48 25 109 21" />
+          </g>
         </>
       )
     case 'peaks':
@@ -238,37 +161,19 @@ export function WallpaperArt({
   name,
   intensity = 100,
   centered = false,
-  live = false,
 }: {
   name: Wallpaper
   intensity?: number
   centered?: boolean
-  live?: boolean
 }) {
-  const moving = name === 'sea' && live
-  const ref = useRef<HTMLSpanElement>(null)
-  useEffect(() => {
-    if (!moving) return
-    const art = ref.current!
-    const visibility = () => art.toggleAttribute('data-paused', document.hidden)
-    visibility()
-    document.addEventListener('visibilitychange', visibility)
-    return () => document.removeEventListener('visibilitychange', visibility)
-  }, [moving])
   return (
-    <span
-      ref={ref}
-      data-moving={(moving && intensity > 0) || undefined}
-      className={'wall-art wall-' + name}
-      style={{ opacity: intensity / 100 }}
-      aria-hidden="true"
-    >
+    <span className={'wall-art wall-' + name} style={{ opacity: intensity / 100 }} aria-hidden="true">
       <svg
         viewBox="0 0 400 224"
         preserveAspectRatio={centered ? 'xMidYMid slice' : 'xMidYMax slice'}
         focusable="false"
       >
-        <Landscape name={name} moving={moving} />
+        <Landscape name={name} />
       </svg>
     </span>
   )

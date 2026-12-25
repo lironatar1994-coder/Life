@@ -1,32 +1,8 @@
-.main-actions,
-.layout-btn,
 .tool-title,
-.done-count,
-.count-buttons,
-.tool-choices button,
-.streak,
-.tasks-tool form,
-.short-list > div {
+.streak {
   display: flex;
   align-items: center;
   gap: 8px;
-}
-.main-actions {
-  gap: 12px;
-}
-.layout-btn {
-  font-weight: 540;
-  font-size: 15px;
-  color: #52607d;
-  height: 45px;
-  background: white;
-  padding: 0 15px;
-  border-radius: 12px;
-  border: 1px solid #dfe5f1;
-}
-.layout-btn:hover {
-  background: var(--wash);
-  color: var(--brand);
 }
 .customize section + section {
   border-top: 1px solid var(--line);
@@ -46,29 +22,8 @@
   margin-top: 7px;
   font-size: 13px;
 }
-.tool-choices {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 7px;
-}
-.tool-choices button {
-  font-size: 14px;
-  font-weight: 520;
-  justify-content: center;
-  flex-direction: column;
-  padding: 12px 0;
-  border: 1px solid #dfe4ef;
-  border-radius: 12px;
-  color: #546580;
-}
-.tool-choices button[aria-pressed='true'] {
-  color: var(--brand);
-  border-color: var(--brand);
-  background: var(--wash);
-}
 .customize .segments button,
-.method .segments button,
-.report-metric button {
+.method .segments button {
   flex: 1;
 }
 .customize label.tick {
@@ -76,7 +31,7 @@
   min-height: 37px;
   font-weight: 460;
 }
-.customize input[type='checkbox'] {
+.customize input[type="checkbox"] {
   appearance: none;
   width: 38px;
   height: 23px;
@@ -87,18 +42,18 @@
   padding: 3px;
   transition: background 0.15s;
 }
-.customize input[type='checkbox']:checked {
+.customize input[type="checkbox"]:checked {
   background: var(--brand);
 }
-.customize input[type='checkbox']:before {
-  content: '';
+.customize input[type="checkbox"]:before {
+  content: "";
   width: 17px;
   height: 17px;
   border-radius: 50%;
   background: white;
   box-shadow: 0 1px 3px #29337035;
 }
-.customize input[type='checkbox']:checked:before {
+.customize input[type="checkbox"]:checked:before {
   margin-inline-start: auto;
 }
 .form .pair > label {
@@ -128,33 +83,7 @@
 .tool-title svg:last-child {
   margin-inline-start: -3px;
 }
-.streak-column {
-  width: 7%;
-}
-@media (min-width: 701px) {
-  .row-actions:has(.row-note:only-child) {
-    justify-content: flex-end;
-  }
-}
-.counter-value[data-long='true'] {
-  font-size: clamp(23px, 2.3vw, 34px);
-}
-.counter-value[data-long='true'] small {
-  font-size: 13px;
-}
-.counter-value span {
-  white-space: nowrap;
-}
 @media (max-width: 700px) {
-  .counter-value[data-long='true'] {
-    font-size: 17px;
-    gap: 2px;
-    flex-direction: column;
-    align-items: flex-end;
-  }
-  .counter-value[data-long='true'] small {
-    font-size: 11px;
-  }
   .watch-top .choose span {
     white-space: nowrap;
   }
@@ -180,151 +109,6 @@
   font-family: var(--numbers);
   font-variant-numeric: tabular-nums;
 }
-.box .quantity {
-  font-size: 12px;
-  color: var(--brand);
-}
-.box .large {
-  font-size: 10px;
-}
-.done .box .quantity {
-  color: white;
-}
-.done-count {
-  font-size: 14px;
-  font-weight: 530;
-  gap: 5px;
-}
-.progress-tool .start {
-  padding: 0 13px;
-}
-.progress-tool .watch-buttons svg {
-  stroke-width: 2;
-}
-.counter-value {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  justify-content: center;
-  min-width: 0;
-  max-width: 100%;
-}
-.counter-value em {
-  font-style: normal;
-  font-size: 0.59em;
-  opacity: 0.76;
-  letter-spacing: 0;
-}
-.counter-value small {
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  overflow: hidden;
-  font-size: 16px;
-  letter-spacing: 0;
-  font-weight: 520;
-}
-.counter-value:hover {
-  color: #dbe5ff;
-}
-.watch-buttons.count-buttons button.start {
-  min-width: 95px;
-  direction: ltr;
-  gap: 3px;
-}
-.count-buttons .reset:disabled {
-  opacity: 0.6;
-}
-.new-counter {
-  background: white;
-  color: var(--deep);
-  font-weight: 600;
-  border-radius: 20px;
-  padding: 10px 16px;
-  margin-top: 38px;
-}
-.tasks-tool {
-  height: var(--watch);
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  padding: 20px 21px 12px;
-}
-.tasks-tool .watch-top > span {
-  font-size: 14px;
-  color: var(--muted);
-}
-.tasks-tool .tool-title svg:first-child {
-  color: var(--brand);
-}
-.tasks-tool form {
-  position: relative;
-}
-.tasks-tool input:not([type='checkbox']) {
-  min-height: 39px;
-  padding: 8px 11px 8px 46px;
-  font-size: 15px;
-}
-.tasks-tool form button {
-  position: absolute;
-  left: 5px;
-  height: 31px;
-  width: 32px;
-  border-radius: 8px;
-  background: var(--brand);
-  color: white;
-}
-.tasks-tool form button:disabled {
-  background: var(--wash);
-  color: var(--brand);
-}
-.short-list {
-  overflow: auto;
-  overscroll-behavior: contain;
-  flex: 1;
-  scrollbar-width: thin;
-}
-.short-list small {
-  color: var(--muted);
-}
-.short-list > div {
-  justify-content: space-between;
-  min-height: 40px;
-}
-.short-list > div + div {
-  border-top: 1px solid var(--line);
-}
-.short-list .tick {
-  flex: 1;
-  min-width: 0;
-  font-size: 15px;
-  overflow-wrap: anywhere;
-  padding: 6px 0;
-}
-.short-list .tick input:checked + span {
-  text-decoration: line-through;
-  color: var(--soft);
-}
-.short-list input {
-  width: 18px;
-  height: 18px;
-}
-.short-list .icon {
-  width: 30px;
-  height: 30px;
-  flex-shrink: 0;
-  color: var(--soft);
-}
-.short-list .icon svg {
-  width: 16px;
-}
-.report-metric {
-  max-width: 260px;
-  background: #eaeefa;
-}
-.report-metric svg {
-  margin-inline-end: 3px;
-  color: inherit;
-}
 @media (max-width: 1100px) {
   .watch-top .choose {
     padding-inline: 8px;
@@ -337,157 +121,14 @@
   .watch-top .choose span {
     font-size: 13px;
   }
-  .tasks-tool {
-    padding: 17px 14px 10px;
-  }
-}
-@media (min-width: 701px) and (max-width: 980px) {
-  .tasks-tool {
-    grid-column: 1;
-    grid-row: 1;
-    height: 200px;
-    gap: 8px;
-    padding: 13px 17px;
-  }
 }
 @media (max-width: 700px) {
-  .layout-btn {
-    height: 39px;
-    width: 39px;
-    padding: 0;
-    justify-content: center;
-    border-radius: 10px;
-    flex-shrink: 0;
-  }
-  .layout-btn span {
-    display: none;
-  }
-  .main-actions {
-    gap: 6px;
-  }
-  .main-actions .add {
-    white-space: nowrap;
-  }
-  .intro h1 span {
-    max-width: 39vw;
-  }
-  .intro p {
-    flex-wrap: wrap;
-  }
-  .intro p:has(i) {
-    display: block;
-  }
-  .intro p i {
-    display: inline-block;
-    vertical-align: middle;
-    margin: 0 4px;
-  }
-  .streak-column {
-    display: none;
-  }
   .streak {
     font-size: 10px;
   }
-  .mobile-time bdi {
-    max-width: 100%;
-    text-overflow: ellipsis;
-    overflow: hidden;
-    display: block;
-  }
-  .mobile-time bdi + .streak {
-    display: flex;
-    line-height: 1;
-  }
-  .mobile-time .streak svg {
-    height: 10px;
-    width: 10px;
-  }
-  .weekly .row-actions .row-note:only-child {
-    display: flex;
-  }
-  .quantity {
-    letter-spacing: -0.5px;
-  }
-  .box .quantity {
-    font-size: 10px;
-  }
-  .box .large {
-    font-size: 9px;
-  }
-  .done-count {
-    grid-row: 2;
-    font-size: 14px;
-  }
-  .counter-value {
-    gap: 5px;
-  }
-  .counter-value small {
-    font-size: 12px;
-  }
-  .new-counter {
-    margin: 0;
-    font-size: 13px;
-  }
-  .tasks-tool {
-    grid-row: 1;
-    height: 215px;
-    padding: 12px 16px;
-    gap: 7px;
-  }
-  .short-list > div {
-    min-height: 35px;
-  }
-  .customize .tool-choices button {
-    font-size: 13px;
-  }
-  .tool-choices {
-    gap: 5px;
-  }
-  .report-metric {
-    max-width: 62%;
-  }
-  .report-metric button {
-    font-size: 13px;
-  }
-  .report-metric svg {
-    display: none;
-  }
 }
 @media (max-width: 420px) {
-  .main-actions .add {
-    padding-inline: 7px;
-    font-size: 13px;
-  }
-  .intro h1 span {
-    max-width: 36vw;
-  }
-  .intro p {
-    font-size: 11.5px;
-  }
-  .layout-btn {
-    width: 34px;
-  }
   .watch-top .tool-title {
     font-size: 15px;
-  }
-  .report-metric {
-    max-width: 67%;
-  }
-}
-@media (max-width: 360px) {
-  .intro h1 span {
-    max-width: 34vw;
-  }
-  .main-actions .add {
-    font-size: 12px;
-  }
-  .main-actions .add svg {
-    width: 14px;
-  }
-  .intro h1 img {
-    width: 19px;
-  }
-  .intro p {
-    font-size: 10.5px;
   }
 }
