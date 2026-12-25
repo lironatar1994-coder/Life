@@ -40,6 +40,7 @@ import { InstallButton } from './Install'
 import { LookGrid, useLookName } from './Looks'
 import { TextOptions } from './Personalize'
 import { Advanced, Picker, PrefSwitch, Reset } from './Preferences'
+import { ReminderChoices } from './Reminders'
 import { play, prepareFeedback, soundNames } from './feedback'
 import { themeTitle } from './themeColors'
 import { TimeGoals, TimeSettings } from './Time'
@@ -259,7 +260,10 @@ export function GroupBody({ id, live }: { id: GroupId; live?: number }) {
       <>
         <FeatureToggle k="reminders" name="תזכורות אישיות" />
         {user.features?.reminders && (
-          <Row name="בחירת שעות ופעילויות" icon={Bell} to={{ kind: 'reminders' }} />
+          <>
+            <Row name="בחירת שעות ופעילויות" icon={Bell} to={{ kind: 'reminders' }} />
+            <ReminderChoices />
+          </>
         )}
         <Fold name="זמן ומדידה" icon={Clock3}>
           {windowed(<TimeSettings />)}
@@ -283,7 +287,7 @@ export function GroupBody({ id, live }: { id: GroupId; live?: number }) {
           {p.runs && <PrefSwitch name="runNotes" />}
           <PrefSwitch name="parallel" />
           {p.parallel ? <PrefSwitch name="switchSwipe" /> : <PrefSwitch name="autoSwitch" />}
-          {user.features?.reminders && <Advanced part="notifications" />}
+          {user.features?.reminders && <Advanced part="notifications" brief />}
           <Reset category="watches" />
         </More>
       </>

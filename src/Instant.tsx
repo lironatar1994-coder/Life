@@ -348,7 +348,13 @@ export function Instant({ modal }: { modal: Extract<Modal, { kind: 'instant' }> 
             <button key={item.id} onClick={() => pick(item)}>
               <Badge item={item} />
               {item.name}
-              {action === 'play' && activeTimer(user, item.id) ? <small>פעיל</small> : <ChevronLeft />}
+              {action === 'play' && activeTimer(user, item.id) ? (
+                <small>פעיל</small>
+              ) : action === 'check' && user.log[day]?.[item.id]?.done ? (
+                <small>הושלם</small>
+              ) : (
+                <ChevronLeft />
+              )}
             </button>
           ))}
           {!list.length && (

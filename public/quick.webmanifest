@@ -27,6 +27,39 @@
   ],
   "shortcuts": [
     {
+      "name": "סימון מהיר",
+      "url": "./?quick=check",
+      "icons": [
+        {
+          "src": "quick-check.png",
+          "type": "image/png",
+          "sizes": "96x96"
+        }
+      ]
+    },
+    {
+      "name": "מה עשיתי היום",
+      "url": "./?quick=wins",
+      "icons": [
+        {
+          "src": "quick-wins.png",
+          "type": "image/png",
+          "sizes": "96x96"
+        }
+      ]
+    },
+    {
+      "name": "התחלת מדידה",
+      "url": "./?quick=play",
+      "icons": [
+        {
+          "src": "quick-play.png",
+          "type": "image/png",
+          "sizes": "96x96"
+        }
+      ]
+    },
+    {
       "name": "הוספה מהירה",
       "url": "./?quick=menu"
     },

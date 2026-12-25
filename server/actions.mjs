@@ -11,6 +11,7 @@ import {
   activeBusy,
   enabled,
 } from '../src/quests.ts'
+import { cueFor, minutesOf, reminderTime } from '../src/habits.ts'
 import {
   isBoard,
   tableRows,
@@ -73,9 +74,18 @@ export function mutate(data, body, now, operationId) {
   const finished = new Set(Object.entries(data.log[today] ?? {}).flatMap(([id, e]) => (e.done ? [id] : [])))
   perform(data, body, now, operationId)
   for (const [id, entry] of Object.entries(data.log[today] ?? {}))
-    if (entry.done && !finished.has(id)) entry.at = now
+    if (entry.done && !finished.has(id)) {
+      const cue = cueFor(data, id, today, now)
+      if (cue) entry.cue = cue
+      else delete entry.cue
+      entry.at = now
+    }
   for (const day of new Set([today, body.day]))
-    for (const entry of Object.values(data.log[day] ?? {})) if (!entry.done) delete entry.at
+    for (const entry of Object.values(data.log[day] ?? {}))
+      if (!entry.done) {
+        delete entry.at
+        delete entry.cue
+      }
 }
 function perform(data, body, now, operationId) {
   // Stable IDs let later edits reference a task or activity created while disconnected.
@@ -335,9 +345,14 @@ function perform(data, body, now, operationId) {
           today === day &&
           !data.log[day]?.[id]?.done,
       )
-      const slot =
-        a.snooze?.day === day ? String(a.snooze.at) : (a.reminderDays?.[dateOf(day).getDay()] ?? a.reminder)
-      check(slot && slot === body.time && a.lastAlert !== day + '/' + slot, 'התזכורת כבר טופלה או השתנתה')
+      const { chosen, time } = reminderTime(data, a, day)
+      const later = a.snooze?.day === day && String(a.snooze.at)
+      // Handled reminders are remembered by the chosen hour, also when the habit moved them.
+      const slot = later || chosen
+      check(
+        slot && [slot, later || time].includes(body.time) && a.lastAlert !== day + '/' + slot,
+        'התזכורת כבר טופלה או השתנתה',
+      )
       if (body.action === 'play') {
         check(
           timed(a) && !activeTimer(data, id) && (!t || (data.prefs.parallel && !t.limit)),
@@ -494,6 +509,14 @@ function perform(data, body, now, operationId) {
           'יש לבחור שעות שונות',
         )
       else if (key === 'later') check(Number.isInteger(val) && val > 0 && val <= 720)
+      else if (key === 'evening')
+        // After midnight only while the personal day is still going. Otherwise the day would be empty.
+        check(
+          typeof val === 'string' &&
+            /^([01]\d|2[0-3]):[0-5]\d$/.test(val) &&
+            (val >= '12:00' || minutesOf(val) < (data.boundary || 0)),
+          'יש לבחור שעה מהצהריים ועד סוף היום',
+        )
       else check(false)
       data.options ??= {}
       data.options[key] = val
@@ -548,7 +571,7 @@ function perform(data, body, now, operationId) {
         delete data.prefs.showGreeting
       }
       for (const key of {
-        notifications: ['later', 'silence'],
+        notifications: ['later', 'silence', 'evening', 'habitSince'],
         mobile: ['left', 'right'],
         quickAdd: ['add', 'primary', 'times', 'amounts'],
       }[body.key] || [])
@@ -609,6 +632,7 @@ function perform(data, body, now, operationId) {
         data.prefs.hideTool = false
         delete data.prefs.rowCountdown
       }
+      if (key === 'smartReminders' && val) data.options = { ...data.options, habitSince: now }
       if (key === 'runNotes' && val) data.prefs.runs = true
       if (key === 'runs' && !val) data.prefs.runNotes = false
       if (key === 'autoSwitch' && val && data.prefs.parallel) data.prefs.parallel = false

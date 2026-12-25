@@ -39,6 +39,7 @@ import { addLabels } from './Instant'
 import { addActions, allSwipe, prefGroups } from '../model.ts'
 import { ToolPicker, tools } from './Tools'
 import { TouchAndSound } from './SettingsMap'
+import { ReminderChoices } from './Reminders'
 
 type Page = 'advanced' | 'home' | 'appearance' | 'feedback' | 'tablePrefs' | 'mobile'
 type SwitchKey = (typeof switches)[number]
@@ -1231,7 +1232,14 @@ function Sequence({ what }: { what: 'times' | 'amounts' | 'later' }) {
     </form>
   )
 }
-export function Advanced({ part }: { part?: 'quickAdd' | 'personal' | 'notifications' }) {
+// brief leaves out the reminder choices, for a page that already shows them.
+export function Advanced({
+  part,
+  brief,
+}: {
+  part?: 'quickAdd' | 'personal' | 'notifications'
+  brief?: boolean
+}) {
   const { user, act, busy, open } = useLife()
   const p = user.prefs || {},
     opts = user.options || {}
@@ -1334,7 +1342,7 @@ export function Advanced({ part }: { part?: 'quickAdd' | 'personal' | 'notificat
               <ChevronLeft size={16} />
             </button>
           )}
-          <PrefSwitch name="notifyActions" />
+          {!brief && <ReminderChoices />}
           <PrefSwitch name="bundle" />
           <PrefSwitch name="quietHours" />
           {p.quietHours && (

@@ -239,20 +239,21 @@ function App() {
       setModal({ kind: 'importBook' })
       return
     }
-    const launch = new URLSearchParams(location.search).get('quick')
-    if (launch === 'inbox') {
-      history.replaceState(null, '', location.pathname)
-      setModal({ kind: 'inbox' })
-      return
-    }
-    if (launch) {
-      history.replaceState(null, '', location.pathname)
-      if (
-        user.prefs?.launch &&
-        (launch === 'menu' || launch === 'task' || launch === 'play' || launch === 'note')
-      )
-        setModal({ kind: 'instant', action: launch })
-    }
+    const query = new URLSearchParams(location.search),
+      launch = query.get('quick')
+    if (!launch) return
+    history.replaceState(null, '', location.pathname)
+    if (launch === 'inbox') setModal({ kind: 'inbox' })
+    else if (launch === 'wins') {
+      // The evening note may be opened after midnight. It still leads to the day it told about.
+      const day = query.get('day') || ''
+      setModal({ kind: 'wins', day: /^\d{4}-\d\d-\d\d$/.test(day) && day <= today ? day : today })
+    } else if (
+      launch === 'check' ||
+      launch === 'play' ||
+      (user.prefs?.launch && (launch === 'menu' || launch === 'task' || launch === 'note'))
+    )
+      setModal({ kind: 'instant', action: launch })
   }, [user?.uid, user?.prefs?.launch])
   useEffect(() => {
     if (!user?.prefs?.shrink && !user?.prefs?.phoneHome) return
@@ -352,6 +353,7 @@ function App() {
       if (e.data?.kind !== 'life-reminder' || state.current?.uid !== e.data.uid) return
       refresh().then(() => {
         if (e.data.group) setModal((m) => m || { kind: 'inbox' })
+        else if (e.data.wins) setModal((m) => m || { kind: 'wins', day: e.data.wins })
       })
     }
     navigator.serviceWorker?.addEventListener('message', message)
