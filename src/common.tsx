@@ -104,6 +104,7 @@ export type Modal =
   | { kind: 'continueReading'; id: string; day: string }
   | { kind: 'wins'; day: string }
   | { kind: 'moments'; day: string }
+  | { kind: 'year'; year: number }
   | { kind: 'journey' | 'motivation' | 'challenges' | 'busyDay' | 'rewards' | 'weeklyGame' | 'importBook' }
   | { kind: 'book'; source?: Plan | 'current'; suggested?: import('../model.ts').Recipe }
   | { kind: 'shareBook'; key: Plan }

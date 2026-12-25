@@ -14,6 +14,7 @@ import { addDays, counted, dateOf, range, repetitions, shortDays, sum, type Acti
 import { Badge, fullDate, tinted, useLife } from './common'
 import { compactTime, WinScene } from './Achievements'
 import { DayPanel, Here } from './DayPanel'
+import { YearEntry } from './Year'
 import { achievements, highlightFor, pagesLabel, weekFacts, inDays } from './achievementData'
 import { activeDay, completions, fullDay, spoken, amountOf } from './proud'
 
@@ -92,6 +93,7 @@ export function WinReport({
         <button className="soft-button" onClick={() => setDate(today, 'day')}>
           להיום שלי <ChevronLeft size={16} />
         </button>
+        <YearEntry season={false} />
       </div>
     )
   }
@@ -316,6 +318,7 @@ export function WinReport({
           )}
         </div>
       )}
+      <YearEntry season={false} />
     </div>
   )
 }

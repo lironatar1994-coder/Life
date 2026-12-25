@@ -1,1 +1,1155 @@
-/* The proud layer: my year, sharing and the month album. Tokens and shared pieces are in glow.css. */
+/* The proud layer: my year, sharing and the month album. Tokens and shared pieces are in glow.css.
+   :not(#_) lifts a rule above the older window styles, as in windows.css. */
+
+/* 1. My year: the story ----------------------------------------------------------------- */
+.glow dialog.year-window:not(.leave-prompt, #_) {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+  overflow: hidden;
+  background: #0b1428;
+  box-shadow: none;
+  color: var(--tone-title);
+}
+.year-stage {
+  --page-ink: var(--tone-title);
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--tone-paper);
+}
+.year-stage[data-page='big'],
+.year-stage:has(.year-cover[data-light])[data-page='cover'] {
+  --page-ink: #fff;
+}
+.year-stage[data-page='companion'] {
+  --page-ink: var(--on-tint);
+}
+.year-head {
+  position: absolute;
+  z-index: 3;
+  inset: 0 0 auto;
+  padding: calc(12px + env(safe-area-inset-top)) 16px 0;
+  color: var(--page-ink);
+  pointer-events: none;
+}
+/* The last page scrolls while its picture is prepared. */
+.year-stage[data-page='summary'] .year-head {
+  background: linear-gradient(var(--tone-paper) 58%, transparent);
+}
+.year-steps {
+  display: flex;
+  gap: 5px;
+}
+.year-steps i {
+  flex: 1;
+  height: 3.5px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--page-ink) 28%, transparent);
+  overflow: hidden;
+}
+.year-steps i::after {
+  content: '';
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--page-ink);
+  transform: scaleX(0);
+  transform-origin: right;
+}
+.year-steps i[data-on]::after {
+  transform: none;
+}
+.glow dialog:not(#_) .year-close.icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: 6px auto 0 -8px;
+  border-radius: 50%;
+  background: none;
+  color: var(--page-ink);
+  pointer-events: auto;
+}
+.year-pages {
+  display: flex;
+  height: 100%;
+  overflow: auto hidden;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  outline: none;
+}
+.year-pages::-webkit-scrollbar {
+  display: none;
+}
+.year-page {
+  flex: 0 0 100%;
+  min-width: 0;
+  height: 100%;
+  overflow: hidden auto;
+  overscroll-behavior-y: contain;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  scrollbar-width: none;
+  text-align: start;
+  -webkit-tap-highlight-color: transparent;
+}
+.year-page > div {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  padding: calc(84px + env(safe-area-inset-top)) 26px calc(34px + env(safe-area-inset-bottom));
+}
+.year-page :is(h2, p, ul, figure, blockquote) {
+  margin: 0;
+}
+.appearance .year-kicker {
+  font-family: var(--heading);
+  font-size: calc(22px * var(--scale, 1));
+  font-weight: 640;
+  line-height: 1.25;
+}
+.year-number {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+  margin-top: 4px;
+  font-family: var(--heading);
+  font-size: calc(28px * var(--scale, 1));
+  font-weight: 700;
+}
+.year-number b {
+  font-family: var(--numbers);
+  font-size: calc(104px * var(--scale, 1));
+  font-weight: 760;
+  line-height: 0.98;
+  letter-spacing: -0.045em;
+}
+.year-number.year-time b {
+  font-family: var(--heading);
+  font-size: calc(46px * var(--scale, 1));
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+}
+.year-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin-top: 6px;
+  font-size: calc(18.5px * var(--scale, 1));
+  font-weight: 560;
+}
+.year-line .full-day {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.glow .year-days .full-day {
+  color: color-mix(in srgb, var(--gold) 62%, var(--tone-title));
+}
+.year-soft {
+  font-size: calc(16.5px * var(--scale, 1));
+  font-weight: 500;
+}
+
+/* The cover: the landscape of now, and a light for every active day. */
+.year-page > .year-cover {
+  isolation: isolate;
+  padding-inline: 0;
+  color: var(--tone-title);
+  background: linear-gradient(
+    180deg,
+    var(--tone-paper),
+    color-mix(in srgb, var(--day-tone, var(--tone-button)) 17%, var(--tone-paper))
+  );
+}
+.year-cover[data-light] {
+  color: #fff;
+}
+.glow .year-cover .hz-scene {
+  /* Under the horizon the page goes on in the color of the ground. */
+  background: linear-gradient(var(--air) 74%, var(--gold) 86%);
+  --paper: color-mix(in srgb, var(--rock) 62%, var(--near));
+}
+/* Deep space from the top, so the words stand on one color. */
+.glow :is(.year-cover, .share-stage) .hz-scene[data-land='orbit'] {
+  --air: #15214a !important;
+}
+.glow .year-cover .hz-scene::after {
+  background: none;
+}
+.glow .year-cover .hz-scene .coast {
+  position: absolute;
+  inset: auto 0 0;
+  height: 54%;
+  /* The sky of the picture melts into the sky of the page. */
+  mask-image: linear-gradient(transparent, #000 26%);
+}
+.year-top {
+  padding-inline: 26px;
+}
+.appearance .year-top h2 {
+  display: grid;
+  font-family: var(--heading);
+  font-size: calc(46px * var(--scale, 1));
+  font-weight: 760;
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+}
+.year-top bdi {
+  justify-self: start;
+  font-family: var(--numbers);
+  font-size: calc(78px * var(--scale, 1));
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+.year-top p {
+  margin-top: 12px;
+  font-size: calc(18px * var(--scale, 1));
+  font-weight: 540;
+}
+.year-lights {
+  display: block;
+  overflow: visible;
+}
+.year-cover .year-lights {
+  flex: 1;
+  width: 100%;
+  min-height: 150px;
+  max-height: 34dvh;
+  margin-top: 18px;
+}
+.year-cover:not(:has(.hz-scene)) .year-lights {
+  max-height: 52dvh;
+}
+.year-lights :is(path, polyline) {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+  stroke-linecap: round;
+}
+.year-lights path {
+  stroke: var(--c);
+}
+.year-lights .year-rim {
+  stroke: #fffdf2;
+}
+.year-lights .year-string {
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  opacity: 0.35;
+}
+.appearance .year-go {
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 52px;
+  margin-top: auto;
+  padding: 0 16px 0 24px;
+  padding-inline: 24px 16px;
+  border-radius: 26px;
+  background: #fffdf5;
+  color: #14294a;
+  font-size: calc(17px * var(--scale, 1));
+  font-weight: 680;
+  box-shadow: 0 6px 24px #0a183038;
+}
+
+/* The days, as bars in the colors of what was done. */
+.year-page > .year-days,
+.year-page > .year-summary {
+  background: linear-gradient(
+    180deg,
+    var(--tone-paper) 30%,
+    color-mix(in srgb, var(--day-tone, var(--tone-button)) 13%, var(--tone-paper))
+  );
+}
+.year-bars {
+  flex: 1;
+  display: flex;
+  align-items: stretch;
+  gap: 5px;
+  min-height: 240px;
+  max-height: 440px;
+  margin-top: 34px;
+}
+.year-bars > span {
+  flex: 1;
+  min-width: 0;
+  max-width: 64px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+}
+.year-bars > span > span {
+  flex: 0 1 auto;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 2px;
+  width: 86%;
+  border-radius: 9px;
+  overflow: hidden;
+}
+.year-bars i {
+  flex: 1 1 0;
+  min-height: 3px;
+  background: var(--c);
+  border-radius: 3px;
+}
+.year-bars b {
+  font-size: calc(14.5px * var(--scale, 1));
+  font-weight: 680;
+}
+.glow .year-bars small:not(#_) {
+  font-size: calc(13.5px * var(--scale, 1));
+  color: var(--tone-sub);
+  white-space: nowrap;
+}
+
+/* The activity that was there most: the whole page in its color. */
+.year-page > .year-companion {
+  align-items: center;
+  text-align: center;
+  background:
+    radial-gradient(120% 62% at 50% 34%, color-mix(in srgb, #fff 19%, transparent), transparent 70%), var(--c);
+  color: var(--on-tint);
+}
+.year-bloom {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(74vw, 300px, 42dvh);
+  aspect-ratio: 1;
+  margin: auto 0 10px;
+}
+.year-bloom svg:first-child {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.year-bloom path {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+}
+.year-bloom > svg:first-child path {
+  opacity: 0.88;
+}
+.appearance .year-companion h2 {
+  font-family: var(--heading);
+  font-size: calc(42px * var(--scale, 1));
+  font-weight: 760;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+.year-companion .year-line {
+  justify-content: center;
+  align-items: baseline;
+}
+.year-companion .year-line b {
+  font-family: var(--numbers);
+  font-size: calc(34px * var(--scale, 1));
+  font-weight: 740;
+  line-height: 1.1;
+}
+.year-companion .year-soft {
+  margin-top: 14px;
+  margin-bottom: auto;
+}
+
+/* The time, as full blocks. A bigger share is simply bigger. */
+.year-page > .year-hours {
+  background: var(--tone-paper);
+  gap: 0;
+}
+.year-hours ul {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-height: 300px;
+  margin: 22px -10px 0;
+  padding: 0;
+  list-style: none;
+}
+.year-hours li {
+  flex: 1 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 50px;
+  padding: 8px 18px;
+  border-radius: 16px;
+  background: var(--c);
+  color: var(--on-tint);
+  font-size: calc(17.5px * var(--scale, 1));
+}
+.year-hours li:first-child {
+  border-start-start-radius: 26px;
+  border-start-end-radius: 26px;
+}
+.year-hours li:last-child {
+  border-end-start-radius: 26px;
+  border-end-end-radius: 26px;
+}
+.year-hours li b {
+  flex: 1;
+  min-width: 0;
+  font-weight: 680;
+  overflow-wrap: anywhere;
+}
+.year-hours li span {
+  font-weight: 580;
+  white-space: nowrap;
+}
+.year-hours li svg {
+  flex: none;
+}
+.year-hours .year-soft {
+  margin-top: 10px;
+  color: var(--tone-sub);
+}
+
+/* The big moments, on the evening color where gold belongs. */
+.year-page > .year-big {
+  --night: color-mix(in oklab, var(--tone-on-white) 42%, #0a1330);
+  background: linear-gradient(180deg, color-mix(in oklab, var(--night) 88%, #fff), var(--night) 60%);
+  color: #fff;
+}
+.year-big ul {
+  display: grid;
+  gap: 11px;
+  margin-block: auto;
+  padding: 24px 0 0;
+  list-style: none;
+}
+.year-big li {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 78px;
+  padding: 12px 16px;
+  border-radius: var(--round-l);
+  background: #ffffff17;
+}
+.year-big li > i {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--c);
+  color: var(--on-tint);
+}
+.year-big li[data-gold] {
+  background: linear-gradient(to left, #ffcf7a42, #ffcf7a1c);
+}
+.year-big li[data-gold] > i {
+  background: #ffcf7a;
+  color: #5e3a00;
+}
+.year-big li > span {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.year-big li b {
+  font-family: var(--heading);
+  font-size: calc(22px * var(--scale, 1));
+  font-weight: 700;
+  line-height: 1.2;
+}
+.glow .year-big li small:not(#_) {
+  font-size: calc(16px * var(--scale, 1));
+  color: #ffffffe0;
+  overflow-wrap: anywhere;
+}
+
+/* The sentences, in my own words. */
+.year-page > .year-kept {
+  background: color-mix(in srgb, var(--gold) 15%, var(--tone-paper));
+}
+.year-kept figure {
+  margin-top: 26px;
+}
+.year-kept .year-kicker + figure {
+  margin-top: auto;
+}
+.year-kept figure:last-child {
+  margin-bottom: auto;
+}
+.year-kept svg {
+  color: var(--gold);
+}
+.year-kept blockquote {
+  font-family: var(--heading);
+  font-size: calc(26px * var(--scale, 1));
+  font-weight: 560;
+  line-height: 1.36;
+  overflow-wrap: anywhere;
+}
+.year-kept figure:only-of-type blockquote {
+  font-size: calc(33px * var(--scale, 1));
+}
+.year-kept figcaption {
+  margin-top: 6px;
+  color: var(--tone-sub);
+  font-size: calc(15px * var(--scale, 1));
+}
+
+/* The last page. */
+.year-page > .year-summary {
+  gap: 18px;
+  justify-content: center;
+}
+.glow .year-card {
+  justify-content: flex-end;
+  gap: 3px;
+  min-height: min(330px, 46dvh);
+  padding: 20px 22px 32px;
+  border-radius: 28px;
+}
+.glow .year-card.plain {
+  background: color-mix(in srgb, var(--day-tone, var(--tone-button)) 17%, var(--tone-paper));
+  min-height: 0;
+  padding-top: 24px;
+}
+.glow .year-card:not(.plain) {
+  justify-content: flex-start;
+}
+.year-card > span:not(.year-strip) {
+  font-size: calc(17px * var(--scale, 1));
+  font-weight: 620;
+}
+.year-card strong {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 9px;
+  font-family: var(--heading);
+  font-size: calc(23px * var(--scale, 1));
+  font-weight: 700;
+}
+.year-card strong b {
+  overflow-wrap: normal;
+  font-family: var(--numbers);
+  font-size: calc(70px * var(--scale, 1));
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+.glow dialog:not(#_) .year-card small {
+  color: inherit;
+  font-size: calc(17px * var(--scale, 1));
+  font-weight: 560;
+}
+.year-strip {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  height: 11px;
+}
+.year-strip i {
+  flex: 1 1 0;
+  background: var(--c);
+}
+.year-summary .share-win > .share-open {
+  width: 100%;
+  min-height: 54px;
+  border-radius: 18px;
+  background: var(--tone-button);
+  color: var(--tone-on);
+  font-size: calc(17.5px * var(--scale, 1));
+}
+
+/* A mouse gets arrows, and the story keeps the shape of a phone. */
+.year-arrow {
+  display: none;
+}
+@media (min-width: 701px) {
+  .glow dialog.year-window:not(.leave-prompt, #_)[open] {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 22px;
+    background: #0b1428f2;
+  }
+  .year-stage {
+    order: 1;
+    width: min(440px, 60vw);
+    height: min(860px, 94dvh);
+    border-radius: 30px;
+  }
+  .appearance .year-arrow {
+    display: grid;
+    place-items: center;
+    width: 54px;
+    height: 54px;
+    border-radius: 50%;
+    background: #ffffff21;
+    color: #fff;
+  }
+  .appearance .year-arrow:hover {
+    background: #ffffff38;
+  }
+  .year-arrow[data-to='next'] {
+    order: 2;
+  }
+  .appearance .year-arrow:disabled {
+    visibility: hidden;
+  }
+}
+@media (max-height: 700px) {
+  .year-page > div {
+    padding-top: calc(64px + env(safe-area-inset-top));
+  }
+  .year-number b {
+    font-size: calc(84px * var(--scale, 1));
+  }
+  .year-top bdi {
+    justify-self: start;
+    font-size: calc(62px * var(--scale, 1));
+  }
+}
+@media (max-width: 359px) {
+  .year-page > div:not(.year-cover) {
+    padding-inline: 18px;
+  }
+  .year-bars {
+    gap: 3px;
+  }
+  .glow .year-bars small:not(#_) {
+    font-size: calc(12px * var(--scale, 1));
+  }
+  .year-hours li {
+    padding-inline: 13px;
+    gap: 9px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .glow.mobile-sheets:not(.motion-reduce) dialog.year-window:not(#_)[open],
+  .glow:not(.motion-reduce) dialog.year-window:not(#_)[open] {
+    animation: year-in 0.26s ease-out both;
+  }
+  .glow:not(.motion-reduce) .year-steps i::after {
+    transition: transform 0.26s var(--glide);
+  }
+  .glow:not(.motion-reduce)
+    .year-page:not([data-seen])
+    :is(.year-bars > span > span, li, figure, .year-bloom) {
+    opacity: 0;
+  }
+  .glow:not(.motion-reduce) .year-page[data-seen] :is(li, figure, .year-bloom) {
+    animation: year-rise 0.3s var(--glide) calc(var(--i, 0) * 45ms) both;
+  }
+  .glow:not(.motion-reduce) .year-page[data-seen] .year-bars > span > span {
+    transform-origin: bottom;
+    animation: year-grow 0.32s var(--glide) calc(var(--i, 0) * 32ms) both;
+  }
+  .glow:not(.motion-reduce) .year-cover .year-lights {
+    animation: year-rise 0.32s var(--glide) 0.12s both;
+  }
+}
+@keyframes year-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+@keyframes year-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+@keyframes year-grow {
+  from {
+    opacity: 0;
+    transform: scaleY(0.2);
+  }
+}
+
+/* 2. The way into the year ---------------------------------------------------------------- */
+.appearance .year-entry {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 104px;
+  margin: 2px 0 16px;
+  padding: 16px 20px;
+  border-radius: var(--round-l);
+  overflow: hidden;
+  text-align: start;
+  background: linear-gradient(
+    to left,
+    color-mix(in srgb, var(--gold) 26%, var(--tone-paper)),
+    color-mix(in srgb, var(--day-tone, var(--tone-button)) 14%, var(--tone-paper))
+  );
+  color: var(--tone-title);
+}
+.year-entry > span {
+  flex: 1;
+  display: grid;
+  gap: 1px;
+}
+.year-entry b {
+  font-family: var(--heading);
+  font-size: calc(23px * var(--scale, 1));
+  font-weight: 740;
+  line-height: 1.2;
+}
+.year-entry small {
+  font-size: calc(15.5px * var(--scale, 1));
+  font-weight: 540;
+}
+.year-entry > svg:last-child {
+  flex: none;
+}
+.year-entry .year-lights {
+  position: absolute;
+  inset: 14px auto 14px 44px;
+  width: 34%;
+  height: calc(100% - 28px);
+}
+.appearance .year-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 58px;
+  margin: 14px 0 6px;
+  padding: 0 16px;
+  border-radius: var(--round-m);
+  background: var(--win-panel);
+  color: var(--tone-title);
+  text-align: start;
+}
+.year-row > svg {
+  flex: none;
+  color: var(--tone-button);
+}
+.year-row b {
+  font-size: calc(16px * var(--scale, 1));
+  font-weight: 660;
+}
+.year-row small {
+  flex: 1;
+  color: var(--tone-sub);
+  font-size: calc(14.5px * var(--scale, 1));
+}
+
+@media (min-width: 800px) {
+  /* The dates sit up beside the title there, so the card comes after them. */
+  .glow .reports:has(> .year-entry) {
+    display: flex;
+    flex-direction: column;
+  }
+  .reports:has(> .year-entry) > .periodbar {
+    order: -2;
+  }
+  .appearance .reports > .year-entry {
+    order: -1;
+    margin: 0 0 22px;
+  }
+  .year-entry .year-lights {
+    left: 70px;
+    width: min(46%, 420px);
+  }
+}
+
+/* 3. Sharing a win --------------------------------------------------------------------------- */
+.share-win {
+  display: grid;
+}
+.appearance .share-open[aria-expanded] svg {
+  rotate: none;
+}
+.appearance .save-week {
+  flex: none;
+  width: 48px;
+  padding: 0;
+}
+.share-sheet {
+  --chip: color-mix(in srgb, var(--tone-button) 11%, transparent);
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+/* The landscape the picture is taken from. It is laid out, never seen. */
+.share-stage {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 160px;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  z-index: -1;
+}
+.glow .share-stage .hz-scene {
+  --paper: color-mix(in srgb, var(--rock) 62%, var(--near));
+}
+.glow .share-stage .hz-butterfly {
+  opacity: 0 !important;
+}
+.glow .share-stage .hz-scene * {
+  animation: none !important;
+  transition: none !important;
+}
+.share-shapes {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 18px;
+}
+.appearance .share-shapes button {
+  flex: 0 1 140px;
+  min-width: 0;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 0;
+  background: none;
+  color: var(--tone-sub);
+  font-size: calc(14.5px * var(--scale, 1));
+  font-weight: 560;
+}
+.share-shapes canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 16px;
+  background: var(--win-panel);
+  box-shadow: 0 3px 16px #0b1c3529;
+}
+.share-shapes canvas[data-shape='story'] {
+  aspect-ratio: 9/16;
+}
+.appearance .share-shapes button[aria-pressed='true'] {
+  color: var(--tone-title);
+  font-weight: 680;
+}
+.share-shapes button[aria-pressed='true'] canvas {
+  box-shadow:
+    0 0 0 3px var(--tone-paper),
+    0 0 0 5.5px var(--tone-button);
+}
+.share-grounds {
+  display: flex;
+  gap: 7px;
+}
+.appearance .share-grounds :is(button, label) {
+  position: relative;
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 48px;
+  margin: 0;
+  padding: 4px 8px;
+  border-radius: 15px;
+  background: var(--chip);
+  color: var(--tone-title);
+  font-size: calc(14.5px * var(--scale, 1));
+  font-weight: 580;
+  cursor: pointer;
+}
+.share-grounds svg {
+  flex: none;
+}
+.appearance .share-grounds :is([aria-pressed='true'], [data-on]) {
+  background: var(--tone-button);
+  color: var(--tone-on);
+}
+.share-grounds label:focus-within {
+  outline: 2px solid var(--tone-title);
+  outline-offset: 2px;
+}
+.share-extras {
+  display: grid;
+}
+.appearance .share-extras button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  padding: 0 2px;
+  background: none;
+  color: var(--tone-title);
+  font-size: calc(16px * var(--scale, 1));
+  font-weight: 560;
+  text-align: start;
+}
+.share-extras button + button {
+  border-top: 1px solid color-mix(in srgb, var(--tone-sub) 16%, transparent);
+}
+.share-extras i {
+  flex: none;
+  width: 46px;
+  height: 28px;
+  padding: 3px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--tone-sub) 34%, var(--tone-paper));
+}
+.share-extras i::before {
+  content: '';
+  display: block;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+}
+.share-extras [aria-checked='true'] i {
+  background: var(--tone-button);
+}
+.share-extras [aria-checked='true'] i::before {
+  transform: translateX(-18px);
+  background: var(--tone-on);
+}
+.share-extras small {
+  margin-top: 6px;
+  color: var(--tone-sub);
+  font-size: calc(14px * var(--scale, 1));
+}
+.share-actions {
+  display: flex;
+  gap: 9px;
+}
+.appearance .share-actions > button {
+  flex: 1;
+  min-height: 52px;
+  border-radius: 17px;
+  font-size: calc(17px * var(--scale, 1));
+}
+.appearance .share-actions > .soft-button {
+  background: var(--chip);
+}
+.appearance .share-main {
+  flex: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: var(--tone-button);
+  color: var(--tone-on);
+  font-weight: 680;
+}
+.share-actions > button:disabled {
+  opacity: 0.72;
+}
+.appearance .share-note {
+  margin: -4px 0 0;
+  text-align: center;
+  color: var(--tone-sub);
+  font-size: calc(14.5px * var(--scale, 1));
+}
+.share-note:empty {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .glow:not(.motion-reduce) .share-extras i::before {
+    transition: transform 0.18s var(--glide);
+  }
+}
+@media (max-width: 359px) {
+  .appearance .share-grounds :is(button, label) {
+    flex-direction: column;
+    gap: 2px;
+    min-height: 58px;
+    padding-inline: 4px;
+    font-size: calc(13.5px * var(--scale, 1));
+  }
+}
+
+/* 4. The month as an album ------------------------------------------------------------------- */
+.glow .kc-main .kc-section .album-switch {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  margin-inline-start: auto;
+  padding-inline: 4px;
+}
+.album-switch::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 2px 0;
+  border-radius: 14px;
+  background: var(--win-panel);
+}
+.appearance.kc-shell .kc-section .album-switch button {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0;
+  background: none;
+  color: var(--tone-sub);
+  font-size: calc(14.5px * var(--scale, 1));
+  font-weight: 560;
+}
+.album-switch button > span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 33px;
+  padding-inline: 10px;
+  border-radius: 11px;
+}
+.kc-section .album-switch button svg {
+  color: inherit;
+}
+.appearance.kc-shell .kc-section .album-switch button[aria-pressed='true'] {
+  color: var(--tone-button);
+  font-weight: 660;
+}
+.album-switch button[aria-pressed='true'] > span {
+  background: var(--tone-paper);
+  box-shadow: 0 1px 5px #12294a1c;
+}
+.album-view {
+  margin-top: 4px;
+}
+.appearance .album-line {
+  margin: 0 2px 12px;
+  color: var(--tone-title);
+  font-size: calc(17px * var(--scale, 1));
+  font-weight: 540;
+}
+.album-line b {
+  font-weight: 720;
+}
+.album-land {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+.album {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px 5px;
+}
+.album > b {
+  padding-bottom: 2px;
+  text-align: center;
+  color: var(--tone-sub);
+  font-size: calc(13.5px * var(--scale, 1));
+  font-weight: 540;
+}
+.kc-shell .kc-main .kc-board .album > button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 3px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 13px;
+  background: none;
+  color: var(--tone-title);
+}
+.album svg {
+  display: block;
+  width: 100%;
+  aspect-ratio: 48/40;
+  border-radius: 12px;
+}
+.album svg[data-plain] {
+  background: color-mix(in srgb, var(--day-tone, var(--tone-button)) 17%, var(--tone-paper));
+}
+.album circle {
+  fill: var(--c);
+  stroke: #fffdf2;
+  stroke-width: 0.9;
+}
+.album circle[data-started] {
+  fill: #fffdf2;
+  stroke: var(--c);
+  stroke-width: 1.7;
+}
+.album button > strong {
+  display: grid;
+  place-items: center;
+  min-width: 25px;
+  height: 21px;
+  border-radius: 8px;
+  font-size: calc(14px * var(--scale, 1));
+  font-weight: 640;
+  line-height: 1;
+}
+.album button[data-later] > strong {
+  font-weight: 500;
+  color: var(--tone-sub);
+}
+.album button[data-now] > strong {
+  background: var(--tone-button);
+  color: var(--tone-on);
+}
+.glow .album button[data-full] svg {
+  box-shadow:
+    0 0 0 1.5px var(--tone-paper),
+    0 0 0 3.5px var(--gold);
+}
+.album button[aria-pressed='true'][data-active] svg {
+  box-shadow:
+    0 0 0 2px var(--tone-paper),
+    0 0 0 4.5px var(--tone-title);
+}
+.glow .album button[aria-pressed='true'][data-full] svg {
+  box-shadow:
+    0 0 0 2.5px var(--gold),
+    0 0 0 5px var(--tone-title);
+}
+.album button[aria-pressed='true']:not([data-active], [data-now]) > strong {
+  box-shadow: 0 0 0 2px var(--tone-title);
+}
+.glow .album-view + .day-panel {
+  margin: 16px 0 8px;
+}
+@media (min-width: 700px) {
+  .album {
+    gap: 14px 12px;
+  }
+  .album svg {
+    border-radius: 16px;
+  }
+}
+@media (max-width: 359px) {
+  .album {
+    gap: 6px 4px;
+  }
+  .album-switch button > span {
+    padding-inline: 8px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .glow:not(.motion-reduce) .album-view {
+    animation: year-soft 0.22s ease-out both;
+  }
+}
+@keyframes year-soft {
+  from {
+    opacity: 0;
+  }
+}

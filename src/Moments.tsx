@@ -21,6 +21,7 @@ import { DayPanel, Here, Keep } from './DayPanel'
 import { achievements, pagesLabel, runFor, settled, weekFacts, weekdayOf } from './achievementData'
 import { completions, fullDay, rangeText, spoken } from './proud'
 import { saveMoments } from './summaryImage'
+import { ShareButton, SharePanel } from './Share'
 
 type Fact = { key: string; a?: Activity; icon?: LucideIcon; gold?: boolean; main: string; more: string }
 
@@ -158,6 +159,7 @@ export function WeekStory({ day, aside, head }: { day: string; aside?: boolean; 
   const [start, move] = useState(() => weekStart(day > today ? today : day))
   const [chosen, choose] = useState('')
   const [review, showReview] = useState(false)
+  const [sharing, share] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, tell] = useState('')
   const art = useRef<HTMLDivElement>(null)
@@ -178,6 +180,7 @@ export function WeekStory({ day, aside, head }: { day: string; aside?: boolean; 
     move(addDays(start, n))
     choose('')
     showReview(false)
+    share(false)
   }
   async function save() {
     if (!art.current || saving) return
@@ -256,21 +259,41 @@ export function WeekStory({ day, aside, head }: { day: string; aside?: boolean; 
       {chosen && <DayPanel day={chosen} close={() => choose('')} />}
       {count > 0 && (
         <div className="story-actions">
-          <button className="soft-button" aria-expanded={review} onClick={() => showReview(!review)}>
+          <button
+            className="soft-button"
+            aria-expanded={review}
+            onClick={() => {
+              showReview(!review)
+              share(false)
+            }}
+          >
             סיכום שבועי <ChevronDown size={16} />
           </button>
+          <ShareButton
+            open={sharing}
+            toggle={() => {
+              share(!sharing)
+              showReview(false)
+            }}
+          />
           {!aside && (
-            <button className="soft-button" disabled={saving} onClick={save}>
-              <Download size={17} />
-              {saving ? 'מכין תמונה…' : 'שמירת תמונה'}
+            <button
+              className="soft-button save-week"
+              disabled={saving}
+              aria-label="שמירת תמונה"
+              title="שמירת תמונה"
+              onClick={save}
+            >
+              <Download size={18} />
             </button>
           )}
         </div>
       )}
+      {sharing && <SharePanel days={days} title="השבוע שלי" scope={scoped} close={() => share(false)} />}
       {review && <Here modal={{ kind: 'review', day: end }} close={() => showReview(false)} />}
-      {!aside && count > 0 && (
+      {!aside && count > 0 && !sharing && (
         <small className="story-note" role="status">
-          {error || 'בתמונה נשמרים רק הנוף וההישגים, ללא הערות אישיות.'}
+          {saving ? 'מכין תמונה…' : error || 'בתמונה נשמרים רק הנוף וההישגים, ללא הערות אישיות.'}
         </small>
       )}
     </div>

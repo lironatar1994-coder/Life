@@ -1,4 +1,5 @@
 import { Themes } from './Themes'
+import { Year } from './Year'
 import { InstallButton } from './Install'
 import { Composer, ShareBook, ImportBook } from './Library'
 import { JourneyDialog } from './Journey'
@@ -1740,6 +1741,7 @@ function OpenWindow({ modal: m }: { modal: Modal }) {
   if (m.kind === 'continueReading') return <ContinueReading id={m.id} day={m.day} />
   if (m.kind === 'wins') return <DailyWins day={m.day} />
   if (m.kind === 'moments') return <WeekMoments day={m.day} />
+  if (m.kind === 'year') return <Year year={m.year} />
   if (m.kind === 'themes') return <Themes startOnWalls={m.walls} startOnText={m.text} />
   if (
     m.kind === 'advanced' ||

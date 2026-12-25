@@ -1,6 +1,7 @@
 import { WeeklyCoach } from './HorizonTools'
 import { ActivityRing, BookCard, JournalSteps } from './FlowReports'
 import { WinReport } from './WinReport'
+import { YearEntry } from './Year'
 import { Diary } from './Diary'
 import { WinTotals } from './Achievements'
 import { achievements, pagesRead, tint } from './achievementData'
@@ -86,6 +87,7 @@ export function Reports() {
   const detailGrid = useRef<HTMLDivElement>(null)
   return (
     <section className="panel reports" data-inline={inline || undefined} data-glow={glow || undefined}>
+      {glow && !expanded && <YearEntry season />}
       <PeriodBar rollingStart={rollingStart} roll={inline && !expanded ? roll : undefined} />
       {user.prefs?.insights && <Insights key={period + anchor + rollingStart} start={rollingStart} />}
       {glow && !expanded && (
