@@ -86,6 +86,11 @@
   bottom: 20px;
 }
 
+/* A scene ends in its own color, also below the drawing. */
+.glow .hero .hz-scene {
+  background: var(--paper);
+}
+
 /* A week of small lights. Each one is something that was done. */
 .glow .hero-week {
   display: grid;
@@ -124,6 +129,17 @@
   background: var(--tone-paper);
   color: var(--tone-title);
   box-shadow: 0 0 0 2.5px var(--tone-button);
+}
+.glow .hero:has(.hz-scene[data-night]) .hero-day:not([aria-current]) {
+  background: #0d2145a6;
+}
+.glow
+  .hero:has(.hz-scene[data-night])
+  .hero-day[data-today]:not([aria-current]) {
+  background: #0d2145e6;
+}
+.glow .hero:has(.hz-scene[data-night]) .hero-day:disabled {
+  background: none;
 }
 .glow .hero-lights {
   display: flex;
@@ -703,6 +719,15 @@ html:not(.night)
   display: block;
 }
 
+/* The time spent stands with the words, so the key is only a key. */
+.glow .kc-main .kc-rows:is([data-tiles], [data-lines]) .kc-again > bdi {
+  display: none;
+}
+.glow .kc-main .kc-rows:is([data-tiles], [data-lines]) .kc-again {
+  width: 36px;
+  padding: 0;
+}
+
 /* Seven to nine: shorter tiles. More, or by choice: one line each, still in place and in color. */
 .glow .kc-main .kc-rows[data-tiles][data-count] {
   --pad: 16px;
@@ -836,14 +861,14 @@ html:not(.night)
   font-size: var(--t-row);
   font-weight: 680;
 }
-.glow .did-band[aria-pressed='true'] {
+.glow .did-band[aria-pressed="true"] {
   background: var(--c-bright);
   color: var(--c-fill-ink);
 }
-.glow .did-band[aria-pressed='true'] :is(b, small) {
+.glow .did-band[aria-pressed="true"] :is(b, small) {
   color: inherit;
 }
-.glow .did-band[aria-pressed='true'] .disc {
+.glow .did-band[aria-pressed="true"] .disc {
   background: var(--c-fill-ink);
   color: var(--c-fill);
   box-shadow: none;
@@ -1108,6 +1133,22 @@ html:not(.night)
   .glow .kc-main .kc-rows[data-tiles][data-count] {
     --pic: 32px;
     --tall-tile: 116px;
+  }
+  /* The words get the whole width of a small tile, and the keys stand above them. */
+  .glow .kc-main .kc-rows[data-tiles] tr[data-row] {
+    grid-template: "picture play check" auto "name name name" 1fr / 1fr auto auto;
+    gap: 4px 6px;
+  }
+  .glow .kc-main .kc-rows[data-tiles] :is(.kc-buttons, .hz-clock) {
+    align-self: center;
+    margin: -6px 0;
+  }
+  .glow .kc-main .kc-rows[data-tiles] .kc-action {
+    min-width: 44px;
+    padding: 0;
+  }
+  .glow .kc-main .kc-rows[data-tiles] :is(.kc-text, .kc-name) {
+    width: 100%;
   }
   .glow .kc-main .kc-rows[data-tiles] .kc-label strong {
     font-size: calc(18.5px * var(--scale, 1));

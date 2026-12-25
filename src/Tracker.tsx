@@ -767,7 +767,7 @@ function ActivityName({
       return 'יעד ' + a.timeGoal.minutes + ' דק׳ ' + (a.timeGoal.period === 'day' ? 'ביום' : 'בשבוע')
     if (text) return ''
     const prev = lastRecord(user, a.id, addDays(today, -1))
-    return prev?.e.ms ? 'בפעם האחרונה · ' + shortDuration(prev.e.ms) : ''
+    return prev?.e.ms ? shortDuration(prev.e.ms) + ' בפעם האחרונה' : ''
   }, [horizon, k, today, e.done, a, user.log, user.prefs?.hideRowDetails, text])
   const line = a.repeatLimit
     ? [
@@ -795,12 +795,14 @@ function ActivityName({
     () => (toggle && e.done ? milestone(user, a.id, k) : 0),
     [!!toggle, e.done, user.log, a.id, k],
   )
+  const total = toggle && e.done && !a.repeatLimit ? stats.time(a.id, k) : 0
+  const spent = total >= 60000 && user.layout?.summary !== false ? shortDuration(total) : ''
   // A finished row says when it was done: a small, true detail of the day.
   const shownLine =
     toggle && e.done && user.prefs?.fewNumbers
       ? [e.book, e.note].filter(Boolean).join(' · ')
-      : toggle && e.done && e.at
-        ? ['ב־' + hourOf(e.at), line].filter(Boolean).join(' · ')
+      : toggle && e.done
+        ? [e.at ? 'ב־' + hourOf(e.at) : '', spent, line].filter(Boolean).join(' · ')
         : line
   const inline =
     !simple && direct && summary && (timed(a) || counted(a)) && !dayView && !score && !user.prefs?.bare
@@ -1313,7 +1315,7 @@ function Rows({
                   <tr
                     data-row={a.id}
                     data-open={expanded === a.id || undefined}
-                    {...(proud ? tile(a) : {})}
+                    {...(proud ? tile(a) : simple && week && glowOn(p) ? tinted(a) : {})}
                     onTouchStart={(ev) => {
                       if (!p.swipeRows) return
                       ev.stopPropagation()

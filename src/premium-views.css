@@ -1,0 +1,471 @@
+/* The table, the journal and the numbers: neutral pages where the only color is what was done. */
+.glow {
+  --win-panel: var(--well);
+  --win-rule: var(--hair);
+}
+.glow .kc-main:not([data-proud]) .kc-heading {
+  margin-bottom: 18px;
+}
+@media (min-width: 800px) {
+  .glow .kc-main:not([data-proud]) {
+    padding-top: 34px;
+  }
+  .glow .kc-main:not([data-proud]) .segments button {
+    min-width: 76px;
+    padding-inline: 14px;
+  }
+}
+.glow .kc-main .kc-section > button:first-child {
+  font-size: var(--t-row);
+  font-weight: 700;
+}
+.glow :is(.year-entry, .memory) {
+  border: 0;
+  border-radius: var(--round-l);
+  background: var(--card);
+  box-shadow: var(--card-edge);
+  color: var(--tone-title);
+}
+.glow .memory {
+  border-radius: var(--round-m);
+}
+.glow
+  :is(
+    .kc-main:not([data-proud]) .kc-letter,
+    .kc-nav .kc-letter,
+    .kc-main .filters button,
+    .flow-find
+  ) {
+  background: var(--well);
+  color: var(--tone-title);
+}
+.glow .kc-main .filters button {
+  border: 0;
+  border-radius: var(--round-m);
+  min-height: 48px;
+  box-shadow: inset 0 0 0 1px var(--key-edge);
+}
+
+/* The picture of the week or the month */
+.glow .kc-main .win-period.flow-scene {
+  min-height: 132px;
+  border-radius: var(--round-l);
+  margin-bottom: 14px;
+}
+.glow .kc-main .win-period.flow-scene strong {
+  font-size: calc(24px * var(--scale, 1));
+  font-weight: var(--w-title);
+  letter-spacing: -0.3px;
+}
+.glow .kc-main .win-period.flow-scene small {
+  font-size: var(--t-text);
+  font-weight: 560;
+}
+.glow .kc-main .win-period:is(.quiet-period, .moment-summary) {
+  border-radius: var(--round-m);
+  background: var(--well);
+  box-shadow: none;
+}
+
+/* The week: a day done is a square of color, and days in a row join into one line. */
+.glow .kc-main .kc-week .kc-rows {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.glow .kc-main .kc-week .kc-rows :is(tr, td, th) {
+  border-color: var(--hair);
+}
+.glow .kc-main .kc-week .kc-rows tbody :is(td, th) {
+  border-top: 0;
+  border-bottom: 1px solid var(--hair);
+}
+.glow .kc-main .kc-week .kc-rows :is(.current-day) {
+  background: color-mix(in srgb, var(--tone-title) 4.5%, transparent);
+}
+.glow .kc-main .kc-week thead .current-day {
+  border-radius: 14px 14px 0 0;
+}
+.glow .kc-main .kc-week thead .kc-week-label {
+  color: var(--quiet-text);
+  background: none;
+  font-size: var(--t-meta);
+}
+.glow .kc-main .kc-week thead .kc-week-label b:not(.ring-day) {
+  display: inline-grid;
+  place-items: center;
+  min-width: 28px;
+  height: 28px;
+  line-height: 1;
+  border-radius: 14px;
+  background: none;
+  color: var(--tone-title);
+  font-size: var(--t-text);
+}
+.glow .kc-main .kc-week thead .current-day .kc-week-label b:not(.ring-day) {
+  background: var(--tone-button);
+  color: var(--tone-on);
+}
+.glow .kc-main .kc-week thead .current-day .kc-week-label {
+  color: var(--tone-title);
+  font-weight: 640;
+}
+.glow .kc-main .kc-week .kc-label strong {
+  font-size: calc(16px * var(--scale, 1));
+  font-weight: 640;
+}
+.glow .kc-main .kc-week .kc-label .week-count {
+  font-size: var(--t-meta);
+  font-weight: 580;
+  color: var(--c-ink);
+}
+.glow .kc-main .kc-week .kc-check {
+  position: relative;
+  isolation: isolate;
+}
+.glow .kc-main .kc-week .kc-rows .kc-check .kc-disk {
+  width: 32px;
+  height: 32px;
+  border-radius: 11px;
+}
+.glow .kc-main .kc-week .kc-rows .kc-check .kc-disk.full {
+  background: var(--c-fill);
+  color: var(--c-fill-ink);
+}
+.glow .kc-main .kc-week .kc-rows .kc-check .kc-disk.full svg {
+  color: inherit;
+}
+.glow .kc-main .kc-week td:has(> .kc-check.done) + td > .kc-check.done::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset-block: calc(50% - 16px);
+  inset-inline-start: calc(8px - 50%);
+  width: calc(100% - 16px);
+  height: 32px;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--c-fill);
+}
+.glow .kc-main .kc-week .kc-rows .kc-check .kc-disk:not(.full, .partial) {
+  box-shadow: inset 0 0 0 1.5px
+    color-mix(in srgb, var(--tone-title) 20%, var(--tone-paper));
+}
+.glow
+  .kc-main
+  .kc-week
+  .kc-rows
+  .current-day
+  .kc-check
+  .kc-disk:not(.full, .partial) {
+  box-shadow: inset 0 0 0 2px var(--c-line);
+}
+.glow .kc-main .kc-week :is(.kc-off, .kc-future) {
+  display: block;
+  width: 5px;
+  height: 5px;
+  margin: auto;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--tone-title) 18%, var(--tone-paper));
+  font-size: 0;
+}
+.glow .kc-main .kc-week tfoot .moment-day b {
+  font-size: var(--t-text);
+  font-weight: 700;
+}
+
+/* The month: a day holds the lights of what was done in it, and a full day is gold. */
+.glow .kc-main .kc-board .kc-month[data-glow] {
+  gap: 6px;
+}
+.glow .kc-main .kc-board .kc-month[data-glow] button {
+  min-height: 62px;
+  padding: 7px 2px 6px;
+  gap: 5px;
+  align-content: start;
+  border-radius: var(--round-m);
+  background: none;
+  color: var(--tone-title);
+  box-shadow: none;
+}
+.glow .kc-main .kc-board .kc-month[data-glow] button strong {
+  font-size: calc(16px * var(--scale, 1));
+  font-weight: 640;
+}
+.glow .kc-main .kc-board .kc-month[data-glow] button[data-level] {
+  background: var(--well);
+  color: var(--tone-title);
+}
+.glow .kc-main .kc-board .kc-month[data-glow] button[data-level="3"] strong {
+  color: var(--gold-ink);
+}
+.glow .kc-main .kc-board .kc-month[data-glow] button[data-level="3"] {
+  box-shadow: inset 0 0 0 1.5px var(--gold);
+}
+.glow .kc-main .kc-board .kc-month[data-glow] button.now {
+  box-shadow: inset 0 0 0 2.5px var(--tone-button);
+}
+.glow .kc-main .kc-board .kc-month[data-glow] button[aria-pressed="true"] {
+  background: var(--selected);
+  box-shadow: inset 0 0 0 2.5px var(--tone-button);
+}
+.glow .kc-main .kc-month[data-glow] .day-dots {
+  gap: 2px;
+  width: 38px;
+  max-width: none;
+  min-height: 14px;
+}
+.glow .kc-main .kc-month[data-glow] .day-dots i,
+.glow .kc-main .kc-month[data-glow] [data-level="3"] .day-dots i {
+  width: 11px;
+  height: 6px;
+  border-radius: 2px;
+  background: var(--c-fill);
+  box-shadow: none;
+}
+.glow .kc-main .kc-month[data-glow] .day-dots small {
+  font-size: 11px;
+  line-height: 6px;
+}
+@media (hover: hover) {
+  .glow
+    .kc-main
+    .kc-board
+    .kc-month[data-glow]
+    button:not(:disabled, [aria-pressed="true"]):hover {
+    background: var(--well-strong);
+  }
+}
+@media (min-width: 800px) {
+  .glow .kc-main .kc-board .kc-month[data-glow] button {
+    min-height: 76px;
+    padding-top: 10px;
+  }
+  .glow .kc-main .kc-month[data-glow] .day-dots {
+    width: 52px;
+  }
+  .glow .kc-main .kc-month[data-glow] .day-dots i,
+  .glow .kc-main .kc-month[data-glow] [data-level="3"] .day-dots i {
+    width: 15px;
+    height: 8px;
+    border-radius: 2.5px;
+  }
+}
+
+/* What opens beside the page: one day, or the story of the week */
+.glow :is(.day-panel, .views-side) {
+  border-radius: var(--round-l);
+}
+.glow .kc-main .day-panel {
+  padding: 16px 18px;
+  background: var(--card);
+  box-shadow: var(--card-edge);
+}
+.glow .kc-main .views-side:has(.week-story) {
+  background: var(--card);
+  box-shadow: var(--card-edge);
+  border: 0;
+}
+.glow .day-panel h3 {
+  font-size: var(--t-row);
+  font-weight: 720;
+}
+.glow .day-words {
+  border: 0;
+  padding: 2px 0;
+}
+.glow .facts li > i {
+  border-radius: var(--round-s);
+  background: var(--well);
+}
+.glow .facts li > i[data-tint],
+.glow .facts li[data-tint] > i {
+  background: var(--c-fill);
+  color: var(--c-fill-ink);
+}
+.glow .facts li b {
+  font-size: calc(16px * var(--scale, 1));
+  font-weight: 680;
+}
+.glow .facts li small {
+  font-size: var(--t-meta);
+}
+.glow .day-stacks span i,
+.glow .story-week span i {
+  background: var(--c-fill);
+}
+.glow .story-week button[aria-pressed="true"] {
+  background: var(--well);
+}
+.glow .chain button[data-done] i {
+  background: var(--c-fill);
+  color: var(--c-fill-ink);
+}
+.glow .chain button[data-before]::before,
+.glow .chain button[data-after]::before {
+  background: color-mix(in srgb, var(--c-fill) 46%, var(--tone-paper));
+}
+
+/* The journal: a day is a heading, its lights, and the words that were kept */
+.glow .diary-new {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 56px;
+  margin-bottom: 14px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: var(--round-m);
+  background: var(--well);
+  color: var(--quiet-text);
+  font-size: calc(16px * var(--scale, 1));
+  font-weight: 520;
+  text-align: start;
+}
+.glow .diary-new svg {
+  color: var(--tone-button);
+}
+.glow .diary-day {
+  padding-block: 26px 0;
+}
+.glow .diary-day h2 b {
+  font-size: var(--t-head);
+  font-weight: 740;
+}
+.glow .diary-day h2 span {
+  font-size: var(--t-text);
+  color: var(--quiet-text);
+}
+.glow .day-count {
+  color: var(--quiet-text);
+  font-size: var(--t-text);
+  font-weight: 560;
+}
+.glow .kc-main .diary .diary-day > div > .journal-entry {
+  min-height: 0;
+  padding: 14px 16px;
+  border: 0;
+  border-radius: var(--round-m);
+  background: var(--well);
+  box-shadow: none;
+}
+.glow .diary .diary-day .journal-entry > .badge {
+  border-radius: var(--round-s);
+  background: var(--c-fill);
+  color: var(--c-fill-ink);
+}
+.glow .diary .journal-entry h3 {
+  font-size: calc(16px * var(--scale, 1));
+  font-weight: 680;
+}
+.glow .diary .journal-entry p {
+  font-size: calc(16px * var(--scale, 1));
+  line-height: 1.5;
+  color: var(--tone-title);
+}
+.glow .keep {
+  border-radius: var(--round-m);
+  background: var(--well);
+  color: var(--tone-title);
+  font-size: calc(16px * var(--scale, 1));
+}
+.glow .keep svg {
+  color: #e06c86;
+}
+.glow .diary-month .kc-month button,
+.glow .diary-month button[data-level] {
+  border-radius: var(--round-s);
+}
+.glow .diary-month button[data-level] {
+  background: var(--well);
+  color: var(--tone-title);
+}
+
+/* The numbers */
+.glow .kc-main .reports .periodbar {
+  gap: 12px;
+}
+.glow .win-report .report-chart {
+  border-radius: var(--round-l);
+}
+@media (min-width: 1180px) {
+  .glow .win-report .report-chart {
+    padding: 20px 24px;
+    background: var(--card);
+    box-shadow: var(--card-edge);
+    border: 0;
+  }
+}
+.glow .win-report .chart-total strong b {
+  font-size: calc(40px * var(--scale, 1));
+  font-weight: 800;
+  letter-spacing: -1px;
+}
+.glow .win-report .chart-total small {
+  font-size: var(--t-text);
+}
+.glow .win-report .chart-tools button:not(.chart-total) {
+  border-radius: var(--round-s);
+  background: none;
+  color: var(--quiet-text);
+}
+.glow .win-report .chart-tools button:not(.chart-total)[aria-pressed="true"] {
+  background: var(--key);
+  color: var(--tone-button);
+  box-shadow:
+    0 0 0 1px var(--key-edge),
+    0 2px 0 var(--key-lip);
+}
+.glow .moment-graph.bricks button > span {
+  gap: 3px;
+  max-width: 58px;
+}
+.glow .moment-graph.bricks span > i {
+  background: var(--c-fill);
+  border-radius: 7px;
+}
+.glow .moment-graph.bricks button small {
+  font-size: var(--t-meta);
+}
+.glow .win-report .flow-wheel circle {
+  stroke: var(--c-fill);
+}
+.glow .win-report .flow-insight {
+  min-height: 56px;
+  padding-inline: 18px;
+  border-radius: var(--round-m);
+  background: var(--well);
+  font-size: calc(16px * var(--scale, 1));
+  font-weight: 600;
+}
+.glow .win-report .flow-row .badge {
+  border-radius: var(--round-s);
+  background: var(--c-fill);
+  color: var(--c-fill-ink);
+}
+.glow .win-report .flow-row > i {
+  height: 8px;
+  background: var(--well);
+}
+.glow .win-report .flow-row > i > i {
+  background: var(--c-fill);
+}
+.glow .win-report .flow-row[aria-pressed="true"] {
+  background: var(--well);
+}
+.glow .win-report .flow-line b,
+.glow .win-report .flow-line h2 {
+  font-size: var(--t-row);
+  font-weight: 720;
+}
+.glow .moments-card {
+  background: var(--card);
+  box-shadow: var(--card-edge);
+}
+.glow .report-moments .soft-button {
+  width: 100%;
+}
+.glow .year-entry {
+  border-radius: var(--round-l);
+}
