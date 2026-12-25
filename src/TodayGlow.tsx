@@ -38,6 +38,7 @@ import { EveningCard, MemoryCard } from './Evening'
 import { InkRing } from './Finale'
 import { completions, dayWins, didTitle, fullDay, lastGoodDay, spoken, type Win } from './proud'
 import { useLoose } from './keeping'
+import { ShareWin } from './Share'
 import { dayProgress } from './horizon'
 import { titleChoice, todayTitle } from './displayText'
 import { Disc, WinRow } from './Glow'
@@ -223,6 +224,9 @@ export function DayStory({
             ))}
           </div>
         </>
+      )}
+      {done.length > 0 && (
+        <ShareWin key={'share' + day} days={[day]} title={day === today ? 'היום שלי' : 'מה עשיתי'} />
       )}
       <div className="story-links">
         {!user.prefs?.hideMoments && weekCount > 0 && (
