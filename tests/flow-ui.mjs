@@ -31,11 +31,11 @@ export async function exerciseFlow(browser, url, folder) {
     await snap('home')
     await page.locator('.kc-list tr').filter({ hasText: 'תרגול שפה' }).locator('.kc-check').click()
     await wait('.hero .hz-scene[data-lights="5"]')
-    // Every completion joins the header as its own token, beside the glass that is still filling.
-    assert.equal(await page.locator('.hero .token:has(.disc:not([data-part]))').count(), 5)
-    assert.equal(await page.locator('.hero .token .disc[data-part]').count(), 1)
+    // Every completion joins its day in the header, and the glass that is still filling fills its tile.
+    assert.equal(await page.locator('.hero-day[aria-current] .hero-lights i').count(), 5)
+    assert.equal(await page.locator('.kc-list tr[data-part]').count(), 1)
     await click('מה עשיתי היום')
-    await wait('.hero-story .story-week')
+    await wait('.hero-story .win-row')
     await snap('summary')
     await click('סגירה', page.locator('.hero-story'))
     assert.equal(await page.locator('.hero-story').count(), 0)

@@ -59,6 +59,7 @@
   display: grid;
   justify-items: start;
   gap: 0;
+  grid-template-columns: minmax(0, max-content);
   margin-top: 2px;
   min-height: 0;
   width: fit-content;
@@ -486,6 +487,8 @@ html:not(.night)
   grid-area: check;
   justify-self: end;
   position: static;
+  /* A filter here, as other pressed buttons have, would pull the tap area back from the tile to the circle, in the middle of a tap. */
+  filter: none;
   width: 36px;
   height: 36px;
   min-width: 0;
@@ -1068,6 +1071,11 @@ html:not(.night)
     top: calc(11px + env(safe-area-inset-top));
     inset-inline-end: calc(var(--kc-edge) + 46px);
   }
+  /* A guest has the entrance in that corner, so the palette stands under it. */
+  .glow .hero[data-week]:has(.kc-guest) .look-trigger {
+    top: calc(60px + env(safe-area-inset-top));
+    inset-inline-end: var(--kc-edge);
+  }
   .glow .hero-week {
     grid-template-columns: repeat(7, minmax(0, 1fr));
     gap: 5px;
@@ -1143,12 +1151,23 @@ html:not(.night)
     align-self: center;
     margin: -6px 0;
   }
+  .glow .kc-main .kc-rows[data-tiles] tr[data-row]:has(.session-counter) {
+    grid-template:
+      "picture check" auto "name name" 1fr "play play" auto / minmax(0, 1fr)
+      auto;
+  }
+  .glow .kc-main .kc-rows[data-tiles] .kc-buttons:has(.session-counter) {
+    justify-self: stretch;
+    justify-content: space-between;
+    margin: 4px 0 0;
+  }
   .glow .kc-main .kc-rows[data-tiles] .kc-action {
     min-width: 44px;
     padding: 0;
   }
   .glow .kc-main .kc-rows[data-tiles] :is(.kc-text, .kc-name) {
-    width: 100%;
+    width: fit-content;
+    max-width: 100%;
   }
   .glow .kc-main .kc-rows[data-tiles] .kc-label strong {
     font-size: calc(18.5px * var(--scale, 1));

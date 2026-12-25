@@ -1,3 +1,4 @@
+import { proudDay } from './TodayGlow'
 import { useState, type ReactNode } from 'react'
 import {
   Archive,
@@ -233,6 +234,7 @@ export function GroupBody({ id, live }: { id: GroupId; live?: number }) {
       <>
         <LookGrid />
         <ModePicker />
+        {proudDay(user.prefs) && <PrefSwitch name="plainTiles" />}
         <Fold name="טקסט וגודל" icon={Type}>
           {() => <TextOptions key={p.headlineText} />}
         </Fold>

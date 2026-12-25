@@ -184,3 +184,13 @@ test('the same small wish again moves to its new day with what it recorded', () 
   mutate(user, { op: 'focus', day: next, id: '', text: user.activities[1].name }, noon)
   assert.equal(user.activities.find((a) => a.id === user.focus[next]).once, next)
 })
+
+test('tiles or lines is a choice of the screen and never touches the diary', () => {
+  const user = fresh('בדיקה', today)
+  mutate(user, { op: 'tick', id: user.activities[0].id, day: today, done: true }, noon)
+  const log = structuredClone(user.log)
+  mutate(user, { op: 'pref', key: 'plainTiles', val: true }, noon)
+  assert.equal(user.prefs.plainTiles, true)
+  assert.equal(glowOn(user.prefs), true)
+  assert.deepEqual(user.log, log)
+})

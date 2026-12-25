@@ -278,21 +278,41 @@
 }
 
 /* 6. Small windows, menus and notices ------------------------------------------------------- */
-.glow
-  :is(
-    .date-popup,
-    .activity-popup,
-    .smart-popup,
-    .look-popup,
-    .dropdown-popup
-  ) {
+.glow .smart-popup {
   border: 0;
   border-radius: 20px;
+  background: var(--tone-paper);
+  box-shadow:
+    0 0 0 1px var(--key-edge),
+    0 18px 50px -12px #12294a47;
+}
+.night .glow .smart-popup {
+  --card: color-mix(in srgb, #fff 11%, var(--tone-paper));
+  --well: color-mix(in srgb, #fff 12%, var(--tone-paper));
+  --key: color-mix(in srgb, #fff 19%, var(--tone-paper));
+  background: color-mix(in srgb, #fff 7%, var(--tone-paper));
+  box-shadow:
+    0 0 0 1px #ffffff24,
+    0 22px 60px -8px #000c;
 }
 .glow .album-line {
   border-radius: var(--round-m);
 }
 .glow .album-view :is(.disc:not([data-part]), .album-dot) {
+  background: var(--c-fill);
+  color: var(--c-fill-ink);
+}
+
+/* Sharing: the three backgrounds are one choice */
+.glow .share-win [role='group'] button:not([aria-pressed='true']) {
+  background: var(--well);
+  color: var(--tone-title);
+}
+.glow .share-win :is(.disc:not([data-part])) {
+  background: var(--c-fill);
+  color: var(--c-fill-ink);
+}
+.glow .win-bar-top .disc:not([data-part]) {
   background: var(--c-fill);
   color: var(--c-fill-ink);
 }

@@ -1227,11 +1227,12 @@ async function routine(t) {
 }
 async function keeping(t) {
   const { page, button, click } = t
-  // On a wide screen the same entry can be open in the list and in the day's story beside it.
+  // The same entry can be open in the list and in the story of the day above it.
   await page.setViewportSize({ width: 1440, height: 900 })
   const row = page.locator('.kc-list tr').filter({ hasText: 'אימון' }).first()
   const list = page.locator('.place-row .in-place')
-  const side = page.locator('.day-side .story-item').filter({ hasText: 'אימון' })
+  await click('מה עשיתי היום')
+  const side = page.locator('.hero-story .story-item').filter({ hasText: 'אימון' })
   const wins = side.locator('.win-row')
   await wins.click()
   await side.locator('textarea').waitFor()
@@ -1243,12 +1244,13 @@ async function keeping(t) {
   await list.locator('textarea').fill('חדש מהרשימה')
   await click('שמירה', list)
   await list.waitFor({ state: 'detached' })
-  await page.waitForFunction(() => document.querySelector('.day-side textarea')?.value === 'חדש מהרשימה')
+  await page.waitForFunction(() => document.querySelector('.hero-story textarea')?.value === 'חדש מהרשימה')
   await click('הוספת 5 דקות', side)
   await click('שמירה', side)
   await side.locator('textarea').waitFor({ state: 'detached' })
   await wins.getByText('50 דק׳').waitFor()
   await wins.getByText('חדש מהרשימה').waitFor()
+  await click('סגירה', page.locator('.hero-story > .in-place-head'))
   // Minutes, a sentence for the day and a new journal note all wait when their place closes.
   await row.locator('.kc-name').click()
   await list.getByLabel('דקות שנמדדו').fill('72')
@@ -1283,6 +1285,17 @@ async function keeping(t) {
 }
 async function reach(t) {
   const { page, click, dimensions } = t
+  // The whole tile is the check. The name opens the details, and the week in the header takes the light.
+  await dimensions(411, 914)
+  const tile = page.locator('.kc-list tr').filter({ hasText: 'תרגול שפה' }).first()
+  const lights = page.locator('.hero-day[aria-current] .hero-lights i')
+  const before = await lights.count()
+  const { height } = await tile.boundingBox()
+  await tile.click({ position: { x: 22, y: height - 26 } })
+  await page.waitForFunction((n) => document.querySelectorAll('.hero-day[aria-current] .hero-lights i').length === n, before + 1) // prettier-ignore
+  await tile.click({ position: { x: 22, y: height - 26 } })
+  await page.waitForFunction((n) => document.querySelectorAll('.hero-day[aria-current] .hero-lights i').length === n, before) // prettier-ignore
+  assert.equal(await page.locator('.place-row').count(), 0)
   // The app arrives compressed, and its files are fetched only once per release.
   const files = await page.evaluate(() =>
     [...document.querySelectorAll('script[type=module],link[rel=stylesheet]')].map((el) => el.src || el.href),
@@ -1372,7 +1385,7 @@ async function evening(t) {
   assert.equal(chosen.name, 'לקנות פרחים')
   assert.ok(!saved.activities.some((x) => x.name === 'להתקשר לסבתא'))
   await page.reload()
-  await page.locator('.hero .token').first().waitFor()
+  await page.locator('.hero .hero-lights i').first().waitFor()
   assert.equal(await card.count(), 0)
   assert.equal(await page.locator('.hero[data-finale] .fin').count(), 0)
   // Completing the day plays the landscape's own ending once, and not again after a reload.

@@ -41,7 +41,7 @@ export async function exerciseAchievements(browser, url, saveImage) {
     const story = page.locator('.hero-story')
     await story.waitFor()
     assert.equal(await modal.count(), 0)
-    assert.equal(await story.locator('.story-week button').count(), 7)
+    assert.equal(await page.locator('.hero-week button').count(), 7)
     assert.equal(await story.locator('.win-row').count(), 6)
     assert.equal(await story.locator('.win-row .disc[data-part]').count(), 1)
     assert.match(await story.innerText(), /14 עמודים/)
