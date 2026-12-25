@@ -722,6 +722,57 @@ html:not(.night)
   display: block;
 }
 
+/* A finished tile is safe from a stray tap: only the circle takes the mark away, and the rest of it
+   opens what was recorded. */
+.glow
+  .kc-main
+  .kc-rows:is([data-tiles], [data-lines])
+  .completed-row
+  .kc-check {
+  position: relative;
+  z-index: 1;
+}
+.glow
+  .kc-main
+  .kc-rows:is([data-tiles], [data-lines])
+  .completed-row
+  .kc-check::after {
+  inset: -9px;
+  border-radius: 50%;
+}
+.glow
+  .kc-main
+  .kc-rows:is([data-tiles], [data-lines])
+  .completed-row
+  .kc-text {
+  position: static;
+}
+.glow
+  .kc-main
+  .kc-rows:is([data-tiles], [data-lines])
+  .completed-row
+  .kc-name {
+  position: static;
+  filter: none;
+}
+.glow
+  .kc-main
+  .kc-rows:is([data-tiles], [data-lines])
+  .completed-row
+  .kc-name::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--round-l);
+}
+.glow
+  .kc-main
+  .kc-rows:is([data-tiles], [data-lines])
+  .completed-row
+  :is(.kc-buttons, .hz-clock) {
+  z-index: 1;
+}
+
 /* The time spent stands with the words, so the key is only a key. */
 .glow .kc-main .kc-rows:is([data-tiles], [data-lines]) .kc-again > bdi {
   display: none;

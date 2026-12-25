@@ -1293,7 +1293,13 @@ async function reach(t) {
   const { height } = await tile.boundingBox()
   await tile.click({ position: { x: 22, y: height - 26 } })
   await page.waitForFunction((n) => document.querySelectorAll('.hero-day[aria-current] .hero-lights i').length === n, before + 1) // prettier-ignore
+  // A second tap on the finished tile opens what was recorded. Only the circle takes the mark away.
   await tile.click({ position: { x: 22, y: height - 26 } })
+  await page.locator('.place-row textarea').waitFor()
+  assert.equal(await lights.count(), before + 1)
+  await tile.click({ position: { x: 22, y: height - 26 } })
+  await page.locator('.place-row').waitFor({ state: 'detached' })
+  await tile.locator('.kc-check').click()
   await page.waitForFunction((n) => document.querySelectorAll('.hero-day[aria-current] .hero-lights i').length === n, before) // prettier-ignore
   assert.equal(await page.locator('.place-row').count(), 0)
   // The app arrives compressed, and its files are fetched only once per release.
